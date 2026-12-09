@@ -98,7 +98,7 @@ function ChipContent({ id, count, active }: { id: PresetId; count: number; activ
  * a single dropdown showing the active preset. An invisible copy of the full row is
  * measured, so the decision doesn't flip back and forth.
  */
-/** square «?» link to the donation page (a static page per language) */
+/** square «♡» link to the donation page (a static page per language) */
 const SUPPORT_CLASS =
   'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-sm font-bold text-slate-400 transition-colors hover:border-white/20 hover:text-white sm:h-8 sm:w-8';
 
@@ -138,7 +138,7 @@ function PresetRow(p: PresetRowProps) {
 
   const support = (
     <a href={sitePath(lang, 'support')} aria-label={t('support.title')} title={t('support.title')} className={SUPPORT_CLASS}>
-      ?
+      ♡
     </a>
   );
 
