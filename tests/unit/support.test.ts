@@ -123,7 +123,7 @@ describe('donation addresses', () => {
     expect(valid.bitcoin('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5')).toBe(false);
   });
 
-  it('USDT on seven networks, USDC on five, ETH, Bitcoin, SOL and BNB: every address passes the checksum of its network', () => {
+  it('USDT on seven networks, USDC on five, ETH, Bitcoin, SOL, BNB and Gram: every address passes the checksum of its network', () => {
     const nets = (token: string) => WALLETS.filter((w) => w.token === token).map((w) => w.network);
     expect(nets('USDT')).toEqual(['TRON', 'BNB Chain', 'Ethereum', 'Solana', 'TON', 'Arbitrum', 'Aptos']);
     expect(nets('USDC')).toEqual(['Solana', 'Base', 'Arbitrum', 'BNB Chain', 'Ethereum']);
@@ -131,10 +131,11 @@ describe('donation addresses', () => {
     expect(nets('BTC')).toEqual(['Bitcoin']);
     expect(nets('SOL')).toEqual(['Solana']);
     expect(nets('BNB')).toEqual(['BNB Chain']);
-    expect(WALLETS).toHaveLength(16);
+    expect(nets('GRAM')).toEqual(['TON']);
+    expect(WALLETS).toHaveLength(17);
     for (const w of WALLETS) expect(valid[KIND[w.network]](w.address), `${w.token} ${w.network}: ${w.address}`).toBe(true);
     // the page opens on USDT, TRON
-    expect(walletsByToken().map((g) => g.token)).toEqual(['USDT', 'USDC', 'BTC', 'ETH', 'SOL', 'BNB']);
+    expect(walletsByToken().map((g) => g.token)).toEqual(['USDT', 'USDC', 'BTC', 'ETH', 'SOL', 'BNB', 'GRAM']);
   });
 
   it('the exact addresses the owner gave', () => {
@@ -156,6 +157,7 @@ describe('donation addresses', () => {
       'BTC Bitcoin': 'bc1q4ezj3s4dgdcdtc6g34cqg2xfper37cq30ayx8v',
       'SOL Solana': 'EqPFH1D5nLoVSZg8LL95HBgrfAen4ENHt81Asb3kjmgb',
       'BNB BNB Chain': '0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5',
+      'GRAM TON': 'UQAR_5Y4Z4lgfoodD1EHxnQ4tZms-Fqmo0E9Gd0j0QDRg02v',
     });
   });
 });
@@ -170,8 +172,8 @@ describe('support page', () => {
       }
       expect(html.match(/<section class="card /g)).toHaveLength(WALLETS.length);
       expect(html.match(/<svg class="qr"/g)).toHaveLength(WALLETS.length);
-      // six coins; USDT has seven networks to choose from, USDC five, the rest one
-      expect(html.match(/<input type="radio" name="tok"/g)).toHaveLength(6);
+      // seven coins; USDT has seven networks to choose from, USDC five, the rest one
+      expect(html.match(/<input type="radio" name="tok"/g)).toHaveLength(7);
       expect(html.match(/<input type="radio" name="net0"/g)).toHaveLength(7);
       expect(html.match(/<input type="radio" name="net1"/g)).toHaveLength(5);
       expect(html.match(/<input type="radio" name="net/g)).toHaveLength(12);

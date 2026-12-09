@@ -394,8 +394,16 @@ const SUPPORT_CSS =
   '.qrbtn{display:inline-flex}.card.showqr .qrbtn{display:none}.copy{flex:1;min-width:0}.qrbtn{padding:0 16px}.toks label{gap:5px;font-size:13.5px}.toks i{width:7px;height:7px}}' +
   // the narrowest phones: network names a touch smaller, so none is cut
   '@media (max-width:360px){.wrap{padding-inline:14px}.pay{padding:10px}.nets{gap:4px}.nets label{font-size:12px;padding:0 2px}}' +
-  // more than five coins do not fit one row of a phone: two rows
-  (walletsByToken().length > 5 ? `@media (max-width:560px){.toks{grid-template-columns:repeat(${Math.ceil(walletsByToken().length / 2)},1fr)}.toks label{height:38px;font-size:14.5px}.toks i{width:9px;height:9px}}` : '');
+  // more than five coins do not fit one row of a phone: two full rows, the shorter one first (7 → 3 + 4)
+  (() => {
+    const n = walletsByToken().length;
+    if (n <= 5) return '';
+    const first = Math.floor(n / 2);
+    return (
+      `@media (max-width:560px){.toks{grid-template-columns:repeat(12,1fr)}.toks label{grid-column:span ${12 / (n - first)};height:38px;font-size:14.5px}` +
+      `.toks label:nth-child(-n+${first}){grid-column:span ${12 / first}}.toks i{width:9px;height:9px}}`
+    );
+  })();
 
 /** copy (falls back to selecting the address where the clipboard API is missing), thanks, QR on phones */
 const SUPPORT_JS =
