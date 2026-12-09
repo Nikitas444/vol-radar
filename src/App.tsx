@@ -128,7 +128,7 @@ export default function App() {
       }
       if (e.code === 'Space' && !typing && view !== 'table' && !e.repeat) {
         e.preventDefault();
-        setFrozen((f) => !f);
+        toggleFrozen();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -136,10 +136,27 @@ export default function App() {
   }, [view]);
 
   const onSelect = useCallback((c: Coin) => setSelectedId(c.id), []);
-  // zooming in pauses the field (moving bubbles can't be read up close); Resume zooms back out
+  // zooming in pauses the field (moving bubbles can't be read up close); Resume zooms back out,
+  // and zooming all the way out lifts the pause again — unless the visitor had paused it themselves
+  const frozenRef = useRef(frozen);
+  frozenRef.current = frozen;
+  const pausedByZoom = useRef(false);
   const onZoom = useCallback((z: boolean) => {
     setZoomed(z);
-    if (z) setFrozen(true);
+    if (z) {
+      if (!frozenRef.current) {
+        pausedByZoom.current = true;
+        setFrozen(true);
+      }
+    } else if (pausedByZoom.current) {
+      pausedByZoom.current = false;
+      setFrozen(false);
+    }
+  }, []);
+  /** Freeze / Resume pressed by hand (button or Space): from here on the pause is the visitor's own */
+  const toggleFrozen = useCallback(() => {
+    pausedByZoom.current = false;
+    setFrozen((f) => !f);
   }, []);
   const closeDrawer = useCallback(() => setSelectedId(null), []);
   const closeShare = useCallback(() => setShareOpen(false), []);
@@ -272,7 +289,7 @@ export default function App() {
           onPreset={(p) => patch({ preset: p })}
           counts={counts}
           frozen={frozen}
-          onFreeze={() => setFrozen((f) => !f)}
+          onFreeze={toggleFrozen}
           hideStables={hideStables}
           onHideStables={(v) => patch({ hideStables: v })}
           sentiment={data?.sentiment ?? null}
@@ -292,7 +309,7 @@ export default function App() {
             // phones: Freeze lives in the thumb zone
             <button
               type="button"
-              onClick={() => setFrozen((f) => !f)}
+              onClick={toggleFrozen}
               title={t('zoom.hint')}
               aria-pressed={frozen}
               aria-label={frozen ? t('resume') : t('freeze')}

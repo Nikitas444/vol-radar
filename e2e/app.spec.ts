@@ -127,14 +127,24 @@ test('zoom: pinch / wheel zooms in and pauses, Resume or Fit zooms back out', as
   await expect(page.getByRole('button', { name: 'Resume' }).first()).toBeVisible();
   await expect(page.getByRole('dialog')).toBeHidden(); // a pinch is not a tap on a bubble
 
+  // back to the whole field: the pause that zooming set is lifted
   await fit.click();
   await expect(fit).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Freeze' }).first()).toBeVisible();
 
   await zoomIn();
   await expect(fit).toBeVisible();
   await page.getByRole('button', { name: 'Resume' }).first().click();
   await expect(fit).toBeHidden();
   await expect(page.getByRole('button', { name: 'Freeze' }).first()).toBeVisible();
+
+  // a pause the visitor set by hand survives zooming in and back out
+  await page.getByRole('button', { name: 'Freeze' }).first().click();
+  await zoomIn();
+  await expect(fit).toBeVisible();
+  await fit.click();
+  await expect(fit).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Resume' }).first()).toBeVisible();
 });
 
 test('language pages: /ru/ opens in Russian whatever the browser says, switching language moves the address', async ({ page, request }) => {
