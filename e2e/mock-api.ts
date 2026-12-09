@@ -24,6 +24,8 @@ export async function mockApi(page: Page): Promise<ApiLog> {
   const pages = market();
   const all = [...pages[1], ...pages[2], ...pages[3]];
   const log: ApiLog = { urls: [] };
+  // Vercel Web Analytics exists only on Vercel: answer its script locally so tests never report page views
+  await page.route('**/_vercel/**', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
     log.urls.push(url.pathname + url.search);
