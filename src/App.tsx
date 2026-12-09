@@ -81,6 +81,7 @@ export default function App() {
 
   // starred coins that are not on a loaded page are fetched by id while the watchlist is shown
   const missingWatchIds = useMemo(() => {
+    if (!known.length) return ''; // wait for page 1, most starred coins are on it
     const loaded = new Set(known.map((c) => c.symbol));
     return [...watchlist].filter((sym) => !loaded.has(sym) && watchIds[sym]).map((sym) => watchIds[sym]).sort().join(',');
   }, [watchlist, watchIds, known]);
