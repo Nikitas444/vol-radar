@@ -98,7 +98,7 @@ function ChipContent({ id, count, active }: { id: PresetId; count: number; activ
  * a single dropdown showing the active preset. An invisible copy of the full row is
  * measured, so the decision doesn't flip back and forth.
  */
-/** square «♡» link to the donation page (a static page per language) */
+/** square «♥» link to the donation page (a static page per language) */
 const SUPPORT_CLASS =
   'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-sm font-bold text-slate-400 transition-colors hover:border-white/20 hover:text-white sm:h-8 sm:w-8';
 
@@ -138,7 +138,10 @@ function PresetRow(p: PresetRowProps) {
 
   const support = (
     <a href={sitePath(lang, 'support')} aria-label={t('support.title')} title={t('support.title')} className={SUPPORT_CLASS}>
-      ♡
+      {/* drawn, not typed: iOS turns the ♥ character into a red emoji */}
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+        <path d="M12 21s-7.5-4.6-10-9.3C.3 8.300 1.700 4.500 5.300 3.800c2.300-.5 4.600.5 6.700 2.900 2.100-2.400 4.400-3.400 6.700-2.900 3.600.7 5 4.500 3.300 7.900C19.500 16.400 12 21 12 21z" />
+      </svg>
     </a>
   );
 

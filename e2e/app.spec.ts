@@ -338,12 +338,12 @@ test('trending: the hint can drop the filter, and a failing trending API breaks 
   errors.length = 0;
 });
 
-test('support: the «♡» next to the filters opens the donation page; an address is copied in one tap', async ({ page, context }) => {
+test('support: the heart next to the filters opens the donation page; an address is copied in one tap', async ({ page, context }) => {
   await mockApi(page);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/ru/?view=table');
   const link = page.getByRole('link', { name: 'Донат' });
-  await expect(link).toHaveText('♡');
+  await expect(link.locator('svg')).toBeVisible();
   // it sits between the filter (chips or the dropdown) and «Без стейблкоинов»
   const stables = page.getByRole('checkbox', { name: 'Без стейблкоинов' });
   expect((await link.boundingBox())!.x).toBeLessThan((await stables.boundingBox())!.x);
