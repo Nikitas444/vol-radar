@@ -627,7 +627,14 @@ export class BubbleEngine {
       ctx.textAlign = 'left';
       ctx.textBaseline = 'bottom';
       ctx.font = `600 ${narrow ? 9 : 10}px ${CANVAS_FONT}`;
-      ctx.fillText(t('quad.hot'), p.x + 6, yHot - 3);
+      // above the line, unless that is where the quadrant captions are (the line near the top on a busy day)
+      const captionsBottom = p.y + 12 + clamp(p.w / 46, 10, 17) * 2.9;
+      if (yHot - 14 < captionsBottom) {
+        ctx.textBaseline = 'top';
+        ctx.fillText(t('quad.hot'), p.x + 6, yHot + 4);
+      } else {
+        ctx.fillText(t('quad.hot'), p.x + 6, yHot - 3);
+      }
     }
 
     // quadrant captions
@@ -657,12 +664,19 @@ export class BubbleEngine {
     ctx.textAlign = 'right';
     ctx.textBaseline = 'top';
     ctx.fillText(t('quad.xAxis', { tf: TF_LABEL[this.opts.tf] }), p.x + p.w, p.y + p.h + (narrow ? 18 : 22));
-    ctx.save();
-    ctx.translate(p.x - (narrow ? 26 : 48), p.y);
-    ctx.rotate(-Math.PI / 2);
-    ctx.textAlign = 'right';
-    ctx.fillText(t('quad.yAxis'), 0, 0);
-    ctx.restore();
+    if (narrow) {
+      // phones: no room beside the tick labels for a vertical title, it goes above the plot
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(t('quad.yAxis').replace('→', '↑'), p.x - 28, p.y - 8);
+    } else {
+      ctx.save();
+      ctx.translate(p.x - 48, p.y);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'right';
+      ctx.fillText(t('quad.yAxis'), 0, 0);
+      ctx.restore();
+    }
 
     ctx.restore();
   }

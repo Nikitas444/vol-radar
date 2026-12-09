@@ -52,6 +52,8 @@ export default function App() {
   const searchRef = useRef<HTMLInputElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
   const topH = useElementHeight(topRef);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const bottomH = useElementHeight(bottomRef);
 
   const { view, tabs, activeTab, preset, hideStables, page } = settings;
   const tab = tabs.find((x) => x.id === activeTab) ?? tabs[0];
@@ -164,7 +166,8 @@ export default function App() {
   );
 
   const insetTop = topH + 4;
-  const insetBottom = 56;
+  // Matrix: the axis labels must clear the bottom buttons, which are taller on phones (48 px + the home-indicator inset)
+  const insetBottom = view === 'quadrant' ? Math.max(56, Math.ceil(bottomH) + 4) : 56;
   const initialLoading = !data && !error;
 
   return (
@@ -280,7 +283,10 @@ export default function App() {
       </div>
 
       {/* bottom overlay */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-2 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div
+        ref={bottomRef}
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-2 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      >
         <div className="flex items-end gap-2">
           {view !== 'table' && (
             // phones: Freeze lives in the thumb zone
