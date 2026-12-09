@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { DICTS, LANGS } from '../../src/i18n';
 import { buildSeoFiles, qrSvg, renderSitemap, renderSupport } from '../../seo/pages';
-import { WALLETS } from '../../seo/support';
+import { WALLETS, walletsByToken } from '../../seo/support';
 
 // --- checksum helpers: a mistyped donation address must fail here, not in a donor's wallet
 
@@ -122,34 +122,37 @@ describe('donation addresses', () => {
     expect(valid.bitcoin('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5')).toBe(false);
   });
 
-  it('USDT on seven networks, USDC and ETH on Ethereum, and Bitcoin: every address passes the checksum of each network it is offered for', () => {
-    expect(WALLETS.filter((w) => w.token === 'USDC').map((w) => w.networks)).toEqual([['Ethereum']]);
-    expect(WALLETS.filter((w) => w.token === 'ETH').map((w) => w.networks)).toEqual([['Ethereum']]);
-    expect(WALLETS.filter((w) => w.token === 'BTC').map((w) => w.networks)).toEqual([['Bitcoin']]);
-    expect(WALLETS.filter((w) => w.token === 'USDT').flatMap((w) => w.networks).sort()).toEqual(['Aptos', 'Arbitrum', 'BNB Chain', 'Ethereum', 'Solana', 'TON', 'TRON']);
-    for (const w of WALLETS) {
-      for (const net of w.networks) expect(valid[KIND[net]](w.address), `${net}: ${w.address}`).toBe(true);
-    }
-    // TRON opens first: the usual network for USDT
-    expect(WALLETS[0].networks).toEqual(['TRON']);
+  it('USDT on seven networks, USDC and ETH on Ethereum, and Bitcoin: every address passes the checksum of its network', () => {
+    const nets = (token: string) => WALLETS.filter((w) => w.token === token).map((w) => w.network);
+    expect(nets('USDT')).toEqual(['TRON', 'BNB Chain', 'Ethereum', 'Solana', 'TON', 'Arbitrum', 'Aptos']);
+    expect(nets('USDC')).toEqual(['Ethereum']);
+    expect(nets('ETH')).toEqual(['Ethereum']);
+    expect(nets('BTC')).toEqual(['Bitcoin']);
+    expect(WALLETS).toHaveLength(10);
+    for (const w of WALLETS) expect(valid[KIND[w.network]](w.address), `${w.token} ${w.network}: ${w.address}`).toBe(true);
+    // the page opens on USDT, TRON
+    expect(walletsByToken().map((g) => g.token)).toEqual(['USDT', 'USDC', 'BTC', 'ETH']);
   });
 
   it('the exact addresses the owner gave', () => {
-    expect(Object.fromEntries(WALLETS.map((w) => [`${w.token} ${w.label}`, w.address]))).toEqual({
+    const evm = '0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5';
+    expect(Object.fromEntries(WALLETS.map((w) => [`${w.token} ${w.network}`, w.address]))).toEqual({
       'USDT TRON': 'TR4sGCxAGPDoBVpv79MjuexiRJGH4Aokjm',
-      'USDT EVM': '0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5',
+      'USDT Ethereum': evm,
+      'USDT BNB Chain': evm,
+      'USDT Arbitrum': evm,
       'USDT Solana': 'EqPFH1D5nLoVSZg8LL95HBgrfAen4ENHt81Asb3kjmgb',
       'USDT TON': 'UQALc6MozDxPAPxgGIVVxasj0JQlDMiVsThpnduSFFyQ_ZQY',
       'USDT Aptos': '0x18efcd0be19b10560223d28f41e91094307336f9581b4c5bb3b0f8e29986f9d3',
-      'USDC Ethereum': '0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5',
-      'ETH Ethereum': '0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5',
+      'USDC Ethereum': evm,
+      'ETH Ethereum': evm,
       'BTC Bitcoin': 'bc1q4ezj3s4dgdcdtc6g34cqg2xfper37cq30ayx8v',
     });
   });
 });
 
 describe('support page', () => {
-  it('a card per address behind a network switch: networks, address, copy button, QR code; kept out of the index', () => {
+  it('coin first, then network: a card per address with the network, a copy button and a QR code; kept out of the index', () => {
     for (const l of LANGS) {
       const html = renderSupport(l);
       expect(html).toContain(`<h1>${DICTS[l]['support.title']}</h1>`);
@@ -158,15 +161,18 @@ describe('support page', () => {
       }
       expect(html.match(/<section class="card /g)).toHaveLength(WALLETS.length);
       expect(html.match(/<svg class="qr"/g)).toHaveLength(WALLETS.length);
-      expect(html.match(/<input type="radio" name="net"/g)).toHaveLength(WALLETS.length);
-      // only the first network is selected
-      expect(html.match(/ checked/g)).toHaveLength(1);
-      expect(html).toContain('<input type="radio" name="net" id="net0" checked />');
+      // four coins; only USDT has a choice of networks
+      expect(html.match(/<input type="radio" name="tok"/g)).toHaveLength(4);
+      expect(html.match(/<input type="radio" name="net0"/g)).toHaveLength(7);
+      expect(html.match(/<input type="radio" name="net/g)).toHaveLength(7);
+      expect(html).toContain('<input type="radio" name="tok" id="tok0" checked />');
+      expect(html).toContain('<input type="radio" name="net0" id="net0_0" checked />');
+      expect(html.match(/ checked \/>/g)).toHaveLength(2);
       for (const w of WALLETS) {
         expect(html).toContain(`<code>${w.address}</code>`);
-        expect(html).toContain(`data-copy="${w.address}"`);
-        expect(html).toContain(`<div class="net">${w.token} <span>${w.networks.join(' · ')}</span></div>`);
+        expect(html).toContain(`<div class="net">${w.token} <span>${w.network}</span></div>`);
       }
+      expect(html).not.toContain('EVM');
       expect(html).toContain('<meta name="robots" content="noindex, follow" />');
       // a pasted link shows the picture and the joke
       expect(html).toContain('<meta property="og:image" content="https://vol-radar.vercel.app/og.png" />');
@@ -179,7 +185,7 @@ describe('support page', () => {
   it('QR codes are dark on white and differ per address', () => {
     const a = qrSvg(WALLETS[0].address, 'a');
     expect(a).toContain('fill="#fff"');
-    expect(a).not.toBe(qrSvg(WALLETS[2].address, 'a'));
+    expect(a).not.toBe(qrSvg(WALLETS[3].address, 'a'));
   });
 
   it('the build emits a support page per language', () => {

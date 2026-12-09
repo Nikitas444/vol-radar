@@ -8,7 +8,7 @@
 import { DICTS, HTML_LANG, isRtl, LANG_NAME, LANGS, type Key, type Lang } from '../src/i18n';
 import qrcode from 'qrcode-generator';
 import { GUIDE } from './copy';
-import { WALLETS } from './support';
+import { TOKEN_COLOR, walletsByToken } from './support';
 
 export const SITE_URL = 'https://vol-radar.vercel.app';
 export const DEFAULT_LANG: Lang = 'en';
@@ -326,33 +326,51 @@ const LANG_MENU_CSS =
 const SUPPORT_CSS =
   GUIDE_CSS +
   LANG_MENU_CSS +
-  '.wrap{max-width:40rem}h1{margin-bottom:10px}.joke{font-size:20px;line-height:1.4;color:#fff;font-weight:600;margin:0 0 8px}.why{color:#94a3b8;margin:0 0 26px}' +
-  // network switch: radio buttons, so it works from the keyboard and without JavaScript
-  '.pay input[type=radio]{position:absolute;opacity:0;pointer-events:none}' +
-  '.nets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}' +
-  '.nets label{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#cbd5e1;font-weight:600;font-size:14px;cursor:pointer;user-select:none}' +
-  '.nets small{font-size:11px;font-weight:700;color:#64748b;letter-spacing:.03em}.nets label:hover{border-color:rgba(255,255,255,.25)}.nets i{width:9px;height:9px;border-radius:50%;flex:none}' +
-  '.card{display:none;gap:18px;align-items:center;padding:18px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)}' +
-  WALLETS.map(
-    (_, i) =>
-      `#net${i}:checked~.nets label[for=net${i}]{border-color:#4dab73;background:rgba(77,171,115,.14);color:#fff}` +
-      `#net${i}:focus-visible~.nets label[for=net${i}]{outline:2px solid #6fd49a;outline-offset:2px}` +
-      `#net${i}:checked~.c${i}{display:flex}`,
-  ).join('') +
-  '.qr{flex:none;width:148px;height:148px;border-radius:10px}.info{min-width:0;flex:1;display:flex;flex-direction:column;gap:12px}' +
-  '.net{font-weight:700;color:#fff;font-size:17px;line-height:1.35}.net span{color:#94a3b8;font-weight:600}' +
+  // order on the page: why (a line of humour, a line of reason), then one panel that reads top to bottom —
+  // coin, network, address, copy. The page title is a small label: the joke is the headline.
+  '.wrap{max-width:38rem}h1{font-size:12.5px;line-height:1.2;letter-spacing:.12em;text-transform:uppercase;color:#6fd49a;font-weight:700;margin:0 0 10px}' +
+  '.joke{font-size:clamp(22px,4.4vw,29px);line-height:1.25;color:#fff;font-weight:800;margin:0 0 10px;text-wrap:balance}.why{color:#94a3b8;font-size:15.5px;margin:0 0 22px}' +
+  '.pay{padding:14px;border-radius:20px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)}' +
+  // coin, then network: radio buttons, so the switch works from the keyboard and without JavaScript
+  '.pay input[type=radio]{position:absolute;opacity:0;pointer-events:none}.pay label{cursor:pointer;user-select:none;white-space:nowrap}' +
+  // coins: one segmented control, four equal parts, never wraps
+  '.toks{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:14px;background:rgba(0,0,0,.35)}' +
+  '.toks label{display:flex;align-items:center;justify-content:center;gap:7px;height:42px;border-radius:10px;color:#94a3b8;font-weight:700;font-size:15px}' +
+  '.toks label:hover{color:#fff}.toks i{width:9px;height:9px;border-radius:50%;flex:none}' +
+  // networks: full rows without a stray last chip — three wide and four narrow on a phone, one row on a computer
+  '.nets{display:none;grid-template-columns:repeat(12,1fr);gap:6px;margin-top:10px}' +
+  '.nets label{grid-column:span 3;display:flex;align-items:center;justify-content:center;height:36px;padding:0 4px;border-radius:10px;border:1px solid rgba(255,255,255,.1);color:#cbd5e1;font-weight:600;font-size:13px}' +
+  '.nets label:nth-child(-n+3){grid-column:span 4}.nets label:hover{border-color:rgba(255,255,255,.25)}' +
+  '.card{display:none;gap:18px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.07)}' +
+  walletsByToken()
+    .map(({ wallets }, t) => {
+      const on = (id: string, row: string) =>
+        `#${id}:checked~${row} label[for=${id}]{${row === '.toks' ? 'background:rgba(255,255,255,.1);color:#fff' : 'border-color:#4dab73;background:rgba(77,171,115,.14);color:#fff'}}` +
+        `#${id}:focus-visible~${row} label[for=${id}]{outline:2px solid #6fd49a;outline-offset:2px}`;
+      if (wallets.length === 1) return on(`tok${t}`, '.toks') + `#tok${t}:checked~.k${t}_0{display:flex}`;
+      return (
+        on(`tok${t}`, '.toks') +
+        `#tok${t}:checked~.nt${t}{display:grid}` +
+        wallets.map((_, n) => on(`net${t}_${n}`, `.nt${t}`) + `#tok${t}:checked~#net${t}_${n}:checked~.k${t}_${n}{display:flex}`).join('')
+      );
+    })
+    .join('') +
+  '.qr{order:2;flex:none;width:150px;height:150px;border-radius:10px}.info{min-width:0;flex:1;display:flex;flex-direction:column;gap:10px}' +
+  '.net{font-weight:700;color:#fff;font-size:15px;line-height:1.3}.net span{color:#94a3b8;font-weight:600}' +
   // addresses are always left to right, also on the Arabic page
-  'code{direction:ltr;unicode-bidi:isolate;text-align:start;display:block;font:500 14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#e2e8f0;word-break:break-all}' +
+  'code{direction:ltr;unicode-bidi:isolate;text-align:start;display:block;padding:11px 12px;border-radius:11px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.07);font:500 14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#e2e8f0;word-break:break-all}' +
   '.btns{display:flex;flex-wrap:wrap;gap:8px}' +
-  '.copy,.qrbtn{display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 20px;border-radius:11px;font:700 15px system-ui,sans-serif;cursor:pointer}' +
-  '.copy{border:0;background:#4dab73;color:#101010;min-width:9.5rem}.copy:hover{background:#5fc088}' +
+  '.copy,.qrbtn{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 22px;border-radius:12px;font:700 15px system-ui,sans-serif;cursor:pointer}' +
+  '.copy{border:0;background:#4dab73;color:#101010;min-width:11rem}.copy:hover{background:#5fc088}' +
   '.qrbtn{display:none;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#e2e8f0}' +
-  '.note{color:#94a3b8;font-size:13.5px;margin:14px 2px 0}.thanks{color:#6fd49a;font-weight:700;margin:14px 2px -6px}' +
+  '.note{color:#7c8a9e;font-size:12.5px;line-height:1.5;margin:12px 2px 0}.thanks{color:#6fd49a;font-weight:700;margin:12px 2px 0}' +
   // back to the radar, top corner at the start of the line; the arrow turns around on right-to-left pages
   'header{flex-wrap:nowrap}.brand{margin-inline-end:auto}.backbtn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#cbd5e1}.backbtn:hover{background:rgba(255,255,255,.08);color:#fff}[dir=rtl] .backbtn svg{transform:scaleX(-1)}' +
-  // phones: a code on the same screen cannot be scanned — it waits behind a button
-  '@media (max-width:560px){.card{flex-direction:column;align-items:stretch}.qr{display:none;align-self:center;width:200px;height:200px}.card.showqr .qr{display:block}' +
-  '.qrbtn{display:inline-flex}.card.showqr .qrbtn{display:none}.copy{flex:1}}';
+  '@media (min-width:561px){.nets{grid-template-columns:repeat(7,auto)}.nets label,.nets label:nth-child(-n+3){grid-column:auto;font-size:13.5px}}' +
+  '@media (min-width:561px) and (min-height:720px){main{margin-top:5vh}}' +
+  // phones: a code on the same screen cannot be scanned — it waits behind a button, and opens under it
+  '@media (max-width:560px){.card{flex-direction:column;align-items:stretch;gap:14px}.qr{display:none;align-self:center;width:210px;height:210px}.card.showqr .qr{display:block}' +
+  '.qrbtn{display:inline-flex}.card.showqr .qrbtn{display:none}.copy{flex:1;min-width:0}.qrbtn{padding:0 16px}}';
 
 /** copy (falls back to selecting the address where the clipboard API is missing), thanks, QR on phones */
 const SUPPORT_JS =
@@ -366,13 +384,27 @@ export function renderSupport(lang: Lang): string {
   const d = DICTS[lang];
   const home = pagePath('home', lang);
   const title = `${d['support.title']} — Vol Radar`;
-  const radios = WALLETS.map((_, i) => `<input type="radio" name="net" id="net${i}"${i === 0 ? ' checked' : ''} />`).join('');
-  const labels = WALLETS.map((w, i) => `<label for="net${i}"><i style="background:${w.color}"></i><small>${w.token}</small>${esc(w.label)}</label>`).join('');
-  const cards = WALLETS.map(
-    (w, i) => `<section class="card c${i}">
-            ${qrSvg(w.address, `QR · ${w.token} ${w.label}`)}
+  const groups = walletsByToken();
+  const radio = (name: string, id: string, checked: boolean) => `<input type="radio" name="${name}" id="${id}"${checked ? ' checked' : ''} />`;
+  // every radio stands before the rows and cards it switches: the CSS above relies on that order
+  const radios =
+    groups.map((_, t) => radio('tok', `tok${t}`, t === 0)).join('') +
+    groups.map(({ wallets }, t) => (wallets.length > 1 ? wallets.map((_, n) => radio(`net${t}`, `net${t}_${n}`, n === 0)).join('') : '')).join('');
+  const tokens = groups.map(({ token }, t) => `<label for="tok${t}"><i style="background:${TOKEN_COLOR[token]}"></i>${token}</label>`).join('');
+  const networks = groups
+    .map(({ wallets }, t) =>
+      wallets.length > 1
+        ? `<div class="nets nt${t}">${wallets.map((w, n) => `<label for="net${t}_${n}">${esc(w.network)}</label>`).join('')}</div>`
+        : '',
+    )
+    .join('');
+  const cards = groups
+    .flatMap(({ wallets }, t) =>
+      wallets.map(
+        (w, n) => `<section class="card k${t}_${n}">
+            ${qrSvg(w.address, `QR · ${w.token} ${w.network}`)}
             <div class="info">
-              <div class="net">${w.token} <span>${esc(w.networks.join(' · '))}</span></div>
+              <div class="net">${w.token} <span>${esc(w.network)}</span></div>
               <code>${esc(w.address)}</code>
               <div class="btns">
                 <button type="button" class="copy" data-copy="${esc(w.address)}" data-label="${esc(d['share.copy'])}" data-done="${esc(d['support.copied'])} ✓">${esc(d['share.copy'])}</button>
@@ -380,7 +412,9 @@ export function renderSupport(lang: Lang): string {
               </div>
             </div>
           </section>`,
-  ).join('\n          ');
+      ),
+    )
+    .join('\n          ');
   return `<!doctype html>
 <html ${htmlAttrs(lang)}>
   <head>
@@ -417,11 +451,12 @@ export function renderSupport(lang: Lang): string {
         <p class="why">${esc(d['support.why'])}</p>
         <div class="pay">
           ${radios}
-          <div class="nets">${labels}</div>
+          <div class="toks">${tokens}</div>
+          ${networks}
           ${cards}
+          <p class="thanks" role="status" hidden>${esc(d['support.thanks'])}</p>
+          <p class="note">${esc(d['support.note'])}</p>
         </div>
-        <p class="thanks" role="status" hidden>${esc(d['support.thanks'])}</p>
-        <p class="note">${esc(d['support.note'])}</p>
       </main>
     </div>
     <script>${SUPPORT_JS}</script>

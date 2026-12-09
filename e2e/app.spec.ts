@@ -362,18 +362,26 @@ test('support: the heart next to the filters opens the donation page; an address
   await expect(page.getByText('Спасибо!')).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('TR4sGCxAGPDoBVpv79MjuexiRJGH4Aokjm');
 
-  // the switch shows another network: one address for the three EVM networks
-  await page.locator('label', { hasText: 'EVM' }).click();
+  // the network of USDT is picked by its name
+  const pick = (name: string) => page.locator('.pay label:visible').getByText(name, { exact: true });
+  await pick('BNB Chain').click();
   await expect(card).toHaveCount(1);
-  await expect(card.locator('.net')).toHaveText('USDT Ethereum · BNB Chain · Arbitrum');
+  await expect(card.locator('.net')).toHaveText('USDT BNB Chain');
   await expect(card.locator('code')).toHaveText('0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5');
-  // USDC has a card of its own, Ethereum only
-  await page.locator('label', { hasText: 'USDC' }).click();
+  // a coin with one network has no network row
+  await pick('BTC').click();
+  await expect(card).toHaveCount(1);
+  await expect(card.locator('.net')).toHaveText('BTC Bitcoin');
+  await expect(card.locator('code')).toHaveText('bc1q4ezj3s4dgdcdtc6g34cqg2xfper37cq30ayx8v');
+  await expect(page.locator('.nets:visible')).toHaveCount(0);
+  await pick('USDC').click();
   await expect(card.locator('.net')).toHaveText('USDC Ethereum');
-  await expect(card.locator('code')).toHaveText('0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5');
-  await page.locator('label', { hasText: 'EVM' }).click();
+  // back to USDT: the network picked before is still there
+  await pick('USDT').click();
+  await expect(card).toHaveCount(1);
+  await expect(card.locator('.net')).toHaveText('USDT BNB Chain');
   // the QR code is on screen on a computer; on a phone it waits behind a button
-  const qr = card.getByRole('img', { name: /QR · USDT EVM/ });
+  const qr = card.getByRole('img', { name: 'QR · USDT BNB Chain' });
   if ((page.viewportSize()?.width ?? 0) <= 560) {
     await expect(qr).toBeHidden();
     await card.getByRole('button', { name: 'Показать QR' }).click();
