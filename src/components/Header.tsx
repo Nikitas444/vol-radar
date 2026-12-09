@@ -25,7 +25,7 @@ const VIEWS: ViewMode[] = ['physics', 'quadrant', 'table'];
 
 export function Header(p: Props) {
   const { t } = useI18n();
-  // phones: search hides behind an icon so the bubbles get the screen; it stays open while a query is typed
+  // phones & tablets (<1024px): search hides behind an icon so the header fits one row; it stays open while a query is typed
   const [searchOpen, setSearchOpen] = useState(false);
   const showSearch = searchOpen || p.query.length > 0;
   const { searchRef } = p;
@@ -33,11 +33,19 @@ export function Header(p: Props) {
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus();
   }, [searchOpen, searchRef]);
+  // Ctrl/⌘+K must also reveal the collapsed field (App focuses it, which is a no-op while hidden)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') setSearchOpen(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   return (
     <header className="glass pointer-events-auto relative z-30 flex flex-wrap items-center gap-1.5 rounded-2xl p-2 max-[379px]:gap-1 sm:gap-2">
       <Brand />
       <SearchBox
-        className={cx('order-3 w-full sm:order-none sm:w-64 lg:w-72', showSearch ? 'block' : 'hidden sm:block')}
+        className={cx('order-3 w-full lg:order-none lg:w-72', showSearch ? 'block' : 'hidden lg:block')}
         onBlurEmpty={() => setSearchOpen(false)}
         coins={p.coins}
         query={p.query}
@@ -51,10 +59,10 @@ export function Header(p: Props) {
         value={p.view}
         onChange={p.onView}
         options={VIEWS.map((v) => ({ value: v, label: t(`view.${v}`), title: t(`view.${v}.hint`) }))}
-        className="max-sm:mr-auto"
+        className="max-lg:mr-auto"
       />
-      <div className="hidden flex-1 sm:block" />
-      <span className="contents sm:hidden">
+      <div className="hidden flex-1 lg:block" />
+      <span className="contents lg:hidden">
         <IconButton
           label={t('search.open')}
           onClick={() => setSearchOpen(true)}
@@ -65,7 +73,7 @@ export function Header(p: Props) {
       </span>
       {p.sentiment && <MoodPill s={p.sentiment} tf={p.tf} />}
       <LangSwitch />
-      <IconButton label={t('share')} onClick={p.onShare} disabled={!p.canShare} showLabel className="max-sm:w-10 max-sm:px-0 max-sm:[&>span]:hidden">
+      <IconButton label={t('share')} onClick={p.onShare} disabled={!p.canShare} showLabel className="max-md:w-10 max-md:px-0 max-md:[&>span]:hidden sm:max-md:w-9">
         <Icon.Share />
       </IconButton>
     </header>
@@ -78,11 +86,11 @@ function Brand() {
     // narrow phones: the logo gives way so view switch, search, language and share fit in one row
     <div className="hidden items-center gap-2 pr-1 pl-1 min-[480px]:flex">
       <img src="/favicon.svg" alt="" width={28} height={28} className="rounded-lg" />
-      <div className="hidden leading-none sm:block">
+      <div className="hidden leading-none md:block">
         <div className="text-[15px] font-extrabold tracking-wide text-white">
           VOL<span className="text-up">·</span>RADAR
         </div>
-        <div className="mt-0.5 hidden text-[10px] font-medium tracking-wider text-slate-500 uppercase md:block">{t('brand.tagline')}</div>
+        <div className="mt-0.5 hidden text-[10px] font-medium tracking-wider text-slate-500 uppercase lg:block">{t('brand.tagline')}</div>
       </div>
     </div>
   );
