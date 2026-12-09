@@ -42,7 +42,8 @@ export function Header(p: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   return (
-    <header className="bar pointer-events-auto relative z-30 flex flex-wrap items-center gap-1.5 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 max-[379px]:gap-1 sm:gap-2 md:px-3">
+    // iPhone: the bar starts well below the status bar — iOS 26 blurs whatever sits right under it
+    <header className="bar pointer-events-auto relative z-30 flex flex-wrap items-center gap-1.5 px-2 pt-[calc(0.5rem+env(safe-area-inset-top)*1.3)] pb-2 max-[379px]:gap-1 sm:gap-2 md:px-3">
       <Brand />
       <SearchBox
         className={cx('order-3 w-full lg:order-none lg:w-72', showSearch ? 'block' : 'hidden lg:block')}
