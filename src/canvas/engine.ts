@@ -332,8 +332,9 @@ export class BubbleEngine {
       );
       for (const n of alive) {
         const p = quadrantXY(n.coin, tf, this.qScale, area);
-        n.tx = p.x;
-        n.ty = p.y;
+        // coins beyond the scale are pinned to the edge: keep the whole bubble inside the plot, off the axis labels
+        n.tx = clamp(p.x, area.x + n.baseR, Math.max(area.x + n.baseR, area.x + area.w - n.baseR));
+        n.ty = clamp(p.y, area.y + n.baseR, Math.max(area.y + n.baseR, area.y + area.h - n.baseR));
       }
     }
   }
