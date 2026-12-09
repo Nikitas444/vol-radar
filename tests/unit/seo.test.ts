@@ -136,3 +136,16 @@ describe('sitemap and robots', () => {
     expect(files).toEqual(expect.arrayContaining(['index.html', 'guide/index.html', 'ru/index.html', 'ru/guide/index.html', 'sitemap.xml', 'robots.txt']));
   });
 });
+
+describe('vercel.json', () => {
+  // Vercel rejects the whole deployment when this file does not match its schema
+  it('header rules are well-formed: a source and a flat list of key / value pairs', () => {
+    const config = JSON.parse(readFileSync('vercel.json', 'utf8')) as { headers: { source: string; headers: Record<string, unknown>[] }[] };
+    for (const rule of config.headers) {
+      expect(typeof rule.source).toBe('string');
+      expect(rule.headers.length).toBeGreaterThan(0);
+      for (const h of rule.headers) expect(Object.keys(h).sort()).toEqual(['key', 'value']);
+    }
+    expect(config.headers.find((r) => r.source === '/api/(.*)')?.headers).toEqual([{ key: 'X-Robots-Tag', value: 'noindex' }]);
+  });
+});
