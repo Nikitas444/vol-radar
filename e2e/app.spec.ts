@@ -178,3 +178,19 @@ test('a pinch outside the bubble field must not zoom the page itself', async ({ 
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction)).toBe('pan-x pan-y');
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('canvas')!).touchAction)).toBe('none');
 });
+
+test('coin panel: the chart never lies on top of the tiles below it, the panel scrolls instead', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 }); // a short phone screen: the panel is taller than the screen
+  await page.goto('/?lang=en&view=table');
+  await page.locator('table tbody tr').first().click();
+  const panel = page.getByRole('dialog');
+  const chart = panel.locator('svg[role=img]');
+  await expect(chart).toBeVisible();
+  const firstTile = panel.getByRole('button', { name: /^1H/ });
+  const chartBox = (await chart.boundingBox())!;
+  const tileBox = (await firstTile.boundingBox())!;
+  expect(chartBox.y + chartBox.height).toBeLessThanOrEqual(tileBox.y);
+  // everything below is reachable by scrolling
+  await panel.getByRole('link', { name: 'TradingView' }).last().scrollIntoViewIfNeeded();
+  await expect(panel.getByRole('link', { name: 'TradingView' }).last()).toBeInViewport();
+});

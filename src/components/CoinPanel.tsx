@@ -156,7 +156,8 @@ export function CoinPanel({ coin, tf, starred, onToggleStar, onClose }: Props) {
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:grid md:grid-cols-[340px_1fr] md:overflow-hidden">
           {/* chart — first on phones */}
-          <div className="order-1 flex min-h-0 flex-col gap-2 p-4 pb-2 md:order-2 md:p-4">
+          {/* phones: the sections keep their height and the sheet scrolls (a shrunken section let the chart spill over the tiles) */}
+          <div className="order-1 flex shrink-0 flex-col gap-2 p-4 pb-2 md:order-2 md:min-h-0 md:shrink md:p-4">
             <div className="flex items-center justify-between gap-2 md:hidden">
               <span className="text-2xl font-bold text-white tabular-nums">{formatPrice(coin.price)}</span>
               <span className={cx('text-sm font-bold tabular-nums', changeClass(coin.change[tf]))}>
@@ -208,7 +209,7 @@ export function CoinPanel({ coin, tf, starred, onToggleStar, onClose }: Props) {
           </div>
 
           {/* details */}
-          <aside className="order-2 flex flex-col gap-3 p-4 pt-2 md:order-1 md:overflow-y-auto md:border-r md:border-[#222] md:pt-4">
+          <aside className="order-2 flex shrink-0 flex-col gap-3 p-4 pt-2 md:order-1 md:shrink md:overflow-y-auto md:border-r md:border-[#222] md:pt-4">
             <div className="grid grid-cols-3 gap-1.5">
               {(TILE_TFS.includes(tf) ? TILE_TFS : [...TILE_TFS.slice(0, 5), tf]).map((k) => (
                 <button
