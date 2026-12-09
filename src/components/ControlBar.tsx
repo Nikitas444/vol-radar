@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } fr
 import type { Sentiment, ViewMode } from '../types/market';
 import type { TabConfig } from '../lib/tabs';
 import { TabBar } from './TabBar';
-import { PAGES, pageRange, type Page } from '../lib/constants';
+import { ALL_RANGE, PAGES, pageRange, type Page } from '../lib/constants';
 import { PRESET_IDS, presetLabel, type PresetId } from '../lib/presets';
 import { useI18n } from '../i18n';
 import { cx, Icon, IconButton } from './ui';
@@ -51,7 +51,7 @@ export function ControlBar(p: Props) {
       <div className="hidden h-6 w-px bg-white/10 lg:block" />
 
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
-      <PageSelect page={p.page} onPage={p.onPage} />
+      <PageSelect page={p.page} onPage={p.onPage} preset={p.preset} />
       <PresetRow
         preset={p.preset}
         onPreset={p.onPreset}
@@ -203,9 +203,15 @@ function PresetRow(p: PresetRowProps) {
   );
 }
 
-/** Rank page picker: 1–100 / 101–200 / 201–300 */
-function PageSelect({ page, onPage }: { page: Page; onPage: (p: Page) => void }) {
+/**
+ * Rank page picker: 1–100 / 101–200 / 201–300. It applies to «All» only: under a filter it steps back
+ * (dimmed, showing the whole range the filter looks through) and picking a range returns to «All».
+ */
+function PageSelect({ page, onPage, preset }: { page: Page; onPage: (p: Page) => void; preset: PresetId }) {
   const { t } = useI18n();
+  const applies = preset === 'top100';
+  // the watchlist is not bound to ranks at all
+  const label = applies ? pageRange(page) : preset === 'watchlist' ? '—' : ALL_RANGE;
   const btnRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<CSSProperties | null>(null);
@@ -217,7 +223,7 @@ function PageSelect({ page, onPage }: { page: Page; onPage: (p: Page) => void })
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`${t('page.aria')}: ${pageRange(page)}`}
+        aria-label={`${t('page.aria')}: ${label}`}
         title={t('page.aria')}
         onClick={() => {
           if (open) return setOpen(false);
@@ -226,10 +232,14 @@ function PageSelect({ page, onPage }: { page: Page; onPage: (p: Page) => void })
         }}
         className={cx(
           'inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border pr-2 pl-3 text-xs font-bold whitespace-nowrap tabular-nums transition-colors sm:h-8',
-          open ? 'border-up text-white' : 'border-white/15 bg-white/[0.06] text-slate-100 hover:border-white/25',
+          open
+            ? 'border-up text-white'
+            : applies
+              ? 'border-white/15 bg-white/[0.06] text-slate-100 hover:border-white/25'
+              : 'border-white/[0.06] text-slate-500 hover:border-white/20 hover:text-slate-300',
         )}
       >
-        {pageRange(page)}
+        {label}
         <Icon.ChevronDown width={14} height={14} className={cx('text-slate-400 transition-transform', open && 'rotate-180')} />
       </button>
       {open && (
@@ -237,7 +247,7 @@ function PageSelect({ page, onPage }: { page: Page; onPage: (p: Page) => void })
           {PAGES.map((pg) => (
             <PopoverOption
               key={pg}
-              active={pg === page}
+              active={applies && pg === page}
               sheet={!anchor}
               onSelect={() => {
                 onPage(pg);

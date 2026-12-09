@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Coin, MarketsResponse } from '../types/market';
-import { MANUAL_COOLDOWN_MS, REFRESH_INTERVAL_MS } from '../lib/constants';
+import { MANUAL_COOLDOWN_MS, PAGES, REFRESH_INTERVAL_MS } from '../lib/constants';
 
 function isMarketsResponse(v: unknown): v is MarketsResponse {
   if (!v || typeof v !== 'object') return false;
@@ -35,9 +35,10 @@ async function fetchPage(page: number, signal: AbortSignal): Promise<MarketsResp
 
 /**
  * Page 1 is always loaded (market sentiment + the default view); the selected page in addition.
+ * `allPages` loads every rank page: filters look through the whole top 300, not one hundred.
  * With CDN caching this costs the free upstream at most one call per page per cache window.
  */
-export function useMarkets(page: number): MarketsState {
+export function useMarkets(page: number, allPages = false): MarketsState {
   const [pages, setPages] = useState<Record<number, MarketsResponse>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -46,6 +47,8 @@ export function useMarkets(page: number): MarketsState {
   const lastLoad = useRef(0);
   const pageRef = useRef(page);
   pageRef.current = page;
+  const allRef = useRef(allPages);
+  allRef.current = allPages;
 
   const load = useCallback(async () => {
     inflight.current?.abort();
@@ -53,7 +56,7 @@ export function useMarkets(page: number): MarketsState {
     inflight.current = ac;
     lastLoad.current = Date.now();
     setLoading(true);
-    const wanted = pageRef.current === 1 ? [1] : [1, pageRef.current];
+    const wanted = allRef.current ? [...PAGES] : pageRef.current === 1 ? [1] : [1, pageRef.current];
     try {
       const results = await Promise.allSettled(wanted.map((p) => fetchPage(p, ac.signal)));
       if (ac.signal.aborted) return;
@@ -74,10 +77,10 @@ export function useMarkets(page: number): MarketsState {
     }
   }, []);
 
-  // initial load + whenever the page changes
+  // initial load + whenever the page changes or a filter starts needing every page
   useEffect(() => {
     void load();
-  }, [load, page]);
+  }, [load, page, allPages]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {

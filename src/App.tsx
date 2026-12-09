@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ColorMode, Coin, Timeframe } from './types/market';
 import type { BubbleEngine } from './canvas/engine';
 import type { SnapshotFormat, SnapshotInput } from './canvas/snapshot';
-import { pageRange, REFRESH_INTERVAL_MS, TF_LABEL } from './lib/constants';
+import { ALL_RANGE, pageRange, REFRESH_INTERVAL_MS, TF_LABEL } from './lib/constants';
 import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from './lib/settings';
 import { applyPreset, PRESET_IDS, presetLabel, type PresetId } from './lib/presets';
 import { useI18n } from './i18n';
@@ -30,7 +30,8 @@ export default function App() {
   const { t } = useI18n();
   const { watchlist, watchIds, toggle } = useWatchlist();
   const [settings, setSettings] = useLocalStorage<Settings>('vol-radar:settings', DEFAULT_SETTINGS, sanitizeSettings);
-  const { data, shownPage, known, error, loading, refresh, cooldownUntil } = useMarkets(settings.page);
+  // the rank range applies to «All» only; every filter looks through the whole top 300
+  const { data, shownPage, known, error, loading, refresh, cooldownUntil } = useMarkets(settings.page, settings.preset !== 'top100');
   const [frozen, setFrozen] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -70,9 +71,12 @@ export default function App() {
     if (Object.keys(next).length) patch(next);
   }, [patch]);
 
-  // presets work inside the selected rank page (like cryptobubbles.net); the watchlist spans every loaded page
+  // «All» shows the selected rank page; filters span every rank page, the watchlist also coins beyond them
   const pageCoins = data?.coins ?? EMPTY_COINS;
-  const source = useCallback((id: PresetId) => (id === 'watchlist' ? allKnown : pageCoins), [allKnown, pageCoins]);
+  const source = useCallback(
+    (id: PresetId) => (id === 'top100' ? pageCoins : id === 'watchlist' ? allKnown : known),
+    [allKnown, known, pageCoins],
+  );
 
   // starred coins that are not on a loaded page are fetched by id while the watchlist is shown
   const missingWatchIds = useMemo(() => {
@@ -151,7 +155,7 @@ export default function App() {
         content,
         color,
         sentiment: data?.sentiment ?? null,
-        presetLabel: preset === 'watchlist' ? presetLabel(preset) : preset === 'top100' ? pageRange(shownPage) : `${pageRange(shownPage)} · ${presetLabel(preset)}`,
+        presetLabel: preset === 'watchlist' ? presetLabel(preset) : preset === 'top100' ? pageRange(shownPage) : `${ALL_RANGE} · ${presetLabel(preset)}`,
         updatedAt: data?.updatedAt ?? Date.now(),
         watermark: window.location.host || 'vol-radar',
       };
@@ -270,7 +274,8 @@ export default function App() {
           onHideStables={(v) => patch({ hideStables: v })}
           sentiment={data?.sentiment ?? null}
           page={page}
-          onPage={(pg) => patch({ page: pg })}
+          // picking a rank range is a way back from a filter to the plain list
+          onPage={(pg) => patch({ page: pg, preset: 'top100' })}
         />
       </div>
 

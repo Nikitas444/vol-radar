@@ -194,3 +194,42 @@ test('coin panel: the chart never lies on top of the tiles below it, the panel s
   await panel.getByRole('link', { name: 'TradingView' }).last().scrollIntoViewIfNeeded();
   await expect(panel.getByRole('link', { name: 'TradingView' }).last()).toBeInViewport();
 });
+
+test('filters look through the whole top 300 and the rank range steps back', async ({ page, isMobile }) => {
+  const log = await mockApi(page);
+  await page.goto('/?lang=en&view=table');
+  const range = page.getByRole('button', { name: /Rank range/ });
+  await range.click();
+  await page.getByRole('option', { name: '101–200' }).click();
+  await expect(page.locator('table tbody tr').first()).toContainText('101');
+
+  const pick = async (name: RegExp) => {
+    if (isMobile) {
+      await page.locator('button[aria-haspopup=listbox]').filter({ hasText: /All|Gainers|Layer 1|Watchlist/ }).click();
+      await page.getByRole('option', { name }).click();
+    } else {
+      await page.getByRole('button', { name }).click();
+    }
+  };
+
+  // a filter: every page is loaded and the range no longer claims 101–200
+  await pick(/Gainers/);
+  await expect(range).toHaveAccessibleName('Rank range: 1–300');
+  await expect.poll(() => [1, 2, 3].every((n) => log.urls.some((u) => u.includes(`page=${n}`)))).toBe(true);
+  // Bitcoin is rank 1: a filter bound to 101–200 could never show it
+  await pick(/Layer 1/);
+  await expect(page.locator('table tbody tr').filter({ hasText: 'BTC' })).toHaveCount(1);
+  await range.click();
+  await expect(page.getByRole('option', { selected: true })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // the watchlist is not bound to ranks at all
+  await pick(/Watchlist/);
+  await expect(range).toHaveAccessibleName('Rank range: —');
+
+  // picking a range is the way back to the plain list
+  await range.click();
+  await page.getByRole('option', { name: '201–300' }).click();
+  await expect(range).toHaveAccessibleName('Rank range: 201–300');
+  await expect(page.locator('table tbody tr').first()).toContainText('201');
+});

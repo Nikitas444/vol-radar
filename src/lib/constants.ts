@@ -28,6 +28,8 @@ export const HOT_1H = 4;
 export const PAGES = [1, 2, 3] as const;
 export type Page = (typeof PAGES)[number];
 export const pageRange = (p: number): string => `${(p - 1) * 100 + 1}–${p * 100}`;
+/** every rank page at once: what the filters (hot, gainers, categories, watchlist) look through */
+export const ALL_RANGE = `1–${PAGES.length * 100}`;
 
 export const REFRESH_INTERVAL_MS = 60_000;
 export const MANUAL_COOLDOWN_MS = 15_000;
