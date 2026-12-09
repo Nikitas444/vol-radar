@@ -31,6 +31,12 @@ body,
   height: 100%;
 }
 
+/* Only the bubble field zooms (the engine's own pinch). Without this a pinch that starts on the header
+   or a button zooms the whole page on phones: the interface shrinks or grows and turns blurry. Scrolling stays. */
+html {
+  touch-action: pan-x pan-y;
+}
+
 body {
   margin: 0;
   background: #111111;

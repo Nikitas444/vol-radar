@@ -171,3 +171,10 @@ test('guide page is plain HTML with a way into the app; sitemap and robots are s
   expect(await sitemap.text()).toContain('/ru/guide/');
   expect(await (await request.get('/robots.txt')).text()).toContain('Disallow: /api/');
 });
+
+test('a pinch outside the bubble field must not zoom the page itself', async ({ page }) => {
+  await page.goto('/?lang=en');
+  await expect(page.getByRole('tab').first()).toBeVisible();
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction)).toBe('pan-x pan-y');
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('canvas')!).touchAction)).toBe('none');
+});
