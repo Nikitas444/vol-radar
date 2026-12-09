@@ -60,7 +60,7 @@ export function Header(p: Props) {
         value={p.view}
         onChange={p.onView}
         options={VIEWS.map((v) => ({ value: v, label: t(`view.${v}`), title: t(`view.${v}.hint`) }))}
-        className="max-lg:mr-auto"
+        className="max-lg:me-auto"
       />
       <div className="hidden flex-1 lg:block" />
       <span className="contents lg:hidden">
@@ -85,7 +85,7 @@ function Brand() {
   const { t } = useI18n();
   return (
     // narrow phones: the logo gives way so view switch, search, language and share fit in one row
-    <div className="hidden items-center gap-2 pr-1 pl-1 min-[480px]:flex">
+    <div className="hidden items-center gap-2 pe-1 ps-1 min-[480px]:flex">
       <img src="/favicon.svg" alt="" width={28} height={28} className="rounded-lg" />
       <div className="hidden leading-none md:block">
         <div className="text-[15px] font-extrabold tracking-wide text-white">

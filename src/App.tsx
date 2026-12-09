@@ -3,6 +3,7 @@ import type { ColorMode, Coin, Timeframe } from './types/market';
 import type { BubbleEngine } from './canvas/engine';
 import type { SnapshotFormat, SnapshotInput } from './canvas/snapshot';
 import { ALL_RANGE, pageRange, REFRESH_INTERVAL_MS, TF_LABEL } from './lib/constants';
+import { isoRange } from './lib/format';
 import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from './lib/settings';
 import { applyPreset, PRESET_IDS, presetLabel, type PresetId } from './lib/presets';
 import { useI18n } from './i18n';
@@ -204,7 +205,7 @@ export default function App() {
         color,
         sentiment: data?.sentiment ?? null,
         trending: trendingIds,
-        presetLabel: preset === 'watchlist' || (preset === 'trending' && trendingAll) ? presetLabel(preset) : preset === 'top100' ? pageRange(shownPage) : `${ALL_RANGE} · ${presetLabel(preset)}`,
+        presetLabel: preset === 'watchlist' || (preset === 'trending' && trendingAll) ? presetLabel(preset) : preset === 'top100' ? isoRange(pageRange(shownPage)) : `${isoRange(ALL_RANGE)} · ${presetLabel(preset)}`,
         updatedAt: data?.updatedAt ?? Date.now(),
         watermark: window.location.host || 'vol-radar',
       };

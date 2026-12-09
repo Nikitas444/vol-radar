@@ -57,3 +57,22 @@ describe('translations', () => {
     }
   });
 });
+
+describe('right-to-left', () => {
+  it('Arabic turns the page right-to-left and back; html lang carries the Chinese script', async () => {
+    const { setLang } = await import('../../src/i18n');
+    setLang('ar');
+    expect(document.documentElement.dir).toBe('rtl');
+    expect(document.documentElement.lang).toBe('ar');
+    setLang('zh');
+    expect(document.documentElement.dir).toBe('ltr');
+    expect(document.documentElement.lang).toBe('zh-Hans');
+    setLang('en');
+    expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('every language names itself in the picker', async () => {
+    const { LANG_NAME } = await import('../../src/i18n');
+    expect(LANG_NAME).toMatchObject({ hi: 'हिन्दी', tr: 'Türkçe', zh: '简体中文', id: 'Bahasa Indonesia', ja: '日本語', ko: '한국어', ar: 'العربية' });
+  });
+});

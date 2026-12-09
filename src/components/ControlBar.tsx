@@ -121,7 +121,7 @@ function PresetRow(p: PresetRowProps) {
   }, []);
 
   const stables = (
-    <label className="ml-1 inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-1 text-xs font-medium whitespace-nowrap text-slate-300 select-none hover:text-white sm:h-8">
+    <label className="ms-1 inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-1 text-xs font-medium whitespace-nowrap text-slate-300 select-none hover:text-white sm:h-8">
       <input
         type="checkbox"
         checked={p.hideStables}
@@ -141,7 +141,7 @@ function PresetRow(p: PresetRowProps) {
             <ChipContent id={id} count={p.counts[id]} active={false} />
           </span>
         ))}
-        <span className="ml-1 inline-flex shrink-0 items-center gap-1.5 px-1 text-xs font-medium whitespace-nowrap">
+        <span className="ms-1 inline-flex shrink-0 items-center gap-1.5 px-1 text-xs font-medium whitespace-nowrap">
           <span className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
           {t('stables.hide')}
         </span>
@@ -159,7 +159,7 @@ function PresetRow(p: PresetRowProps) {
               setAnchor(anchorFor(btnRef.current, 'left'));
               setOpen(true);
             }}
-            className={cx(chipClass(p.preset, true), 'min-w-0 pr-2')}
+            className={cx(chipClass(p.preset, true), 'min-w-0 pe-2')}
           >
             <ChipContent id={p.preset} count={p.counts[p.preset]} active />
             <Icon.ChevronDown width={14} height={14} className={cx('transition-transform', open && 'rotate-180')} />
@@ -232,7 +232,7 @@ function PageSelect({ page, onPage, preset, unbounded }: { page: Page; onPage: (
           setOpen(true);
         }}
         className={cx(
-          'inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border pr-2 pl-3 text-xs font-bold whitespace-nowrap tabular-nums transition-colors sm:h-8',
+          'inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border pe-2 ps-3 text-xs font-bold whitespace-nowrap tabular-nums transition-colors sm:h-8',
           open
             ? 'border-up text-white'
             : applies
@@ -240,7 +240,8 @@ function PageSelect({ page, onPage, preset, unbounded }: { page: Page; onPage: (
               : 'border-white/[0.06] text-slate-500 hover:border-white/20 hover:text-slate-300',
         )}
       >
-        {label}
+        {/* «1–100» stays «1–100» on right-to-left pages, not «100–1» */}
+        <span dir="ltr">{label}</span>
         <Icon.ChevronDown width={14} height={14} className={cx('text-slate-400 transition-transform', open && 'rotate-180')} />
       </button>
       {open && (
@@ -255,7 +256,9 @@ function PageSelect({ page, onPage, preset, unbounded }: { page: Page; onPage: (
                 setOpen(false);
               }}
             >
-              <span className="flex-1 tabular-nums">{pageRange(pg)}</span>
+              <span className="flex-1 tabular-nums">
+                <span dir="ltr">{pageRange(pg)}</span>
+              </span>
             </PopoverOption>
           ))}
         </Popover>

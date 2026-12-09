@@ -92,7 +92,7 @@ export function ShareDialog({ buildInput, onClose }: Props) {
             onChange={setFormat}
             options={(Object.keys(SNAPSHOT_SIZES) as SnapshotFormat[]).map((f) => ({ value: f, label: t(`share.fmt.${f}`) }))}
           />
-          <button type="button" onClick={onClose} aria-label={t('close')} className="ml-auto rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
+          <button type="button" onClick={onClose} aria-label={t('close')} className="ms-auto rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
             <Icon.X />
           </button>
         </div>

@@ -26,7 +26,7 @@ No linter. Before committing: `npm test`, `npm run build` (typechecks app, api a
 ## Tests
 
 - `tests/api/*` — API functions with a stubbed `fetch` (`stubFetch` in `tests/helpers.ts`); modules are re-imported per test because the API keeps warm-instance caches at module level.
-- `tests/unit/*` — settings / tabs migration, layout maths, formatting, search, presets, colours, translations (same keys and placeholders in all six languages).
+- `tests/unit/*` — settings / tabs migration, layout maths, formatting, search, presets, colours, translations (same keys and placeholders in all thirteen languages).
 - `e2e/*` — real browser flows; `e2e/mock-api.ts` answers /api from the API's own mock generator. Service workers are blocked there. `@playwright/test` is pinned to 1.61.1 to match the installed browsers.
 - Add or update tests together with behaviour changes; never weaken an assertion just to make a test pass.
 
@@ -42,11 +42,13 @@ Vite 8, React 19, TypeScript, Tailwind CSS v4, HTML5 Canvas, Vercel Serverless F
 - Tabs: `src/lib/tabs.ts` + `src/components/TabBar.tsx`. Each tab sets period (15M 30M 1H 6H 12H 24H 7D 14D 30D 1Y), bubble size, text and colour. Stored in localStorage `vol-radar:settings`; old `tf`/`metric` settings migrate in `sanitizeSettings` (`src/lib/settings.ts`).
 - Data on the client: `src/hooks/useMarkets.ts` (rank pages 1–100 / 101–200 / 201–300; page 1 always loaded for market sentiment; the rank range applies to the «All» preset only — any filter loads all three pages and looks through the whole top 300, and picking a range switches back to «All»; refresh every 60 s, paused in hidden tabs), `src/lib/api.ts` (search index, coins by id, chart), `src/hooks/useWatchlist.ts` (keyed by ticker plus a ticker → CoinGecko id map).
 - UI: `App.tsx`, `Header.tsx`, `ControlBar.tsx`, `SearchBox.tsx`, `CoinPanel.tsx` + `PriceChart.tsx`, `CoinTable.tsx`, `ShareDialog.tsx`, `PwaPrompts.tsx`, `Popover.tsx` (dropdown on desktop, bottom sheet on phones).
-- i18n: `src/i18n/*.ts`. `en.ts` is the type reference; every key must exist in all six languages (en es pt fr de ru).
+- i18n: `src/i18n/*.ts`. `en.ts` is the type reference; every key must exist in all thirteen languages (en es pt fr de ru hi tr zh id ja ko ar). A new language: its dictionary, `LANGS` / `LANG_NAME` / `LOCALE` in `src/i18n/index.ts`, `OG_LOCALE` in `seo/pages.ts`, its guide in `seo/copy.ts`.
+- Script details: `HTML_LANG` gives `<html lang>` and hreflang (`zh-Hans` for Chinese, so browsers pick a Simplified Chinese font; no CJK fonts are listed by name, the browser chooses by `lang`). Arabic numbers use Western digits (`ar-SA-u-nu-latn`).
+- Right to left (`ar`, `RTL_LANGS`): `<html dir="rtl">`, so components use logical classes (`ms-/me-/ps-/pe-/text-start/text-end/border-e/end-*`), never `ml-/mr-/pl-/pr-/left-/right-` for layout. Canvases (bubbles, matrix, snapshot) and the price chart stay left to right (`dir="ltr"`, `ctx.direction`); translated text drawn on a canvas goes through `fillTextAuto`, which gives an Arabic phrase its right-to-left base without mirroring positions. Formatted numbers are wrapped in Unicode isolates on RTL pages (`format.ts`), rank ranges in `dir="ltr"` / `isoRange`.
 
 ## SEO (`seo/`, built by the `seoPages` plugin in `vite.config.ts`)
 
-- Language pages: `/` is English (and `x-default`), `/es/ /pt/ /fr/ /de/ /ru/` are static copies of `index.html` with their own title, description, canonical, hreflang cluster, Open Graph and JSON-LD (`seo/pages.ts`). The app takes its language from such a path first (`pathLang` in `src/i18n/index.ts`), then `?lang=`, the saved choice, the browser.
+- Language pages: `/` is English (and `x-default`), `/es/ /pt/ /fr/ /de/ /ru/ /hi/ /tr/ /zh/ /id/ /ja/ /ko/ /ar/` are static copies of `index.html` with their own title, description, canonical, hreflang cluster, Open Graph and JSON-LD (`seo/pages.ts`). Each also links its own web app manifest (`manifest.<lang>.webmanifest`: name, description and PWA shortcuts in that language, same `id`), derived from `MANIFEST` in `vite.config.ts`. The app takes its language from such a path first (`pathLang` in `src/i18n/index.ts`), then `?lang=`, the saved choice, the browser.
 - `index.html` keeps two marker pairs, `seo:head` and `seo:shell`; the build fills them. The shell inside `#root` is the product in words for crawlers without JavaScript; it fades in only after 1.5 s, so visitors never see it flash.
 - Guide: `/guide/`, `/ru/guide/` … — plain HTML without JavaScript, text in `seo/copy.ts` (`{{key}}` inserts the interface translation). FAQ there is mirrored into `FAQPage` JSON-LD.
 - `sitemap.xml` and `robots.txt` are generated too (`/api/` is closed to crawlers: every crawl would spend upstream quota). The site address is `SITE_URL` in `seo/pages.ts`; `public/og.png` (1200×630) is the link-preview picture.

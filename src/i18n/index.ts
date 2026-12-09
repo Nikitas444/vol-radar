@@ -5,10 +5,17 @@ import { pt } from './pt';
 import { fr } from './fr';
 import { de } from './de';
 import { ru } from './ru';
+import { hi } from './hi';
+import { tr } from './tr';
+import { zh } from './zh';
+import { id } from './id';
+import { ja } from './ja';
+import { ko } from './ko';
+import { ar } from './ar';
 
 export type { Key };
 
-export const LANGS = ['en', 'es', 'pt', 'fr', 'de', 'ru'] as const;
+export const LANGS = ['en', 'es', 'pt', 'fr', 'de', 'ru', 'hi', 'tr', 'zh', 'id', 'ja', 'ko', 'ar'] as const;
 export type Lang = (typeof LANGS)[number];
 
 /** each language is named in itself, so a user can always find their own */
@@ -19,7 +26,24 @@ export const LANG_NAME: Record<Lang, string> = {
   fr: 'Français',
   de: 'Deutsch',
   ru: 'Русский',
+  hi: 'हिन्दी',
+  tr: 'Türkçe',
+  zh: '简体中文',
+  id: 'Bahasa Indonesia',
+  ja: '日本語',
+  ko: '한국어',
+  ar: 'العربية',
 };
+
+/** written right to left: the page gets dir="rtl", canvases stay left to right (axes, numbers) */
+export const RTL_LANGS: ReadonlySet<Lang> = new Set<Lang>(['ar']);
+export const isRtl = (l: Lang = current): boolean => RTL_LANGS.has(l);
+
+/**
+ * BCP-47 tag for `<html lang>` and hreflang. Plain codes, except Chinese: the script tag makes
+ * browsers pick a Simplified Chinese font for Han characters (they are shared with Japanese).
+ */
+export const HTML_LANG: Record<Lang, string> = Object.fromEntries(LANGS.map((l) => [l, l === 'zh' ? 'zh-Hans' : l])) as Record<Lang, string>;
 
 /** BCP-47 locale used for numbers, dates and relative time */
 const LOCALE: Record<Lang, string> = {
@@ -29,15 +53,23 @@ const LOCALE: Record<Lang, string> = {
   fr: 'fr-FR',
   de: 'de-DE',
   ru: 'ru-RU',
+  hi: 'hi-IN',
+  tr: 'tr-TR',
+  zh: 'zh-CN',
+  id: 'id-ID',
+  ja: 'ja-JP',
+  ko: 'ko-KR',
+  // Western digits, as on crypto exchanges in Arabic: tickers and prices read the same everywhere
+  ar: 'ar-SA-u-nu-latn',
 };
 
-export const DICTS: Record<Lang, Dict> = { en, es, pt, fr, de, ru };
+export const DICTS: Record<Lang, Dict> = { en, es, pt, fr, de, ru, hi, tr, zh, id, ja, ko, ar };
 const STORAGE_KEY = 'vol-radar:lang';
 
 const isLang = (v: unknown): v is Lang => typeof v === 'string' && (LANGS as readonly string[]).includes(v);
 
 /**
- * Language pages for search engines: /es/ /pt/ /fr/ /de/ /ru/ (English lives at /).
+ * Language pages for search engines: /es/ /ru/ /ja/ /ar/ … (English lives at /).
  * Returns the language such a path names, or null on / and on any other path.
  */
 export function pathLang(pathname: string): Lang | null {
@@ -74,7 +106,8 @@ const listeners = new Set<() => void>();
 
 function applyDocument(): void {
   if (typeof document === 'undefined') return;
-  document.documentElement.lang = current;
+  document.documentElement.lang = HTML_LANG[current];
+  document.documentElement.dir = isRtl() ? 'rtl' : 'ltr';
   document.title = t('app.title');
   document.querySelector('meta[name="description"]')?.setAttribute('content', t('app.description'));
 }

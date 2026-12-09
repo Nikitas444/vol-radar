@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type CSSProperties } from 'react';
-import { LANG_NAME, LANGS, useI18n } from '../i18n';
+import { HTML_LANG, isRtl, LANG_NAME, LANGS, useI18n } from '../i18n';
 import { anchorFor, Popover, PopoverOption } from './Popover';
 import { cx, Icon } from './ui';
 
@@ -39,7 +39,7 @@ export function LangSwitch({ className }: { className?: string }) {
           {LANGS.map((l) => (
             <PopoverOption
               key={l}
-              lang={l}
+              lang={HTML_LANG[l]}
               active={l === lang}
               sheet={!anchor}
               onSelect={() => {
@@ -48,7 +48,10 @@ export function LangSwitch({ className }: { className?: string }) {
               }}
             >
               <span className={cx('w-6 text-[11px] font-bold uppercase', l === lang ? 'text-up' : 'text-slate-500')}>{l}</span>
-              <span className="flex-1">{LANG_NAME[l]}</span>
+              <span className="flex-1" lang={HTML_LANG[l]} dir={isRtl(l) ? 'rtl' : 'ltr'}>
+                {LANG_NAME[l]}
+              </span>
+              {isRtl(l) && <span className="rounded border border-white/10 px-1 text-[9px] font-bold tracking-wide text-slate-500">RTL</span>}
             </PopoverOption>
           ))}
         </Popover>

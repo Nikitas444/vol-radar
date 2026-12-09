@@ -160,7 +160,7 @@ test('language pages: /ru/ opens in Russian whatever the browser says, switching
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await expect(page).toHaveTitle(/криптопузыри/);
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /\/ru\/$/);
-  await expect(page.locator('link[rel=alternate][hreflang]')).toHaveCount(7);
+  await expect(page.locator('link[rel=alternate][hreflang]')).toHaveCount(14);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/криптопузыри/);
   await expect(page.getByRole('tab').first()).toBeVisible();
 
@@ -173,6 +173,45 @@ test('language pages: /ru/ opens in Russian whatever the browser says, switching
   const raw = await (await request.get('/ru/')).text();
   expect(raw).toContain('<h1>');
   expect(raw).toContain('href="/ru/guide/"');
+});
+
+test('Arabic: the page reads right to left, the canvas does not; numbers and ranges keep their order', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/ar/?view=quadrant');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+  await expect(page.getByRole('radio', { name: 'مصفوفة' })).toBeChecked();
+  // the field, its axes and labels are never mirrored
+  await expect(page.locator('canvas')).toHaveAttribute('dir', 'ltr');
+  expect(await page.locator('canvas').evaluate((c) => getComputedStyle(c).direction)).toBe('ltr');
+  // «1–100» must not turn into «100–1»
+  expect(await page.getByRole('button', { name: /نطاق الترتيب/ }).locator('span[dir=ltr]').textContent()).toBe('1–100');
+  // the picker marks the right-to-left language and offers all thirteen
+  await page.getByRole('button', { name: /اللغة/ }).click();
+  await expect(page.getByRole('option')).toHaveCount(13);
+  await expect(page.getByRole('option', { name: /العربية/ })).toContainText('RTL');
+  await page.getByRole('option', { name: /日本語/ }).click();
+  await expect(page).toHaveURL(/\/ja\/\?view=quadrant$/);
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  await expect(page.getByRole('radio', { name: 'マトリクス' })).toBeChecked();
+});
+
+test('new language pages: Hindi, Chinese, Korean and the Arabic guide are served with their own tags', async ({ page, request }) => {
+  await mockApi(page);
+  await page.goto('/zh/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-Hans');
+  await expect(page.getByRole('radio', { name: '气泡' })).toBeChecked();
+  await page.goto('/hi/?view=table');
+  await expect(page.getByRole('columnheader', { name: /कीमत/ })).toBeVisible();
+  await page.goto('/ko/?view=table');
+  await expect(page.getByRole('columnheader', { name: /가격/ })).toBeVisible();
+
+  const guide = await (await request.get('/ar/guide/')).text();
+  expect(guide).toContain('<html lang="ar" dir="rtl">');
+  expect(guide).toContain('hreflang="zh-Hans"');
+  const manifest = await (await request.get('/manifest.tr.webmanifest')).json();
+  expect(manifest.shortcuts.map((s: { name: string }) => s.name)).toEqual(['İzleme listesi', 'Matris', 'Tablo']);
+  expect(await (await request.get('/sitemap.xml')).text()).toContain('https://vol-radar.vercel.app/id/guide/');
 });
 
 test('guide page is plain HTML with a way into the app; sitemap and robots are served', async ({ page, request }) => {

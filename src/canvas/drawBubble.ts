@@ -2,6 +2,21 @@ import type { ColorMode, Coin, ContentMetric, Timeframe } from '../types/market'
 import { formatCompact, formatPct, formatPrice, formatRatio } from '../lib/format';
 import { changeColor, hashColor, HIGHLIGHT, NEON, NEUTRAL_RGB, rgba, turnoverColor, type RGB } from './colors';
 
+const RTL_CHARS = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+
+/**
+ * Canvases are never mirrored, but a phrase in Arabic (or Hebrew) needs a right-to-left base, or
+ * «تغيّر السعر · 24H» falls apart into «24 · تغيّر السعرH». Positions stay physical: textAlign
+ * left/right does not depend on the direction.
+ */
+export function fillTextAuto(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth?: number): void {
+  const prev = ctx.direction;
+  ctx.direction = RTL_CHARS.test(text) ? 'rtl' : 'ltr';
+  if (maxWidth === undefined) ctx.fillText(text, x, y);
+  else ctx.fillText(text, x, y, maxWidth);
+  ctx.direction = prev;
+}
+
 export const CANVAS_FONT = '"Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 
 export type RingKind = 'none' | 'hover' | 'selected' | 'highlight';

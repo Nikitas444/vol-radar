@@ -216,7 +216,7 @@ export function CoinPanel({ coin, tf, starred, trendPos, onToggleStar, onClose }
           </div>
 
           {/* details */}
-          <aside className="order-2 flex shrink-0 flex-col gap-3 p-4 pt-2 md:order-1 md:shrink md:overflow-y-auto md:border-r md:border-[#222] md:pt-4">
+          <aside className="order-2 flex shrink-0 flex-col gap-3 p-4 pt-2 md:order-1 md:shrink md:overflow-y-auto md:border-e md:border-[#222] md:pt-4">
             <div className="grid grid-cols-3 gap-1.5">
               {(TILE_TFS.includes(tf) ? TILE_TFS : [...TILE_TFS.slice(0, 5), tf]).map((k) => (
                 <button
@@ -290,7 +290,7 @@ function Converter({ coin }: { coin: Coin }) {
               setAmount(e.target.value);
               setUsdText(null);
             }}
-            className="w-full min-w-0 bg-transparent text-right text-[15px] font-semibold text-white tabular-nums focus:outline-none"
+            className="w-full min-w-0 bg-transparent text-end text-[15px] font-semibold text-white tabular-nums focus:outline-none"
           />
         </label>
         <span className="text-slate-600">⇄</span>
@@ -304,7 +304,7 @@ function Converter({ coin }: { coin: Coin }) {
               const v = parse(e.target.value);
               if (Number.isFinite(v) && coin.price > 0) setAmount(plain(v / coin.price));
             }}
-            className="w-full min-w-0 bg-transparent text-right text-[15px] font-semibold text-white tabular-nums focus:outline-none"
+            className="w-full min-w-0 bg-transparent text-end text-[15px] font-semibold text-white tabular-nums focus:outline-none"
           />
         </label>
       </div>
@@ -316,7 +316,7 @@ function Row({ label, value, accent, hint }: { label: string; value: string; acc
   return (
     <div className="flex items-center justify-between gap-3 px-3 py-2.5" title={hint}>
       <dt className="text-slate-400">{label}</dt>
-      <dd className={cx('text-right font-semibold tabular-nums', accent ? 'text-hot' : 'text-slate-100')}>{value}</dd>
+      <dd className={cx('text-end font-semibold tabular-nums', accent ? 'text-hot' : 'text-slate-100')}>{value}</dd>
     </div>
   );
 }

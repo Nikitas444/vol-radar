@@ -1,8 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DICTS, LANGS, pathLang } from '../../src/i18n';
+import { DICTS, HTML_LANG, LANGS, pathLang } from '../../src/i18n';
 import { GUIDE } from '../../seo/copy';
-import { buildSeoFiles, fill, langFromPath, pagePath, pageUrl, renderGuide, renderHome, renderRobots, renderSitemap, SITE_URL } from '../../seo/pages';
+import {
+  buildSeoFiles,
+  fill,
+  langFromPath,
+  localManifest,
+  pagePath,
+  pageUrl,
+  renderGuide,
+  renderHome,
+  renderRobots,
+  renderSitemap,
+  SITE_URL,
+  type WebManifest,
+} from '../../seo/pages';
 
 const template = readFileSync('index.html', 'utf8');
 const hreflangs = (html: string) => [...html.matchAll(/<link rel="alternate" hreflang="([\w-]+)" href="([^"]+)"/g)].map((m) => `${m[1]} ${m[2]}`);
@@ -18,7 +31,18 @@ describe('language paths', () => {
   });
 
   it('the app and the build read a path the same way', () => {
-    for (const [path, lang] of [['/', null], ['/ru/', 'ru'], ['/RU', 'ru'], ['/de/guide/', 'de'], ['/en/', null], ['/guide/', null], ['/xx/', null]] as const) {
+    for (const [path, lang] of [
+      ['/', null],
+      ['/ru/', 'ru'],
+      ['/RU', 'ru'],
+      ['/de/guide/', 'de'],
+      ['/ja/', 'ja'],
+      ['/zh/guide/', 'zh'],
+      ['/ar/', 'ar'],
+      ['/en/', null],
+      ['/guide/', null],
+      ['/xx/', null],
+    ] as const) {
       expect(pathLang(path), path).toBe(lang);
       expect(langFromPath(path), path).toBe(lang ?? 'en');
     }
@@ -29,7 +53,7 @@ describe('home pages', () => {
   it('each language gets its own title, description, canonical and <html lang>', () => {
     for (const l of LANGS) {
       const html = renderHome(template, l);
-      expect(html).toContain(`<html lang="${l}"`);
+      expect(html).toContain(`<html lang="${HTML_LANG[l]}"${l === 'ar' ? ' dir="rtl"' : ''}>`);
       expect(html.match(/<title>(.*?)<\/title>/)?.[1]).toBe(DICTS[l]['app.title'].replace(/&/g, '&amp;'));
       expect(html.match(/<title>/g)).toHaveLength(1);
       expect(html.match(/<meta name="description"/g)).toHaveLength(1);
@@ -44,8 +68,16 @@ describe('home pages', () => {
     expect(ref).toContain(`x-default ${SITE_URL}/`);
     for (const l of LANGS) {
       expect(hreflangs(renderHome(template, l)), l).toEqual(ref);
-      expect(ref).toContain(`${l} ${pageUrl('home', l)}`);
+      expect(ref).toContain(`${HTML_LANG[l]} ${pageUrl('home', l)}`);
     }
+  });
+
+  it('thirteen languages; Chinese is tagged with its script, Arabic is the one right-to-left page', () => {
+    expect(LANGS).toHaveLength(13);
+    expect(HTML_LANG.zh).toBe('zh-Hans');
+    expect(hreflangs(renderHome(template, 'en'))).toContain(`zh-Hans ${SITE_URL}/zh/`);
+    for (const l of LANGS) expect(renderHome(template, l).includes('dir="rtl"'), l).toBe(l === 'ar');
+    expect(renderGuide('ar')).toContain('<html lang="ar" dir="rtl">');
   });
 
   it('the static shell says what the product is and links to the guide and the other languages', () => {
@@ -128,6 +160,37 @@ describe('sitemap and robots', () => {
     const txt = renderRobots();
     expect(txt).toContain('Disallow: /api/');
     expect(txt).toContain(`Sitemap: ${SITE_URL}/sitemap.xml`);
+  });
+
+  const manifest: WebManifest = {
+    id: '/',
+    name: 'VOL·RADAR — crypto anomaly radar',
+    description: 'en',
+    start_url: '/?source=pwa',
+    shortcuts: [
+      { name: 'Watchlist', url: '/?preset=watchlist&source=pwa' },
+      { name: 'Matrix', url: '/?view=quadrant&source=pwa' },
+      { name: 'Table', url: '/?view=table&source=pwa' },
+    ],
+  };
+
+  it('each language gets a manifest with its own shortcut names; the app id never changes', () => {
+    const ja = localManifest(manifest, 'ja');
+    expect(ja.id).toBe('/');
+    expect(ja.lang).toBe('ja');
+    expect(ja.start_url).toBe('/ja/?source=pwa');
+    expect(ja.shortcuts.map((s) => [s.name, s.url])).toEqual([
+      [DICTS.ja['table.watch'], '/ja/?preset=watchlist&source=pwa'],
+      [DICTS.ja['view.quadrant'], '/ja/?view=quadrant&source=pwa'],
+      [DICTS.ja['view.table'], '/ja/?view=table&source=pwa'],
+    ]);
+    expect(localManifest(manifest, 'ar').dir).toBe('rtl');
+
+    const files = buildSeoFiles(template.replace('</head>', '<link rel="manifest" href="/manifest.webmanifest"></head>'), '2026-12-09', manifest);
+    expect(files['ar/index.html']).toContain('<link rel="manifest" href="/manifest.ar.webmanifest">');
+    expect(files['index.html']).toContain('<link rel="manifest" href="/manifest.webmanifest">');
+    expect(JSON.parse(files['manifest.ko.webmanifest']).name).toContain(DICTS.ko['brand.tagline']);
+    expect(Object.keys(files).filter((f) => f.endsWith('.webmanifest'))).toHaveLength(LANGS.length - 1);
   });
 
   it('the build emits every file', () => {

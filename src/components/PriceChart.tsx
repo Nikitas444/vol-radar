@@ -109,7 +109,7 @@ export function PriceChart({ points, days }: Props) {
       onPointerLeave={() => setHover(null)}
     >
       {geo && (
-        <svg width={geo.w} height={geo.h} className="absolute inset-0" role="img">
+        <svg width={geo.w} height={geo.h} className="absolute inset-0" role="img" direction="ltr">
           <defs>
             <linearGradient id={`${gid}-a`} x1="0" x2="0" y1="0" y2="1">
               <stop offset="0" stopColor={color} stopOpacity="0.28" />

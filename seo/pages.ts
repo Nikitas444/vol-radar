@@ -3,17 +3,33 @@
  * vite.config.ts): one home page per language, a guide page per language, sitemap.xml, robots.txt.
  *
  *   /            English (also x-default)      /guide/
- *   /ru/ …       the other five languages      /ru/guide/ …
+ *   /ru/ …       the other twelve languages    /ru/guide/ …
  */
-import { DICTS, LANGS, type Key, type Lang } from '../src/i18n';
+import { DICTS, HTML_LANG, isRtl, LANG_NAME, LANGS, type Key, type Lang } from '../src/i18n';
 import { GUIDE } from './copy';
 
 export const SITE_URL = 'https://vol-radar.vercel.app';
 export const DEFAULT_LANG: Lang = 'en';
 
 const OG_IMAGE = `${SITE_URL}/og.png`;
-const OG_LOCALE: Record<Lang, string> = { en: 'en_US', es: 'es_ES', pt: 'pt_BR', fr: 'fr_FR', de: 'de_DE', ru: 'ru_RU' };
-const LANG_NAME: Record<Lang, string> = { en: 'English', es: 'Español', pt: 'Português', fr: 'Français', de: 'Deutsch', ru: 'Русский' };
+const OG_LOCALE: Record<Lang, string> = {
+  en: 'en_US',
+  es: 'es_ES',
+  pt: 'pt_BR',
+  fr: 'fr_FR',
+  de: 'de_DE',
+  ru: 'ru_RU',
+  hi: 'hi_IN',
+  tr: 'tr_TR',
+  zh: 'zh_CN',
+  id: 'id_ID',
+  ja: 'ja_JP',
+  ko: 'ko_KR',
+  ar: 'ar_AR',
+};
+
+/** `lang="…"` plus `dir="rtl"` for Arabic */
+const htmlAttrs = (lang: Lang): string => `lang="${HTML_LANG[lang]}"${isRtl(lang) ? ' dir="rtl"' : ''}`;
 
 export type PageKind = 'home' | 'guide';
 
@@ -46,7 +62,7 @@ export function fill(text: string, lang: Lang): string {
 /** rel=alternate cluster: every language plus x-default; identical on each page of the cluster */
 function alternates(kind: PageKind): string {
   return [
-    ...LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${pageUrl(kind, l)}" />`),
+    ...LANGS.map((l) => `<link rel="alternate" hreflang="${HTML_LANG[l]}" href="${pageUrl(kind, l)}" />`),
     `<link rel="alternate" hreflang="x-default" href="${pageUrl(kind, DEFAULT_LANG)}" />`,
   ].join('\n    ');
 }
@@ -81,14 +97,14 @@ function homeSchema(lang: Lang): unknown {
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'WebSite', '@id': WEBSITE_ID, url: `${SITE_URL}/`, name: 'Vol Radar', alternateName: 'VOL·RADAR', inLanguage: [...LANGS] },
+      { '@type': 'WebSite', '@id': WEBSITE_ID, url: `${SITE_URL}/`, name: 'Vol Radar', alternateName: 'VOL·RADAR', inLanguage: LANGS.map((l) => HTML_LANG[l]) },
       {
         '@type': 'WebApplication',
         '@id': `${pageUrl('home', lang)}#app`,
         name: 'Vol Radar',
         url: pageUrl('home', lang),
         description: d['app.description'],
-        inLanguage: lang,
+        inLanguage: HTML_LANG[lang],
         applicationCategory: 'FinanceApplication',
         operatingSystem: 'Any',
         browserRequirements: 'Requires JavaScript and HTML5 Canvas',
@@ -114,7 +130,7 @@ function guideSchema(lang: Lang): unknown {
         '@id': `${url}#article`,
         headline: g.h1,
         description: g.description,
-        inLanguage: lang,
+        inLanguage: HTML_LANG[lang],
         image: OG_IMAGE,
         mainEntityOfPage: url,
         author: { '@type': 'Organization', name: 'Vol Radar', url: `${SITE_URL}/` },
@@ -124,7 +140,7 @@ function guideSchema(lang: Lang): unknown {
       {
         '@type': 'FAQPage',
         '@id': `${url}#faq`,
-        inLanguage: lang,
+        inLanguage: HTML_LANG[lang],
         mainEntity: g.faq.map((f) => ({
           '@type': 'Question',
           name: fill(f.q, lang),
@@ -147,7 +163,7 @@ function langNav(kind: PageKind, lang: Lang): string {
   return LANGS.map((l) =>
     l === lang
       ? `<span aria-current="page">${LANG_NAME[l]}</span>`
-      : `<a href="${pagePath(kind, l)}" hreflang="${l}" lang="${l}">${LANG_NAME[l]}</a>`,
+      : `<a href="${pagePath(kind, l)}" hreflang="${HTML_LANG[l]}" lang="${HTML_LANG[l]}">${LANG_NAME[l]}</a>`,
   ).join(' ');
 }
 
@@ -196,7 +212,7 @@ export function renderHome(template: string, lang: Lang): string {
   ].join('\n    ');
   if (!HEAD_BLOCK.test(template) || !SHELL_BLOCK.test(template)) throw new Error('index.html lost its seo:head / seo:shell markers');
   return template
-    .replace(/<html lang="[^"]*"/, `<html lang="${lang}"`)
+    .replace(/<html lang="[^"]*"/, `<html ${htmlAttrs(lang)}`)
     .replace(HEAD_BLOCK, () => head)
     .replace(SHELL_BLOCK, () => `<!-- seo:shell -->${homeShell(lang)}<!-- /seo:shell -->`);
 }
@@ -221,7 +237,7 @@ export function renderGuide(lang: Lang): string {
   const f = (s: string) => esc(fill(s, lang));
   const home = pagePath('home', lang);
   return `<!doctype html>
-<html lang="${lang}">
+<html ${htmlAttrs(lang)}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -270,7 +286,7 @@ export function renderSitemap(lastmod: string): string {
     LANGS.map(
       (lang) =>
         `  <url>\n    <loc>${pageUrl(kind, lang)}</loc>\n    <lastmod>${lastmod}</lastmod>\n` +
-        LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${pageUrl(kind, l)}" />\n`).join('') +
+        LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${HTML_LANG[l]}" href="${pageUrl(kind, l)}" />\n`).join('') +
         `    <xhtml:link rel="alternate" hreflang="x-default" href="${pageUrl(kind, DEFAULT_LANG)}" />\n  </url>`,
     ),
   );
@@ -287,12 +303,56 @@ export function renderRobots(): string {
   return `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
 }
 
+// ---------------------------------------------------------------------------
+// web app manifest per language: the installed app and its shortcuts speak the page's language
+
+export interface WebManifest {
+  name: string;
+  description: string;
+  start_url: string;
+  shortcuts: { name: string; url: string; icons?: unknown[] }[];
+  [key: string]: unknown;
+}
+
+const MANIFEST_HREF = /(<link rel="manifest" href=")\/manifest\.webmanifest(")/;
+export const manifestPath = (lang: Lang): string => (lang === DEFAULT_LANG ? 'manifest.webmanifest' : `manifest.${lang}.webmanifest`);
+
+/** shortcuts are matched to the base manifest by their query: watchlist, matrix, table */
+const SHORTCUT_KEY: [RegExp, Key][] = [
+  [/preset=watchlist/, 'table.watch'],
+  [/view=quadrant/, 'view.quadrant'],
+  [/view=table/, 'view.table'],
+];
+
+export function localManifest(base: WebManifest, lang: Lang): WebManifest {
+  const d = DICTS[lang];
+  // `id` stays the same, so switching language never installs a second app
+  const prefix = lang === DEFAULT_LANG ? '/' : `/${lang}/`;
+  return {
+    ...base,
+    lang: HTML_LANG[lang],
+    dir: isRtl(lang) ? 'rtl' : 'ltr',
+    name: `VOL·RADAR — ${d['brand.tagline']}`,
+    description: d['app.description'],
+    start_url: base.start_url.replace(/^\//, prefix),
+    shortcuts: base.shortcuts.map((sc) => {
+      const key = SHORTCUT_KEY.find(([re]) => re.test(sc.url))?.[1];
+      return { ...sc, name: key ? d[key] : sc.name, url: sc.url.replace(/^\//, prefix) };
+    }),
+  };
+}
+
 /** every generated file by its path inside dist (the English home page is index.html itself) */
-export function buildSeoFiles(indexHtml: string, lastmod: string): Record<string, string> {
+export function buildSeoFiles(indexHtml: string, lastmod: string, manifest?: WebManifest): Record<string, string> {
   const files: Record<string, string> = {};
   for (const lang of LANGS) {
     const dir = lang === DEFAULT_LANG ? '' : `${lang}/`;
-    files[`${dir}index.html`] = renderHome(indexHtml, lang);
+    let home = renderHome(indexHtml, lang);
+    if (manifest && lang !== DEFAULT_LANG) {
+      home = home.replace(MANIFEST_HREF, `$1/${manifestPath(lang)}$2`);
+      files[manifestPath(lang)] = JSON.stringify(localManifest(manifest, lang));
+    }
+    files[`${dir}index.html`] = home;
     files[`${dir}guide/index.html`] = renderGuide(lang);
   }
   files['sitemap.xml'] = renderSitemap(lastmod);

@@ -112,7 +112,7 @@ export function PwaPrompts() {
 function Toast({ children }: { children: React.ReactNode }) {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-3 sm:bottom-14">
-      <div role="status" className="glass pointer-events-auto flex w-full max-w-md items-center gap-2.5 rounded-2xl py-2 pr-2 pl-3 shadow-2xl">
+      <div role="status" className="glass pointer-events-auto flex w-full max-w-md items-center gap-2.5 rounded-2xl py-2 pe-2 ps-3 shadow-2xl">
         {children}
       </div>
     </div>

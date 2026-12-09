@@ -45,7 +45,7 @@ export function FreshnessBadge(p: Props) {
 
   return (
     <div
-      className="glass-soft pointer-events-auto flex h-10 items-center gap-2 rounded-xl pr-1 pl-3 sm:h-9 sm:rounded-lg"
+      className="glass-soft pointer-events-auto flex h-10 items-center gap-2 rounded-xl pe-1 ps-3 sm:h-9 sm:rounded-lg"
       title={[p.provider ? t('fresh.source', { p: providerLabel(p.provider) }) : '', p.note ?? '', p.error ? t('fresh.lastError', { e: p.error }) : '']
         .filter(Boolean)
         .join('\n')}
@@ -70,7 +70,7 @@ export function FreshnessBadge(p: Props) {
         disabled={cooldown > 0 || p.loading}
         aria-label={cooldown > 0 ? t('fresh.cooldown', { n: cooldown }) : t('fresh.refresh')}
         title={cooldown > 0 ? t('fresh.cooldown', { n: cooldown }) : t('fresh.refresh')}
-        className="ml-1 inline-flex h-10 min-w-10 sm:h-8 sm:min-w-8 items-center justify-center gap-1 rounded-lg px-2 text-slate-300 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:text-slate-600 disabled:hover:bg-transparent"
+        className="ms-1 inline-flex h-10 min-w-10 sm:h-8 sm:min-w-8 items-center justify-center gap-1 rounded-lg px-2 text-slate-300 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:text-slate-600 disabled:hover:bg-transparent"
       >
         <Icon.Refresh width={14} height={14} className={cx(p.loading && 'animate-spin')} />
         {cooldown > 0 && <span className="text-[11px] font-semibold tabular-nums">{cooldown}s</span>}

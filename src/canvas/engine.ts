@@ -3,7 +3,7 @@ import { TF_LABEL } from '../lib/constants';
 import { t } from '../i18n';
 import { isHot } from '../lib/metrics';
 import { NEON, rgba } from './colors';
-import { CANVAS_FONT, drawBubble, type RingKind } from './drawBubble';
+import { CANVAS_FONT, drawBubble, fillTextAuto, type RingKind } from './drawBubble';
 import { images } from './imageCache';
 import { approach, clampCamera, IDENTITY, isZoomed, panBy, pinch, toWorld, wheelFactor, zoomAt, type Camera } from './camera';
 import {
@@ -170,6 +170,9 @@ export class BubbleEngine {
   constructor(canvas: HTMLCanvasElement, cb: EngineCallbacks) {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D is not supported');
+    // right-to-left pages: text on the field keeps a left-to-right base (axis arrows, signs, numbers);
+    // resizing resets this to "inherit", which the canvas's own dir="ltr" answers the same way
+    ctx.direction = 'ltr';
     this.canvas = canvas;
     this.ctx = ctx;
     this.cb = cb;
@@ -638,7 +641,7 @@ export class BubbleEngine {
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.font = `600 ${narrow ? 9 : 10}px ${CANVAS_FONT}`;
-      ctx.fillText(t('quad.hot'), p.x + 6, yHot + 4);
+      fillTextAuto(ctx, t('quad.hot'), p.x + 6, yHot + 4);
     }
 
     // quadrant captions
@@ -648,22 +651,22 @@ export class BubbleEngine {
     const half = Math.max(40, (p.w / 2) - padIn * 2);
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
-    ctx.fillText(t('quad.tl'), p.x + padIn, p.y + padIn, half);
+    fillTextAuto(ctx, t('quad.tl'), p.x + padIn, p.y + padIn, half);
     ctx.textAlign = 'right';
-    ctx.fillText(t('quad.tr'), p.x + p.w - padIn, p.y + padIn, half);
+    fillTextAuto(ctx, t('quad.tr'), p.x + p.w - padIn, p.y + padIn, half);
     ctx.textBaseline = 'bottom';
-    ctx.fillText(t('quad.br'), p.x + p.w - padIn, p.y + p.h - padIn, half);
+    fillTextAuto(ctx, t('quad.br'), p.x + p.w - padIn, p.y + p.h - padIn, half);
     ctx.textAlign = 'left';
-    ctx.fillText(t('quad.bl'), p.x + padIn, p.y + p.h - padIn, half);
+    fillTextAuto(ctx, t('quad.bl'), p.x + padIn, p.y + p.h - padIn, half);
     ctx.textAlign = 'center';
     ctx.fillStyle = rgba(NEON, 0.22);
     if (topOnLine) {
       ctx.textBaseline = 'bottom';
-      ctx.fillText(t('quad.top'), x0, yHot - 5, p.w - padIn * 2);
+      fillTextAuto(ctx, t('quad.top'), x0, yHot - 5, p.w - padIn * 2);
     } else {
       // line near the top: under its label; line off the scale: the old place under the corner captions
       ctx.textBaseline = 'top';
-      ctx.fillText(t('quad.top'), x0, hotVisible ? yHot + 20 : p.y + padIn + fs * 1.8, p.w - padIn * 2);
+      fillTextAuto(ctx, t('quad.top'), x0, hotVisible ? yHot + 20 : p.y + padIn + fs * 1.8, p.w - padIn * 2);
     }
 
     // axis titles
@@ -671,18 +674,18 @@ export class BubbleEngine {
     ctx.font = `600 ${narrow ? 10 : 11}px ${CANVAS_FONT}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'top';
-    ctx.fillText(t('quad.xAxis', { tf: TF_LABEL[this.opts.tf] }), p.x + p.w, p.y + p.h + (narrow ? 18 : 22));
+    fillTextAuto(ctx, t('quad.xAxis', { tf: TF_LABEL[this.opts.tf] }), p.x + p.w, p.y + p.h + (narrow ? 18 : 22));
     if (narrow) {
       // phones: no room beside the tick labels for a vertical title, it goes above the plot
       ctx.textAlign = 'left';
       ctx.textBaseline = 'bottom';
-      ctx.fillText(t('quad.yAxis').replace('→', '↑'), p.x - 28, p.y - 8);
+      fillTextAuto(ctx, t('quad.yAxis').replace('→', '↑'), p.x - 28, p.y - 8);
     } else {
       ctx.save();
       ctx.translate(p.x - 48, p.y);
       ctx.rotate(-Math.PI / 2);
       ctx.textAlign = 'right';
-      ctx.fillText(t('quad.yAxis'), 0, 0);
+      fillTextAuto(ctx, t('quad.yAxis'), 0, 0);
       ctx.restore();
     }
 

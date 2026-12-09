@@ -4,7 +4,7 @@ import { getLocale, t } from '../i18n';
 import { formatPct, formatPrice } from '../lib/format';
 import { isHot } from '../lib/metrics';
 import { changeColor, NEON, rgba } from './colors';
-import { CANVAS_FONT, drawBubble, drawLogo } from './drawBubble';
+import { CANVAS_FONT, drawBubble, drawLogo, fillTextAuto } from './drawBubble';
 import { images } from './imageCache';
 import { computeRadii, relaxPacking, sizeWeight, type PackNode, type Rect } from './layout';
 import type { SnapshotItem } from './engine';
@@ -52,6 +52,8 @@ async function render(input: SnapshotInput, withImages: boolean): Promise<Blob> 
   canvas.height = h;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D is not supported');
+  // a detached canvas would inherit nothing: left-to-right like the live field, whatever the page language
+  ctx.direction = 'ltr';
 
   await document.fonts?.ready;
   const items = [...input.items].sort((a, b) => a.coin.rank - b.coin.rank).slice(0, story ? 120 : 150);
@@ -115,7 +117,8 @@ async function render(input: SnapshotInput, withImages: boolean): Promise<Blob> 
   ctx.fillText('VOL·RADAR', pad + 56 * S, brandY - 2 * S);
   ctx.fillStyle = 'rgba(203,213,225,0.7)';
   ctx.font = `500 ${15 * S}px ${CANVAS_FONT}`;
-  ctx.fillText(
+  fillTextAuto(
+    ctx,
     t('snap.subtitle', { preset: input.presetLabel, tf: TF_LABEL[tf], metric: t(`metric.${input.metric}`) }),
     pad + 56 * S,
     brandY + 28 * S,
@@ -127,13 +130,13 @@ async function render(input: SnapshotInput, withImages: boolean): Promise<Blob> 
     ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(203,213,225,0.85)';
     ctx.font = `600 ${15 * S}px ${CANVAS_FONT}`;
-    ctx.fillText(dateStr, pad, 206);
+    fillTextAuto(ctx, dateStr, pad, 206);
     if (input.sentiment) moodPill(ctx, input.sentiment, tf, w - pad, 206, S, 'right');
   } else {
     ctx.textAlign = 'right';
     ctx.fillStyle = 'rgba(203,213,225,0.85)';
     ctx.font = `600 ${15}px ${CANVAS_FONT}`;
-    ctx.fillText(dateStr, w - pad, brandY - 10);
+    fillTextAuto(ctx, dateStr, w - pad, brandY - 10);
     if (input.sentiment) moodPill(ctx, input.sentiment, tf, w - pad, brandY + 20, 1, 'right');
   }
 
@@ -157,7 +160,7 @@ async function render(input: SnapshotInput, withImages: boolean): Promise<Blob> 
   ctx.textAlign = 'left';
   ctx.fillStyle = 'rgba(203,213,225,0.6)';
   ctx.font = `700 ${12 * S}px ${CANVAS_FONT}`;
-  ctx.fillText(t('snap.topGainers', { tf: TF_LABEL[tf] }), pad, footTop + (story ? 50 : 22));
+  fillTextAuto(ctx, t('snap.topGainers', { tf: TF_LABEL[tf] }), pad, footTop + (story ? 50 : 22));
 
   if (story) {
     const cardH = 84;
@@ -282,7 +285,7 @@ function moodPill(
   ctx.fillStyle = 'rgba(226,232,240,0.9)';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, px + 25 * S, y + 1);
+  fillTextAuto(ctx, text, px + 25 * S, y + 1);
 }
 
 function gainerCard(

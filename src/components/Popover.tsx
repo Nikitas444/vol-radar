@@ -10,7 +10,9 @@ import { cx, Icon } from './ui';
 export function anchorFor(el: HTMLElement | null, align: 'left' | 'right'): CSSProperties | null {
   if (!el || !window.matchMedia('(min-width: 640px)').matches) return null;
   const r = el.getBoundingClientRect();
-  return align === 'right'
+  // `align` is the side in a left-to-right layout; a right-to-left page mirrors it with the controls
+  const side = document.documentElement.dir === 'rtl' ? (align === 'left' ? 'right' : 'left') : align;
+  return side === 'right'
     ? { top: r.bottom + 6, right: Math.max(8, window.innerWidth - r.right) }
     : { top: r.bottom + 6, left: Math.max(8, r.left) };
 }
@@ -96,7 +98,7 @@ export function PopoverOption({ active, sheet, onSelect, children, lang }: Optio
       lang={lang}
       onClick={onSelect}
       className={cx(
-        'flex w-full items-center gap-3 rounded-lg px-3 text-left font-semibold transition-colors',
+        'flex w-full items-center gap-3 rounded-lg px-3 text-start font-semibold transition-colors',
         sheet ? 'h-12 text-[15px]' : 'h-9 text-[13px]',
         active ? 'bg-up/15 text-white' : 'text-slate-300 hover:bg-white/[0.06] hover:text-white',
       )}

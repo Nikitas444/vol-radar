@@ -95,7 +95,8 @@ export function BubbleCanvas(p: Props) {
 
   return (
     <div className={cx('absolute inset-0', !p.active && 'invisible')}>
-      <canvas ref={canvasRef} className="block h-full w-full touch-none select-none" aria-label={t('canvas.aria')} />
+      {/* dir="ltr": axes, numbers and the bubble field keep their orientation on right-to-left pages */}
+      <canvas ref={canvasRef} dir="ltr" className="block h-full w-full touch-none select-none" aria-label={t('canvas.aria')} />
       <div
         ref={tipRef}
         className={cx(
@@ -131,11 +132,11 @@ function HoverCard({ coin, tf }: { coin: Coin; tf: Timeframe }) {
       </div>
       <div className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
         <span className="text-slate-500">{t('table.mcap')}</span>
-        <span className="text-right text-slate-300">{formatCompact(coin.marketCap)}</span>
+        <span className="text-end text-slate-300">{formatCompact(coin.marketCap)}</span>
         <span className="text-slate-500">{t('table.vol')}</span>
-        <span className="text-right text-slate-300">{formatCompact(coin.volume24h)}</span>
+        <span className="text-end text-slate-300">{formatCompact(coin.volume24h)}</span>
         <span className="text-slate-500">{t('table.ratio')}</span>
-        <span className={cx('text-right', hot ? 'font-semibold text-hot' : 'text-slate-300')}>{formatRatio(volRatio(coin))}</span>
+        <span className={cx('text-end', hot ? 'font-semibold text-hot' : 'text-slate-300')}>{formatRatio(volRatio(coin))}</span>
       </div>
       {hot && <div className="mt-2 rounded-md bg-hot/10 px-2 py-1 text-[10px] font-semibold text-hot uppercase">{t('hot.label')} · {hot}</div>}
     </>

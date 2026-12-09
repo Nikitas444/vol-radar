@@ -78,16 +78,16 @@ export function CoinTable({ coins, tf, query, watchlist, trends, keepOrder, onTo
     <div className="absolute inset-0 overflow-auto px-2 pb-24 md:px-3" style={{ paddingTop: insetTop }}>
       <div className="glass overflow-hidden rounded-2xl">
         <table className="w-full text-[13px] tabular-nums">
-          <thead className="sticky top-0 z-10 bg-[#0d1220]/95 text-left text-[11px] tracking-wide uppercase backdrop-blur">
+          <thead className="sticky top-0 z-10 bg-[#0d1220]/95 text-start text-[11px] tracking-wide uppercase backdrop-blur">
             <tr>
               <th className="w-8 px-1 sm:px-2" aria-label={t('table.watch')} />
               {th('rank', '#', 'w-10 hidden sm:table-cell')}
               <th className="px-2 py-2.5 font-semibold text-slate-500">{t('table.coin')}</th>
-              {th('price', t('table.price'), 'text-right')}
-              {(CORE_TFS.includes(tf) ? CORE_TFS : [tf, ...CORE_TFS]).map((k) => th(k, TF_LABEL[k], cx('text-right', k !== tf && k !== '24h' && 'hidden sm:table-cell')))}
-              {th('marketCap', t('table.mcap'), 'text-right hidden md:table-cell')}
-              {th('volume', t('table.vol'), 'text-right hidden lg:table-cell')}
-              {th('ratio', t('table.ratio'), 'text-right hidden md:table-cell')}
+              {th('price', t('table.price'), 'text-end')}
+              {(CORE_TFS.includes(tf) ? CORE_TFS : [tf, ...CORE_TFS]).map((k) => th(k, TF_LABEL[k], cx('text-end', k !== tf && k !== '24h' && 'hidden sm:table-cell')))}
+              {th('marketCap', t('table.mcap'), 'text-end hidden md:table-cell')}
+              {th('volume', t('table.vol'), 'text-end hidden lg:table-cell')}
+              {th('ratio', t('table.ratio'), 'text-end hidden md:table-cell')}
             </tr>
           </thead>
           <tbody>
@@ -123,18 +123,18 @@ export function CoinTable({ coins, tf, query, watchlist, trends, keepOrder, onTo
                       {isHot(c) && <Icon.Flame width={12} height={12} className="text-hot" aria-label={t('hot.label')} />}
                     </div>
                   </td>
-                  <td className="px-2 text-right text-slate-200">{formatPrice(c.price)}</td>
+                  <td className="px-2 text-end text-slate-200">{formatPrice(c.price)}</td>
                   {(CORE_TFS.includes(tf) ? CORE_TFS : [tf, ...CORE_TFS]).map((k) => (
                     <td
                       key={k}
-                      className={cx('px-2 text-right font-semibold', changeClass(c.change[k]), k !== tf && k !== '24h' && 'hidden sm:table-cell')}
+                      className={cx('px-2 text-end font-semibold', changeClass(c.change[k]), k !== tf && k !== '24h' && 'hidden sm:table-cell')}
                     >
                       {formatPct(c.change[k])}
                     </td>
                   ))}
-                  <td className="hidden px-2 text-right text-slate-300 md:table-cell">{formatCompact(c.marketCap)}</td>
-                  <td className="hidden px-2 text-right text-slate-300 lg:table-cell">{formatCompact(c.volume24h)}</td>
-                  <td className={cx('hidden px-2 text-right md:table-cell', r > 0.25 ? 'font-semibold text-hot' : 'text-slate-400')}>
+                  <td className="hidden px-2 text-end text-slate-300 md:table-cell">{formatCompact(c.marketCap)}</td>
+                  <td className="hidden px-2 text-end text-slate-300 lg:table-cell">{formatCompact(c.volume24h)}</td>
+                  <td className={cx('hidden px-2 text-end md:table-cell', r > 0.25 ? 'font-semibold text-hot' : 'text-slate-400')}>
                     {formatRatio(r)}
                   </td>
                 </tr>

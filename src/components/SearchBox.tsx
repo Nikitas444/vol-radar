@@ -135,15 +135,15 @@ export function SearchBox({ coins, query, tf, onQuery, onPick, inputRef, classNa
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => pick(c)}
               onMouseEnter={() => setCursor(i)}
-              className={cx('flex w-full items-center gap-2.5 px-3 py-2 text-left', i === cursor && 'bg-white/[0.07]')}
+              className={cx('flex w-full items-center gap-2.5 px-3 py-2 text-start', i === cursor && 'bg-white/[0.07]')}
             >
-              <span className="w-8 shrink-0 text-right text-[11px] font-semibold text-slate-500 tabular-nums">{c.rank}</span>
+              <span className="w-8 shrink-0 text-end text-[11px] font-semibold text-slate-500 tabular-nums">{c.rank}</span>
               <CoinLogo coin={c} size={22} />
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] font-semibold text-white">{c.symbol}</span>
                 <span className="block truncate text-[11px] text-slate-500">{c.name}</span>
               </span>
-              <span className="text-right tabular-nums">
+              <span className="text-end tabular-nums">
                 <span className="block text-[12px] text-slate-300">{formatPrice(c.price)}</span>
                 <span className={cx('block text-[11px] font-semibold', changeClass(c.change[tf]))}>{formatPct(c.change[tf])}</span>
               </span>

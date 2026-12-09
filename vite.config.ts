@@ -1,8 +1,8 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { VitePWA } from 'vite-plugin-pwa';
-import { buildSeoFiles, langFromPath, renderHome } from './seo/pages';
+import { VitePWA, type ManifestOptions } from 'vite-plugin-pwa';
+import { buildSeoFiles, langFromPath, renderHome, type WebManifest } from './seo/pages';
 
 /**
  * Serves `/api/*` during `vite dev` with the very same modules that run as Vercel Serverless
@@ -47,7 +47,8 @@ function devApi(): Plugin {
 
 /**
  * Search-engine pages (seo/pages.ts): a home page per language (/, /ru/ …), guide pages,
- * sitemap.xml and robots.txt. In `vite dev` only the home page is localised, by request path.
+ * sitemap.xml, robots.txt and a web app manifest per language. In `vite dev` only the home page
+ * is localised, by request path.
  */
 function seoPages(): Plugin {
   let dev = false;
@@ -63,7 +64,7 @@ function seoPages(): Plugin {
     generateBundle(_, bundle) {
       const index = bundle['index.html'];
       if (!index || index.type !== 'asset') return;
-      const files = buildSeoFiles(String(index.source), new Date().toISOString().slice(0, 10));
+      const files = buildSeoFiles(String(index.source), new Date().toISOString().slice(0, 10), MANIFEST);
       index.source = files['index.html'];
       for (const [fileName, source] of Object.entries(files)) {
         if (fileName !== 'index.html') this.emitFile({ type: 'asset', fileName, source });
@@ -71,6 +72,32 @@ function seoPages(): Plugin {
     },
   };
 }
+
+/** English; seo/pages.ts derives the other languages' manifests from it */
+const MANIFEST: Partial<ManifestOptions> & WebManifest = {
+  id: '/',
+  name: 'VOL·RADAR — crypto anomaly radar',
+  short_name: 'VOL·RADAR',
+  description: 'Real-time crypto bubbles, volume anomalies and an editable timeframe radar.',
+  start_url: '/?source=pwa',
+  scope: '/',
+  display: 'standalone',
+  display_override: ['window-controls-overlay', 'standalone'],
+  orientation: 'any',
+  background_color: '#111111',
+  theme_color: '#111111',
+  categories: ['finance', 'utilities'],
+  icons: [
+    { src: '/pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: '/pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: '/pwa-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+  ],
+  shortcuts: [
+    { name: 'Watchlist', url: '/?preset=watchlist&source=pwa', icons: [{ src: '/pwa-192.png', sizes: '192x192' }] },
+    { name: 'Matrix', url: '/?view=quadrant&source=pwa', icons: [{ src: '/pwa-192.png', sizes: '192x192' }] },
+    { name: 'Table', url: '/?view=table&source=pwa', icons: [{ src: '/pwa-192.png', sizes: '192x192' }] },
+  ],
+};
 
 const IMAGE_HOSTS = /^https:\/\/(coin-images\.coingecko\.com|assets\.coingecko\.com|static\.coinpaprika\.com)\//;
 
@@ -87,30 +114,7 @@ export default defineConfig({
       // the app asks before reloading into a new version (see UpdatePrompt)
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
-      manifest: {
-        id: '/',
-        name: 'VOL·RADAR — crypto anomaly radar',
-        short_name: 'VOL·RADAR',
-        description: 'Real-time crypto bubbles, volume anomalies and an editable timeframe radar.',
-        start_url: '/?source=pwa',
-        scope: '/',
-        display: 'standalone',
-        display_override: ['window-controls-overlay', 'standalone'],
-        orientation: 'any',
-        background_color: '#111111',
-        theme_color: '#111111',
-        categories: ['finance', 'utilities'],
-        icons: [
-          { src: '/pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/pwa-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-        ],
-        shortcuts: [
-          { name: 'Watchlist', url: '/?preset=watchlist&source=pwa', icons: [{ src: '/pwa-192.png', sizes: '192x192' }] },
-          { name: 'Matrix', url: '/?view=quadrant&source=pwa', icons: [{ src: '/pwa-192.png', sizes: '192x192' }] },
-          { name: 'Table', url: '/?view=table&source=pwa', icons: [{ src: '/pwa-192.png', sizes: '192x192' }] },
-        ],
-      },
+      manifest: MANIFEST,
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // the link-preview picture is for crawlers only: keep it out of the offline cache

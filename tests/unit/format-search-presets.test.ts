@@ -25,6 +25,33 @@ describe('format', () => {
     expect(formatPct(-1.5)).toBe('−1,5%');
   });
 
+  it('new languages: their own number style, Western digits in Arabic', () => {
+    setLang('tr');
+    expect(formatPct(1.5)).toBe('+1,5%');
+    setLang('ja');
+    expect(formatCompact(5.6e9)).toBe('$56億');
+    setLang('hi');
+    expect(formatPrice(68123.45)).toBe('$68,123');
+    expect(formatCompact(7.8e6)).toMatch(/^\$78\s?लाख$/);
+    setLang('ar');
+    expect(formatPrice(1.5)).toMatch(/1\.50/);
+    expect(formatPrice(68123.45)).not.toContain('US$');
+    expect(formatPrice(68123.45)).toMatch(/68,123/);
+  });
+
+  it('Arabic: every number is wrapped in an isolate, so right-to-left text cannot reorder sign and digits', () => {
+    setLang('ar');
+    const FSI = '\u2068';
+    const PDI = '\u2069';
+    for (const s of [formatPct(4.25), formatPct(-3), formatPrice(1.5), formatCompact(2e9), formatRatio(0.3)]) {
+      expect(s.startsWith(FSI) && s.endsWith(PDI), s).toBe(true);
+    }
+    expect(formatPct(4.25)).toBe(`${FSI}+4.3%${PDI}`);
+    expect(formatPct(null)).toBe('—');
+    setLang('en');
+    expect(formatPct(4.25)).toBe('+4.3%');
+  });
+
   it('prices keep meaningful digits for tiny coins', () => {
     setLang('en');
     expect(formatPrice(0.000003678)).toMatch(/0\.00000367|0\.00000368/);

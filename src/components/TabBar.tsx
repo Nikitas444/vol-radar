@@ -211,10 +211,10 @@ function TabEditor({ tab, index, count, onChange, onMove, onDelete, onReset, onD
 
       <div className="flex flex-wrap items-center gap-1.5 border-t border-white/[0.06] pt-3">
         <FootButton label={t('tab.moveLeft')} onClick={() => onMove(-1)} disabled={index <= 0}>
-          <Icon.ArrowLeft width={15} height={15} />
+          <Icon.ArrowLeft width={15} height={15} className="rtl:-scale-x-100" />
         </FootButton>
         <FootButton label={t('tab.moveRight')} onClick={() => onMove(1)} disabled={index >= count - 1}>
-          <Icon.ArrowRight width={15} height={15} />
+          <Icon.ArrowRight width={15} height={15} className="rtl:-scale-x-100" />
         </FootButton>
         <FootButton label={t('tab.delete')} onClick={onDelete} disabled={count <= 1} danger>
           <Icon.Trash width={15} height={15} />
@@ -226,11 +226,11 @@ function TabEditor({ tab, index, count, onChange, onMove, onDelete, onReset, onD
         >
           <Icon.Reset width={14} height={14} /> {t('tab.reset')}
         </button>
-        <span className="hidden flex-1 text-right text-[11px] text-slate-600 sm:block">{t('tab.keys')}</span>
+        <span className="hidden flex-1 text-end text-[11px] text-slate-600 sm:block">{t('tab.keys')}</span>
         <button
           type="button"
           onClick={onDone}
-          className="ml-auto inline-flex h-9 items-center rounded-lg bg-up px-4 text-[13px] font-bold text-[#101010] sm:ml-0"
+          className="ms-auto inline-flex h-9 items-center rounded-lg bg-up px-4 text-[13px] font-bold text-[#101010] sm:ms-0"
         >
           {t('tab.done')}
         </button>
@@ -260,7 +260,7 @@ function Chip({ on, onClick, children, dot }: { on: boolean; onClick: () => void
       )}
     >
       {children}
-      {dot && <span className={cx('absolute top-1 right-1 h-1 w-1 rounded-full', on ? 'bg-[#101010]/60' : 'bg-amber-300/80')} />}
+      {dot && <span className={cx('absolute end-1 top-1 h-1 w-1 rounded-full', on ? 'bg-[#101010]/60' : 'bg-amber-300/80')} />}
     </button>
   );
 }
