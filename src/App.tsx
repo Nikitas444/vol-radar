@@ -214,7 +214,9 @@ export default function App() {
 
   const insetTop = topH + 4;
   // Matrix: the axis labels must clear the bottom buttons, which are taller on phones (48 px + the home-indicator inset)
-  const insetBottom = view === 'quadrant' ? Math.max(56, Math.ceil(bottomH) + 4) : 56;
+  // measured: on phones with a home indicator the bar stands higher than its own height
+  // the field's walls are soft (crowded bubbles sink in a few px), hence the larger margin there
+  const insetBottom = Math.max(56, Math.ceil(bottomH) + (view === 'quadrant' ? 4 : 12));
   const initialLoading = !data && !error;
 
   return (
