@@ -4,14 +4,15 @@ export type RGB = readonly [number, number, number];
 
 // cryptobubbles.net-like: vivid green / red rims, dim grey for ~0%
 const NEUTRAL: RGB = [88, 88, 88];
-const UP: RGB = [46, 230, 76];
-const DOWN: RGB = [240, 45, 45];
+// sampled from cryptobubbles.net: rims ≈ rgb(3,220,3) / rgb(209,3,3) after anti-aliasing
+const UP: RGB = [0, 235, 0];
+const DOWN: RGB = [230, 0, 0];
 /** "hot" anomaly glow — gold, distinct from the green/red price colours */
 export const NEON: RGB = [245, 197, 66];
 export const HIGHLIGHT: RGB = [250, 204, 21];
 
 /** % change that maps to full colour saturation, per timeframe */
-export const TF_SCALE: Record<Timeframe, number> = { '1h': 2.5, '24h': 8, '7d': 18, '30d': 35 };
+export const TF_SCALE: Record<Timeframe, number> = { '1h': 1.5, '24h': 5, '7d': 12, '30d': 25 };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -21,7 +22,8 @@ function mix(a: RGB, b: RGB, t: number): RGB {
 
 export function changeColor(change: number | null, tf: Timeframe): RGB {
   const t = clamp((change ?? 0) / TF_SCALE[tf], -1, 1);
-  const s = Math.pow(Math.abs(t), 0.6);
+  // saturate quickly like cryptobubbles.net: a 1–2% move already reads clearly green / red
+  const s = Math.pow(Math.abs(t), 0.45);
   return mix(NEUTRAL, t >= 0 ? UP : DOWN, s);
 }
 

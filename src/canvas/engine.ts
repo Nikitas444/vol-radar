@@ -495,9 +495,9 @@ export class BubbleEngine {
     const yHot = yForRatio(0.25, s, p);
 
     // quadrant tints
-    ctx.fillStyle = 'rgba(46,230,76,0.03)';
+    ctx.fillStyle = 'rgba(0,235,0,0.03)';
     ctx.fillRect(x0, p.y, p.x + p.w - x0, yMid - p.y);
-    ctx.fillStyle = 'rgba(240,45,45,0.035)';
+    ctx.fillStyle = 'rgba(230,0,0,0.035)';
     ctx.fillRect(p.x, p.y, x0 - p.x, yMid - p.y);
     ctx.fillStyle = 'rgba(255,255,255,0.012)';
     ctx.fillRect(p.x, yMid, p.w, p.y + p.h - yMid);

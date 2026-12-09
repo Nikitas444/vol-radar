@@ -82,23 +82,25 @@ export function drawBubble(ctx: CanvasRenderingContext2D, b: BubbleDraw): void {
   // soft outer halo (cryptobubbles-style rim glow)
   const halo = r + Math.max(2.5, r * 0.09);
   const hg = ctx.createRadialGradient(x, y, r * 0.96, x, y, halo);
-  hg.addColorStop(0, rgba(col, 0.45));
+  hg.addColorStop(0, rgba(col, 0.3));
   hg.addColorStop(1, rgba(col, 0));
   ctx.fillStyle = hg;
   ctx.beginPath();
   ctx.arc(x, y, halo, 0, Math.PI * 2);
   ctx.fill();
 
-  // body: dark core, colour builds up towards the edge, bright rim
+  // body (profile sampled from cryptobubbles.net): even dark tint inside (#0F280F / #280F0F),
+  // colour ramps up steeply only in the outer ~12% of the radius into a vivid rim
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(17,17,17,0.94)';
+  ctx.fillStyle = 'rgba(17,17,17,0.96)';
   ctx.fill();
-  const g = ctx.createRadialGradient(x, y, r * 0.45, x, y, r);
-  g.addColorStop(0, rgba(col, 0));
-  g.addColorStop(0.55, rgba(col, 0.14));
-  g.addColorStop(0.85, rgba(col, 0.42));
-  g.addColorStop(1, rgba(col, 0.8));
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, rgba(col, 0.06));
+  g.addColorStop(0.78, rgba(col, 0.1));
+  g.addColorStop(0.88, rgba(col, 0.2));
+  g.addColorStop(0.95, rgba(col, 0.5));
+  g.addColorStop(1, rgba(col, 0.9));
   ctx.fillStyle = g;
   ctx.fill();
   ctx.lineWidth = Math.max(1.5, r * 0.045);
