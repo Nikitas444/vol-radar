@@ -42,7 +42,7 @@ export function Header(p: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   return (
-    <header className="glass pointer-events-auto relative z-30 flex flex-wrap items-center gap-1.5 rounded-2xl p-2 max-[379px]:gap-1 sm:gap-2">
+    <header className="bar pointer-events-auto relative z-30 flex flex-wrap items-center gap-1.5 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 max-[379px]:gap-1 sm:gap-2 md:px-3">
       <Brand />
       <SearchBox
         className={cx('order-3 w-full lg:order-none lg:w-72', showSearch ? 'block' : 'hidden lg:block')}
@@ -109,8 +109,8 @@ function MoodPill({ s, tf }: { s: Sentiment; tf: Timeframe }) {
       <span className="text-[12px] font-semibold text-slate-300">
         {t('mood')} <span className="text-white tabular-nums">{s.index}</span> · {t(`mood.${s.label}`)}
       </span>
-      <span className="h-4 w-px bg-white/10" />
-      <span className={cx('text-[12px] font-semibold tabular-nums', wc >= 0 ? 'text-up' : 'text-down')}>
+      <span className="hidden h-4 w-px bg-white/10 2xl:block" />
+      <span className={cx('hidden text-[12px] font-semibold tabular-nums 2xl:inline', wc >= 0 ? 'text-up' : 'text-down')}>
         {TF_LABEL[tf]} {formatPct(wc, 2)}
       </span>
     </div>

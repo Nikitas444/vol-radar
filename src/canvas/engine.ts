@@ -264,7 +264,7 @@ export class BubbleEngine {
     const isQ = mode === 'quadrant';
     const area = isQ ? this.quadrantRect() : this.safeRect();
     const weights = alive.map((n) => sizeWeight(n.coin, metric, tf));
-    const radii = computeRadii(weights, area.w, area.h, isQ ? 0.13 : 0.52);
+    const radii = computeRadii(weights, area.w, area.h, isQ ? 0.13 : 0.64);
     alive.forEach((n, i) => (n.baseR = radii[i]));
     if (isQ) {
       this.plot = area;

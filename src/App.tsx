@@ -122,8 +122,8 @@ export default function App() {
     [visible, tf, metric, data, preset, shownPage],
   );
 
-  const insetTop = topH + 12;
-  const insetBottom = 64;
+  const insetTop = topH + 4;
+  const insetBottom = 56;
   const initialLoading = !data && !error;
 
   return (
@@ -190,7 +190,7 @@ export default function App() {
       {/* top overlay */}
       <div
         ref={topRef}
-        className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:p-3"
+        className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col"
       >
         <Header
           view={view}
@@ -228,7 +228,7 @@ export default function App() {
       </div>
 
       {/* bottom overlay */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-2 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:p-3">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-2 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="flex items-end gap-2">
           {view !== 'table' && (
             // phones: Freeze lives in the thumb zone
@@ -278,10 +278,10 @@ function Legend({ tf }: { tf: Timeframe }) {
   const { t } = useI18n();
   const s = TF_SCALE[tf];
   return (
-    <div className="glass pointer-events-auto hidden h-10 items-center gap-3 rounded-xl px-3 text-[11px] font-semibold text-slate-400 tabular-nums sm:flex">
+    <div className="glass-soft pointer-events-auto hidden h-8 items-center gap-3 rounded-lg px-2.5 text-[11px] font-semibold text-slate-500 tabular-nums sm:flex">
       <span className="flex items-center gap-1.5">
         −{s}%
-        <span className="h-1.5 w-24 rounded-full bg-gradient-to-r from-[#f02d2d] via-[#555555] to-[#2ee64c]" />+{s}%
+        <span className="h-1.5 w-20 rounded-full bg-gradient-to-r from-[#e60000] via-[#555555] to-[#00eb00]" />+{s}%
         <span className="text-slate-600">{TF_LABEL[tf]}</span>
       </span>
       <span className="h-4 w-px bg-white/10" />

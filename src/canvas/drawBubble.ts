@@ -96,9 +96,9 @@ export function drawBubble(ctx: CanvasRenderingContext2D, b: BubbleDraw): void {
   ctx.fillStyle = 'rgba(17,17,17,0.96)';
   ctx.fill();
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, rgba(col, 0.06));
-  g.addColorStop(0.78, rgba(col, 0.1));
-  g.addColorStop(0.88, rgba(col, 0.2));
+  g.addColorStop(0, rgba(col, 0.08));
+  g.addColorStop(0.78, rgba(col, 0.13));
+  g.addColorStop(0.88, rgba(col, 0.24));
   g.addColorStop(0.95, rgba(col, 0.5));
   g.addColorStop(1, rgba(col, 0.9));
   ctx.fillStyle = g;

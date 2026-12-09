@@ -60,6 +60,18 @@ canvas {
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
   }
+  /* flat full-width bars, like cryptobubbles.net: #151515 with a #222 hairline */
+  .bar {
+    background: #151515;
+    border-bottom: 1px solid #222222;
+  }
+  /* quiet floating chips over the bubble field */
+  .glass-soft {
+    background: rgb(21 21 21 / 0.72);
+    border: 1px solid rgb(255 255 255 / 0.05);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
   .glass-inset {
     background: rgb(255 255 255 / 0.03);
     border: 1px solid rgb(255 255 255 / 0.06);

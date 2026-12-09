@@ -30,7 +30,7 @@ export function ControlBar(p: Props) {
   const { t } = useI18n();
   const canvasView = p.view !== 'table';
   return (
-    <div className="glass pointer-events-auto flex flex-col gap-2 rounded-2xl p-2 lg:flex-row lg:items-center">
+    <div className="bar pointer-events-auto flex flex-col gap-2 px-2 py-2 md:px-3 lg:flex-row lg:items-center">
       {/* left group never shrinks on desktop (long Freeze labels in de/fr); presets scroll instead */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar lg:shrink-0">
         <Segmented

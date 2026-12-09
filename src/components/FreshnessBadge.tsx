@@ -33,7 +33,7 @@ export function FreshnessBadge(p: Props) {
 
   return (
     <div
-      className="glass pointer-events-auto flex h-10 items-center gap-2 rounded-xl pr-1 pl-3"
+      className="glass-soft pointer-events-auto flex h-10 items-center gap-2 rounded-xl pr-1 pl-3 sm:h-9 sm:rounded-lg"
       title={[p.provider ? t('fresh.source', { p: providerLabel(p.provider) }) : '', p.note ?? '', p.error ? t('fresh.lastError', { e: p.error }) : '']
         .filter(Boolean)
         .join('\n')}
