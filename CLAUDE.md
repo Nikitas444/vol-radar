@@ -52,11 +52,12 @@ Vite 8, React 19, TypeScript, Tailwind CSS v4, HTML5 Canvas, Vercel Serverless F
 - `sitemap.xml` and `robots.txt` are generated too (`/api/` is closed to crawlers: every crawl would spend upstream quota). The site address is `SITE_URL` in `seo/pages.ts`; `public/og.png` (1200×630) is the link-preview picture.
 - New page or language → add it in `seo/pages.ts` (`buildSeoFiles`, sitemap) and extend `tests/unit/seo.test.ts`.
 
-## API (`api/`, listed in `vercel.json` → `functions`)
+## API (`api/`, listed in `vercel.json` → `functions`; a new endpoint also goes into `devApi` in `vite.config.ts` and `e2e/mock-api.ts`)
 
 - `markets.ts` — `?page=1..3` (100 coins each) or `?ids=a,b`. Chain: CoinGecko → warm in-memory copy → CoinPaprika → mock. Short periods (15m/30m/6h/12h) come from CoinPaprika `/tickers` (one call for all coins, matched by ticker + price, 4-min cache), with Binance rolling-window tickers (`data-api.binance.vision`) as backup. Coins without data keep `null` (shown as «—»).
 - `search.ts` — `?index=1` (top-1000 index for local search) or `?q=` (whole-market fallback).
 - `chart.ts` — `?id=&days=1|7|30|365`, thinned to ≤ 240 points.
+- `trending.ts` — CoinGecko `/search/trending` (4 s timeout, 10-min CDN cache). Never fails: the last good list or an empty one. On the client: `useTrending` → `src/lib/trending.ts` (`trendPosition`: by CoinGecko id, by ticker only for coins without one) → the «Trending 🔥» preset (most searched first, inside the top 300; a hint offers the rest when fewer than 5 are there), flame badges on bubbles, in the table and the coin panel.
 - Upstream calls use `fetchJsonCached` (memory cache, serves the last good copy on 429). CDN caching is set per endpoint through `Cache-Control` `s-maxage`.
 
 ## Gotchas

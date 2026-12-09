@@ -32,12 +32,32 @@ export async function mockApi(page: Page): Promise<ApiLog> {
     const q = url.searchParams;
     switch (url.pathname) {
       case '/api/markets': {
-        if (q.get('ids')) return json(route, { coins: all.filter((c) => q.get('ids')!.split(',').includes(c.id)), updatedAt: Date.now() });
+        if (q.get('ids')) {
+          const ids = q.get('ids')!.split(',');
+          // coins outside the rank pages (far-coin-*) are made up on the spot
+          const far = ids
+            .filter((id) => id.startsWith('far-coin-'))
+            .map((id, i) => ({ ...pages[3][i], id, geckoId: id, symbol: `FAR${id.slice(-1).toUpperCase()}`, name: `Far Coin ${id.slice(-1).toUpperCase()}`, rank: 600 + i, isStable: false }));
+          return json(route, { coins: [...all.filter((c) => ids.includes(c.id)), ...far], updatedAt: Date.now() });
+        }
         const n = Number(q.get('page') ?? 1);
         return json(route, makePayload(pages[n] ?? pages[1], 'live', 'coingecko', Date.now()));
       }
       case '/api/search':
         return json(route, q.get('index') ? { coins: all.map((c) => ({ ...c, sparkline: [] })) } : { coins: [] });
+      case '/api/trending':
+        // two coins from the top 300 and three the rank pages do not have
+        return json(route, {
+          updatedAt: Date.now(),
+          live: true,
+          coins: [
+            { id: pages[1][4].id, symbol: pages[1][4].symbol, name: pages[1][4].name, rank: 5, position: 1 },
+            { id: 'far-coin-a', symbol: 'FARA', name: 'Far Coin A', rank: 640, position: 2 },
+            { id: pages[1][0].id, symbol: pages[1][0].symbol, name: pages[1][0].name, rank: 1, position: 3 },
+            { id: 'far-coin-b', symbol: 'FARB', name: 'Far Coin B', rank: 910, position: 4 },
+            { id: 'far-coin-c', symbol: 'FARC', name: 'Far Coin C', rank: null, position: 5 },
+          ],
+        });
       case '/api/chart': {
         const days = Number(q.get('days'));
         const end = Date.now();

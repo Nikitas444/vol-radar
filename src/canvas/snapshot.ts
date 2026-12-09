@@ -25,6 +25,8 @@ export interface SnapshotInput {
   color: ColorMode;
   sentiment: Sentiment | null;
   presetLabel: string;
+  /** ids of coins in the trending searches (flame badge) */
+  trending?: ReadonlySet<string>;
   updatedAt: number;
   watermark: string;
 }
@@ -86,6 +88,7 @@ async function render(input: SnapshotInput, withImages: boolean): Promise<Blob> 
       alpha: 1,
       ring: 'none',
       starred: false,
+      trending: input.trending?.has(n.coin.id) ?? false,
       img: withImages && n.coin.image ? images.get(n.coin.image, true) : null,
       minTextR: 10,
     });

@@ -12,6 +12,9 @@
     },
     "api/chart.ts": {
       "maxDuration": 10
+    },
+    "api/trending.ts": {
+      "maxDuration": 10
     }
   },
   "headers": [

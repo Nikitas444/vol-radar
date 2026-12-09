@@ -3,6 +3,7 @@ import type { Coin, Timeframe } from '../types/market';
 import { TF_LABEL, CORE_TFS } from '../lib/constants';
 import { changeClass, formatCompact, formatPct, formatPrice, formatRatio } from '../lib/format';
 import { isHot, volRatio } from '../lib/metrics';
+import { trendPosition, type TrendIndex } from '../lib/trending';
 import { CoinLogo } from './SearchBox';
 import { useI18n } from '../i18n';
 import { cx, Icon } from './ui';
@@ -14,6 +15,9 @@ interface Props {
   tf: Timeframe;
   query: string;
   watchlist: ReadonlySet<string>;
+  trends: TrendIndex;
+  /** rows arrive in a meaningful order (trending: most searched first): keep it until a column is clicked */
+  keepOrder?: boolean;
   onToggleStar: (coin: Coin) => void;
   onSelect: (c: Coin) => void;
   insetTop: number;
@@ -36,24 +40,31 @@ const value = (c: Coin, k: SortKey): number => {
   }
 };
 
-export function CoinTable({ coins, tf, query, watchlist, onToggleStar, onSelect, insetTop }: Props) {
+export function CoinTable({ coins, tf, query, watchlist, trends, keepOrder, onToggleStar, onSelect, insetTop }: Props) {
   const { t } = useI18n();
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'rank', desc: false });
+  /** a column header was clicked: from then on the visitor's sorting wins over the given order */
+  const [sortedByHand, setSortedByHand] = useState(false);
+  const given = !!keepOrder && !sortedByHand;
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const filtered = q ? coins.filter((c) => c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)) : coins;
+    if (given) return filtered;
     const dir = sort.desc ? -1 : 1;
     return [...filtered].sort((a, b) => (value(a, sort.key) - value(b, sort.key)) * dir || a.rank - b.rank);
-  }, [coins, query, sort]);
+  }, [coins, query, sort, given]);
 
   const th = (key: SortKey, label: string, cls = '') => {
-    const active = sort.key === key;
+    const active = !given && sort.key === key;
     return (
       <th key={key} className={cx('px-2 py-2.5 font-semibold whitespace-nowrap', cls)} aria-sort={active ? (sort.desc ? 'descending' : 'ascending') : 'none'}>
         <button
           type="button"
-          onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== 'rank' }))}
+          onClick={() => {
+            setSortedByHand(true);
+            setSort((s) => ({ key, desc: s.key === key && !given ? !s.desc : key !== 'rank' }));
+          }}
           className={cx('inline-flex items-center gap-1 hover:text-white', active ? 'text-up' : 'text-slate-500')}
         >
           {label}
@@ -104,6 +115,11 @@ export function CoinTable({ coins, tf, query, watchlist, onToggleStar, onSelect,
                       <CoinLogo coin={c} size={22} />
                       <span className="font-semibold text-white">{c.symbol}</span>
                       <span className="hidden max-w-36 truncate text-slate-500 lg:inline">{c.name}</span>
+                      {trendPosition(c, trends) !== null && (
+                        <span title={t('trend.badge', { n: trendPosition(c, trends) ?? 0 })} className="text-[11px] font-semibold whitespace-nowrap text-hot tabular-nums">
+                          🔥{trendPosition(c, trends)}
+                        </span>
+                      )}
                       {isHot(c) && <Icon.Flame width={12} height={12} className="text-hot" aria-label={t('hot.label')} />}
                     </div>
                   </td>

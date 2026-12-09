@@ -46,7 +46,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'HOT mark and filters',
         p: [
           'A coin is marked HOT when its 24h volume exceeds 25% of its market cap, or when its price moved 4% or more within an hour.',
-          'Filters narrow the field to «{{preset.hot}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» or your own «{{preset.watchlist}}». Stablecoins can be hidden.',
+          'Filters narrow the field to «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» or your own «{{preset.watchlist}}». Stablecoins can be hidden.',
         ],
       },
       {
@@ -107,7 +107,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'Marca HOT y filtros',
         p: [
           'Una moneda recibe la marca HOT cuando su volumen de 24 h supera el 25% de su capitalización, o cuando su precio se movió un 4% o más en una hora.',
-          'Los filtros reducen el campo a «{{preset.hot}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» o tu propia «{{preset.watchlist}}». Las stablecoins se pueden ocultar.',
+          'Los filtros reducen el campo a «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» o tu propia «{{preset.watchlist}}». Las stablecoins se pueden ocultar.',
         ],
       },
       {
@@ -168,7 +168,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'Marca HOT e filtros',
         p: [
           'Uma moeda recebe a marca HOT quando o volume de 24 h passa de 25% da capitalização, ou quando o preço se moveu 4% ou mais em uma hora.',
-          'Os filtros reduzem o campo a «{{preset.hot}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» ou à sua própria «{{preset.watchlist}}». As stablecoins podem ser ocultadas.',
+          'Os filtros reduzem o campo a «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» ou à sua própria «{{preset.watchlist}}». As stablecoins podem ser ocultadas.',
         ],
       },
       {
@@ -229,7 +229,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'Marque HOT et filtres',
         p: [
           'Une cryptomonnaie reçoit la marque HOT quand son volume sur 24 h dépasse 25 % de sa capitalisation, ou quand son prix a bougé de 4 % ou plus en une heure.',
-          'Les filtres réduisent le champ à «{{preset.hot}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» ou à votre propre «{{preset.watchlist}}». Les stablecoins peuvent être masqués.',
+          'Les filtres réduisent le champ à «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» ou à votre propre «{{preset.watchlist}}». Les stablecoins peuvent être masqués.',
         ],
       },
       {
@@ -290,7 +290,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'HOT-Markierung und Filter',
         p: [
           'Ein Coin wird als HOT markiert, wenn sein 24h-Volumen 25 % der Marktkapitalisierung übersteigt oder sich der Kurs innerhalb einer Stunde um 4 % oder mehr bewegt hat.',
-          'Filter begrenzen das Feld auf «{{preset.hot}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» oder deine eigene «{{preset.watchlist}}». Stablecoins lassen sich ausblenden.',
+          'Filter begrenzen das Feld auf «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» oder deine eigene «{{preset.watchlist}}». Stablecoins lassen sich ausblenden.',
         ],
       },
       {
@@ -351,7 +351,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'Метка HOT и фильтры',
         p: [
           'Монета получает метку HOT, когда её объём за 24 часа превышает 25% капитализации или цена изменилась на 4% и больше за час.',
-          'Фильтры оставляют на поле только «{{preset.hot}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» или ваш собственный список «{{preset.watchlist}}». Стейблкоины можно скрыть.',
+          'Фильтры оставляют на поле только «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» или ваш собственный список «{{preset.watchlist}}». Стейблкоины можно скрыть.',
         ],
       },
       {

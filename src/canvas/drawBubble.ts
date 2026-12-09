@@ -21,6 +21,8 @@ export interface BubbleDraw {
   alpha: number;
   ring: RingKind;
   starred: boolean;
+  /** in CoinGecko's trending searches: a small flame badge */
+  trending?: boolean;
   img: HTMLImageElement | null;
   /** on-screen radius below which no text is drawn */
   minTextR: number;
@@ -192,5 +194,12 @@ function drawContent(ctx: CanvasRenderingContext2D, b: BubbleDraw, change: numbe
     ctx.font = `700 ${fs}px ${CANVAS_FONT}`;
     ctx.fillStyle = '#facc15';
     ctx.fillText('★', x + r * 0.68, y - r * 0.68);
+  }
+  if (b.trending && sr >= 14) {
+    // mirrors the star: top-left, so a starred trending coin shows both
+    const fs = Math.max(9 * px, r * 0.22);
+    ctx.font = `${fs}px ${CANVAS_FONT}`;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('🔥', x - r * 0.68, y - r * 0.68);
   }
 }

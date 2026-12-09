@@ -1,10 +1,11 @@
 import type { Coin, Timeframe } from '../types/market';
 import { t } from '../i18n';
 import { isHot } from './metrics';
+import { trendPosition, type TrendIndex } from './trending';
 
-export type PresetId = 'top100' | 'hot' | 'gainers' | 'losers' | 'ai' | 'meme' | 'l1' | 'watchlist';
+export type PresetId = 'top100' | 'hot' | 'trending' | 'gainers' | 'losers' | 'ai' | 'meme' | 'l1' | 'watchlist';
 
-export const PRESET_IDS: PresetId[] = ['top100', 'hot', 'gainers', 'losers', 'ai', 'meme', 'l1', 'watchlist'];
+export const PRESET_IDS: PresetId[] = ['top100', 'hot', 'trending', 'gainers', 'losers', 'ai', 'meme', 'l1', 'watchlist'];
 
 const AI_DEPIN = new Set([
   'TAO', 'FET', 'RENDER', 'RNDR', 'NEAR', 'ICP', 'FIL', 'AR', 'AKT', 'GRT', 'WLD', 'AIOZ', 'IO', 'THETA', 'HNT',
@@ -31,6 +32,8 @@ export interface PresetContext {
   tf: Timeframe;
   watchlist: ReadonlySet<string>;
   hideStables: boolean;
+  /** CoinGecko trending searches; without it the «trending» preset is empty */
+  trends?: TrendIndex;
 }
 
 export function applyPreset(coins: Coin[], preset: PresetId, ctx: PresetContext): Coin[] {
@@ -41,6 +44,13 @@ export function applyPreset(coins: Coin[], preset: PresetId, ctx: PresetContext)
       return [...base].sort((a, b) => a.rank - b.rank).slice(0, 100);
     case 'hot':
       return base.filter(isHot);
+    case 'trending': {
+      // most searched first, whatever the market cap
+      const trends = ctx.trends;
+      if (!trends) return [];
+      const pos = (c: Coin) => trendPosition(c, trends) ?? Infinity;
+      return base.filter((c) => pos(c) !== Infinity).sort((a, b) => pos(a) - pos(b));
+    }
     case 'gainers':
       return base.filter((c) => ch(c) > 0).sort((a, b) => ch(b) - ch(a));
     case 'losers':

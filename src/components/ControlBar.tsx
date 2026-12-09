@@ -24,6 +24,8 @@ interface Props {
   sentiment: Sentiment | null;
   page: Page;
   onPage: (p: Page) => void;
+  /** the active filter is not bound to rank pages at all (watchlist, all trending coins) */
+  unbounded: boolean;
 }
 
 export function ControlBar(p: Props) {
@@ -51,7 +53,7 @@ export function ControlBar(p: Props) {
       <div className="hidden h-6 w-px bg-white/10 lg:block" />
 
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
-      <PageSelect page={p.page} onPage={p.onPage} preset={p.preset} />
+      <PageSelect page={p.page} onPage={p.onPage} preset={p.preset} unbounded={p.unbounded} />
       <PresetRow
         preset={p.preset}
         onPreset={p.onPreset}
@@ -207,11 +209,10 @@ function PresetRow(p: PresetRowProps) {
  * Rank page picker: 1–100 / 101–200 / 201–300. It applies to «All» only: under a filter it steps back
  * (dimmed, showing the whole range the filter looks through) and picking a range returns to «All».
  */
-function PageSelect({ page, onPage, preset }: { page: Page; onPage: (p: Page) => void; preset: PresetId }) {
+function PageSelect({ page, onPage, preset, unbounded }: { page: Page; onPage: (p: Page) => void; preset: PresetId; unbounded: boolean }) {
   const { t } = useI18n();
   const applies = preset === 'top100';
-  // the watchlist is not bound to ranks at all
-  const label = applies ? pageRange(page) : preset === 'watchlist' ? '—' : ALL_RANGE;
+  const label = applies ? pageRange(page) : unbounded ? '—' : ALL_RANGE;
   const btnRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<CSSProperties | null>(null);

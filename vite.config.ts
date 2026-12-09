@@ -12,7 +12,7 @@ function devApi(): Plugin {
   return {
     name: 'vol-radar:dev-api',
     configureServer(server) {
-      for (const name of ['markets', 'search', 'chart']) {
+      for (const name of ['markets', 'search', 'chart', 'trending']) {
         server.middlewares.use(`/api/${name}`, async (req, res) => {
           const url = new URL(req.url ?? '/', 'http://localhost');
           const query = Object.fromEntries(url.searchParams);
@@ -132,7 +132,7 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: ({ url }) => url.pathname === '/api/chart' || url.pathname === '/api/search',
+            urlPattern: ({ url }) => ['/api/chart', '/api/search', '/api/trending'].includes(url.pathname),
             handler: 'NetworkFirst',
             options: {
               cacheName: 'api-extra',

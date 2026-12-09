@@ -29,6 +29,8 @@ export interface EngineOptions {
   highlight: ReadonlySet<string> | null;
   selectedId: string | null;
   watchlist: ReadonlySet<string>;
+  /** ids of coins in the trending searches */
+  trending: ReadonlySet<string>;
 }
 
 export interface EngineCallbacks {
@@ -135,6 +137,7 @@ export class BubbleEngine {
     highlight: null,
     selectedId: null,
     watchlist: new Set(),
+    trending: new Set(),
   };
 
   private width = 0;
@@ -499,7 +502,7 @@ export class BubbleEngine {
     const order = [...this.nodes.values()].sort((a, b) => b.r - a.r);
     this.drawOrder = order;
 
-    const { highlight, selectedId, watchlist, tf, content, color } = this.opts;
+    const { highlight, selectedId, watchlist, trending, tf, content, color } = this.opts;
     const hasHl = !!highlight && highlight.size > 0;
     // visible part of the world
     const vx0 = -cam.x * px;
@@ -525,6 +528,7 @@ export class BubbleEngine {
         alpha: (dim ? 0.22 : 1) * Math.min(1, n.life * 1.15),
         ring,
         starred: watchlist.has(n.coin.symbol),
+        trending: trending.has(n.coin.id),
         img: n.coin.image ? images.get(n.coin.image) : null,
         minTextR,
         px,

@@ -1,4 +1,4 @@
-import type { Coin } from '../types/market';
+import type { Coin, TrendingCoin } from '../types/market';
 
 const isCoinList = (v: unknown): v is { coins: Coin[] } =>
   !!v && typeof v === 'object' && Array.isArray((v as { coins?: unknown }).coins);
@@ -38,6 +38,15 @@ export async function fetchCoinsByIds(ids: string[], signal?: AbortSignal): Prom
   if (!list.length) return [];
   const json = await getJson(`/api/markets?ids=${list.map(encodeURIComponent).join(',')}`, signal);
   return isCoinList(json) ? json.coins : [];
+}
+
+/** coins searched for the most on CoinGecko right now, most searched first; empty when unavailable */
+export async function fetchTrending(signal?: AbortSignal): Promise<TrendingCoin[]> {
+  const json = (await getJson('/api/trending', signal)) as { coins?: unknown };
+  if (!Array.isArray(json.coins)) return [];
+  return json.coins.filter(
+    (c): c is TrendingCoin => !!c && typeof c.id === 'string' && typeof c.symbol === 'string' && typeof c.position === 'number',
+  );
 }
 
 export type ChartDays = 1 | 7 | 30 | 365;

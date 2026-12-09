@@ -13,6 +13,8 @@ interface Props {
   coin: Coin;
   tf: Timeframe;
   starred: boolean;
+  /** place in CoinGecko's trending searches, null when not trending */
+  trendPos: number | null;
   onToggleStar: () => void;
   onClose: () => void;
 }
@@ -47,7 +49,7 @@ function sparkPoints(coin: Coin): PricePoint[] {
 type ChartState = { key: string; points: PricePoint[]; approx: boolean } | { key: string; error: true };
 
 /** Coin details: big price chart, converter, changes and stats. Centered panel on desktop, sheet on phones. */
-export function CoinPanel({ coin, tf, starred, onToggleStar, onClose }: Props) {
+export function CoinPanel({ coin, tf, starred, trendPos, onToggleStar, onClose }: Props) {
   const { t } = useI18n();
   const [days, setDays] = useState<ChartDays>(TF_DAYS[tf]);
   const [chart, setChart] = useState<ChartState | null>(null);
@@ -122,6 +124,11 @@ export function CoinPanel({ coin, tf, starred, onToggleStar, onClose }: Props) {
             <div className="flex items-center gap-2">
               <h2 className="truncate text-[17px] font-bold text-white">{coin.name}</h2>
               <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] font-semibold text-slate-400 tabular-nums">#{coin.rank}</span>
+              {trendPos !== null && (
+                <span title={t('trend.hint')} className="shrink-0 rounded-md bg-hot/10 px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-hot tabular-nums">
+                  🔥 {t('trend.badge', { n: trendPos })}
+                </span>
+              )}
             </div>
             <div className="text-[12px] font-semibold text-slate-500">{coin.symbol}</div>
           </div>

@@ -1,5 +1,13 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { mockApi } from './mock-api';
+
+/** picks a filter: a chip when the row fits, otherwise the dropdown the row collapses into */
+async function pickPreset(page: Page, name: RegExp) {
+  const chip = page.locator('button[aria-pressed]').filter({ hasText: name });
+  if (await chip.count()) return chip.click();
+  await page.locator('button[aria-haspopup=listbox]:not([aria-label])').click();
+  await page.getByRole('option', { name }).click();
+}
 
 test.beforeEach(async ({ page }) => {
   const errors: string[] = [];
@@ -205,7 +213,7 @@ test('coin panel: the chart never lies on top of the tiles below it, the panel s
   await expect(panel.getByRole('link', { name: 'TradingView' }).last()).toBeInViewport();
 });
 
-test('filters look through the whole top 300 and the rank range steps back', async ({ page, isMobile }) => {
+test('filters look through the whole top 300 and the rank range steps back', async ({ page }) => {
   const log = await mockApi(page);
   await page.goto('/?lang=en&view=table');
   const range = page.getByRole('button', { name: /Rank range/ });
@@ -213,14 +221,7 @@ test('filters look through the whole top 300 and the rank range steps back', asy
   await page.getByRole('option', { name: '101–200' }).click();
   await expect(page.locator('table tbody tr').first()).toContainText('101');
 
-  const pick = async (name: RegExp) => {
-    if (isMobile) {
-      await page.locator('button[aria-haspopup=listbox]').filter({ hasText: /All|Gainers|Layer 1|Watchlist/ }).click();
-      await page.getByRole('option', { name }).click();
-    } else {
-      await page.getByRole('button', { name }).click();
-    }
-  };
+  const pick = (name: RegExp) => pickPreset(page, name);
 
   // a filter: every page is loaded and the range no longer claims 101–200
   await pick(/Gainers/);
@@ -242,4 +243,57 @@ test('filters look through the whole top 300 and the rank range steps back', asy
   await page.getByRole('option', { name: '201–300' }).click();
   await expect(range).toHaveAccessibleName('Rank range: 201–300');
   await expect(page.locator('table tbody tr').first()).toContainText('201');
+});
+
+test('trending: filter in search order, flame badges, and a hint that offers the coins outside the top 300', async ({ page }) => {
+  const log = await mockApi(page);
+  await page.goto('/?lang=en&view=table');
+  await expect(page.locator('table tbody tr').first()).toBeVisible();
+  // badges show without the filter too: BNB is first in the mocked list, BTC third
+  await expect(page.locator('table tbody tr').filter({ hasText: 'BTC' }).getByTitle('Trending #3')).toBeVisible();
+
+  await pickPreset(page, /Trending/);
+  const rows = page.locator('table tbody tr');
+  // only the two trending coins of the top 300, most searched first (not by rank)
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText('BNB');
+  await expect(rows.nth(1)).toContainText('BTC');
+
+  // fewer than five made it: the hint offers the rest
+  await expect(page.getByText('2 of 5 trending coins are in the top 300')).toBeVisible();
+  await page.getByRole('button', { name: 'Show all 5' }).click();
+  await expect(rows).toHaveCount(5);
+  await expect(rows.nth(1)).toContainText('FARA');
+  expect(log.urls.some((u) => u.startsWith('/api/markets?ids=') && u.includes('far-coin-a'))).toBe(true);
+  await expect(page.getByRole('button', { name: /Rank range/ })).toHaveAccessibleName('Rank range: —');
+
+  // the coin panel names the place
+  await rows.nth(0).click();
+  await expect(page.getByRole('dialog').getByText('Trending #1')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // bubbles, matrix and the share picture work under the filter
+  await page.getByRole('radio', { name: 'Bubbles' }).click();
+  await expect(page.locator('canvas')).toBeVisible();
+  await page.getByRole('radio', { name: 'Matrix' }).click();
+  await page.getByRole('button', { name: 'Share' }).click();
+  await expect(page.getByRole('img', { name: 'Market snapshot preview' })).toBeVisible();
+});
+
+test('trending: the hint can drop the filter, and a failing trending API breaks nothing', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/?lang=en&view=table&preset=trending');
+  await page.getByRole('button', { name: 'Reset filter' }).click();
+  await expect(page.locator('table tbody tr').first()).toContainText('BTC');
+  await expect(page.getByText(/trending coins are in the top 300/)).toBeHidden();
+
+  // the list is unavailable: the app loads as usual, the filter is simply empty
+  await page.route('**/api/trending', (route) => route.fulfill({ status: 502, body: '{}' }));
+  await page.goto('/?lang=en&view=table&preset=top100');
+  await expect(page.locator('table tbody tr').first()).toContainText('BTC');
+  await expect(page.getByTitle(/Trending #/)).toHaveCount(0);
+  // the browser itself reports the failed request in the console: expected here, anything else is not
+  const errors = (page as unknown as { errors: string[] }).errors;
+  expect(errors.every((e) => e.includes('502'))).toBe(true);
+  errors.length = 0;
 });

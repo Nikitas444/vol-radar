@@ -10,6 +10,8 @@ import { searchCoins } from './lib/metrics';
 import { TF_SCALE } from './canvas/colors';
 import { useMarkets } from './hooks/useMarkets';
 import { useWatchlist } from './hooks/useWatchlist';
+import { useTrending } from './hooks/useTrending';
+import { buildTrendIndex, trendPosition } from './lib/trending';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { useElementHeight } from './hooks/useElementHeight';
 import { Header } from './components/Header';
@@ -37,6 +39,10 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [shareOpen, setShareOpen] = useState(false);
+  const trendingList = useTrending();
+  const trends = useMemo(() => buildTrendIndex(trendingList), [trendingList]);
+  /** «Trending» normally stays inside the top 300; this adds the trending coins ranked below it */
+  const [trendingAll, setTrendingAll] = useState(false);
   /** coins outside the loaded rank pages: search picks and starred coins ranked beyond 300 */
   const [extra, setExtra] = useState<Record<string, Coin>>({});
   const addExtra = useCallback((coins: Coin[]) => {
@@ -76,8 +82,8 @@ export default function App() {
   // «All» shows the selected rank page; filters span every rank page, the watchlist also coins beyond them
   const pageCoins = data?.coins ?? EMPTY_COINS;
   const source = useCallback(
-    (id: PresetId) => (id === 'top100' ? pageCoins : id === 'watchlist' ? allKnown : known),
-    [allKnown, known, pageCoins],
+    (id: PresetId) => (id === 'top100' ? pageCoins : id === 'watchlist' || (id === 'trending' && trendingAll) ? allKnown : known),
+    [allKnown, known, pageCoins, trendingAll],
   );
 
   // starred coins that are not on a loaded page are fetched by id while the watchlist is shown
@@ -97,7 +103,30 @@ export default function App() {
       window.clearInterval(timer);
     };
   }, [preset, missingWatchIds, addExtra]);
-  const ctx = useMemo(() => ({ tf, watchlist, hideStables }), [tf, watchlist, hideStables]);
+  // trending coins that are not on a rank page (ranked below 300, or with no rank yet)
+  const missingTrendIds = useMemo(() => {
+    if (!known.length) return '';
+    const loaded = new Set(known.map((c) => c.geckoId ?? c.id));
+    return trendingList.filter((c) => !loaded.has(c.id)).map((c) => c.id).sort().join(',');
+  }, [trendingList, known]);
+  useEffect(() => {
+    if (preset !== 'trending' || !trendingAll || !missingTrendIds) return;
+    const ac = new AbortController();
+    const load = () => fetchCoinsByIds(missingTrendIds.split(','), ac.signal).then(addExtra).catch(() => {});
+    void load();
+    const timer = window.setInterval(() => document.visibilityState === 'visible' && void load(), REFRESH_INTERVAL_MS * 2);
+    return () => {
+      ac.abort();
+      window.clearInterval(timer);
+    };
+  }, [preset, trendingAll, missingTrendIds, addExtra]);
+  const ctx = useMemo(() => ({ tf, watchlist, hideStables, trends }), [tf, watchlist, hideStables, trends]);
+  /** ids of every known coin that is trending — for the flame badge */
+  const trendingIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (trends.size) for (const c of allKnown) if (trendPosition(c, trends) !== null) ids.add(c.id);
+    return ids;
+  }, [allKnown, trends]);
   const visible = useMemo(() => applyPreset(source(preset), preset, ctx), [source, preset, ctx]);
   const counts = useMemo(
     () => Object.fromEntries(PRESET_IDS.map((id) => [id, applyPreset(source(id), id, ctx).length])) as Record<PresetId, number>,
@@ -174,12 +203,13 @@ export default function App() {
         content,
         color,
         sentiment: data?.sentiment ?? null,
-        presetLabel: preset === 'watchlist' ? presetLabel(preset) : preset === 'top100' ? pageRange(shownPage) : `${ALL_RANGE} · ${presetLabel(preset)}`,
+        trending: trendingIds,
+        presetLabel: preset === 'watchlist' || (preset === 'trending' && trendingAll) ? presetLabel(preset) : preset === 'top100' ? pageRange(shownPage) : `${ALL_RANGE} · ${presetLabel(preset)}`,
         updatedAt: data?.updatedAt ?? Date.now(),
         watermark: window.location.host || 'vol-radar',
       };
     },
-    [visible, tf, metric, content, color, data, preset, shownPage],
+    [visible, tf, metric, content, color, data, preset, shownPage, trendingIds, trendingAll],
   );
 
   const insetTop = topH + 4;
@@ -206,6 +236,7 @@ export default function App() {
         highlight={highlight}
         selectedId={selectedId}
         watchlist={watchlist}
+        trending={trendingIds}
         insetTop={insetTop}
         insetBottom={insetBottom}
         onSelect={onSelect}
@@ -218,6 +249,8 @@ export default function App() {
           tf={tf}
           query={query}
           watchlist={watchlist}
+          trends={trends}
+          keepOrder={preset === 'trending'}
           onToggleStar={toggle}
           onSelect={onSelect}
           insetTop={insetTop}
@@ -294,9 +327,22 @@ export default function App() {
           onHideStables={(v) => patch({ hideStables: v })}
           sentiment={data?.sentiment ?? null}
           page={page}
+          unbounded={preset === 'watchlist' || (preset === 'trending' && trendingAll)}
           // picking a rank range is a way back from a filter to the plain list
           onPage={(pg) => patch({ page: pg, preset: 'top100' })}
         />
+        {/* few trending coins make it into the top 300: say so and offer the rest, or a way out */}
+        {preset === 'trending' && !trendingAll && trends.size > 0 && counts.trending < 5 && missingTrendIds && (
+          <div className="bar pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-xs text-slate-400">
+            <span>{t('trend.few', { n: counts.trending, total: trends.size })}</span>
+            <button type="button" onClick={() => setTrendingAll(true)} className="font-semibold text-up-ink hover:underline">
+              {t('trend.showAll', { total: trends.size })}
+            </button>
+            <button type="button" onClick={() => patch({ preset: 'top100' })} className="font-semibold text-slate-300 hover:underline">
+              {t('trend.reset')}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* bottom overlay */}
@@ -355,6 +401,7 @@ export default function App() {
           coin={selected}
           tf={tf}
           starred={watchlist.has(selected.symbol)}
+          trendPos={trendPosition(selected, trends)}
           onToggleStar={() => toggle(selected)}
           onClose={closeDrawer}
         />

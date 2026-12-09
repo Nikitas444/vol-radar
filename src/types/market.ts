@@ -54,3 +54,15 @@ export interface MarketsResponse {
   sentiment: Sentiment;
   note?: string;
 }
+
+/** a coin from CoinGecko's "trending searches" list */
+export interface TrendingCoin {
+  /** CoinGecko id */
+  id: string;
+  symbol: string;
+  name: string;
+  /** market-cap rank, null when CoinGecko has none */
+  rank: number | null;
+  /** 1 = searched for the most */
+  position: number;
+}
