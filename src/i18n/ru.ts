@@ -48,7 +48,8 @@ export const ru: Dict = {
   resume: 'Пуск',
 
   'preset.aria': 'Подборка монет',
-  'preset.top100': 'Топ 100',
+  'preset.top100': 'Все',
+  'page.aria': 'Диапазон по рангу',
   'preset.hot': 'Горячий объём',
   'preset.gainers': 'Растут',
   'preset.losers': 'Падают',

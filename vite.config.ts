@@ -10,10 +10,11 @@ function devMarketsApi(): Plugin {
   return {
     name: 'vol-radar:dev-markets-api',
     configureServer(server) {
-      server.middlewares.use('/api/markets', async (_req, res) => {
+      server.middlewares.use('/api/markets', async (req, res) => {
         try {
           const mod = (await server.ssrLoadModule('/api/markets.ts')) as typeof import('./api/markets');
-          const payload = await mod.buildMarketsPayload();
+          const page = mod.parsePage(new URL(req.url ?? '/', 'http://localhost').searchParams.get('page'));
+          const payload = await mod.buildMarketsPayload(page);
           res.statusCode = 200;
           res.setHeader('Content-Type', 'application/json; charset=utf-8');
           res.setHeader('Cache-Control', 'no-store');

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { MarketsResponse } from '../types/market';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Coin, MarketsResponse } from '../types/market';
 import { MANUAL_COOLDOWN_MS, REFRESH_INTERVAL_MS } from '../lib/constants';
 
 function isMarketsResponse(v: unknown): v is MarketsResponse {
@@ -9,7 +9,12 @@ function isMarketsResponse(v: unknown): v is MarketsResponse {
 }
 
 export interface MarketsState {
+  /** coins of the shown page; sentiment is always the market-wide one from page 1 */
   data: MarketsResponse | null;
+  /** page whose coins are in `data` (lags `page` while a new page loads) */
+  shownPage: number;
+  /** every coin loaded so far across pages — for search, watchlist and the coin drawer */
+  known: Coin[];
   error: string | null;
   loading: boolean;
   /** epoch ms until which manual refresh is disabled */
@@ -17,13 +22,30 @@ export interface MarketsState {
   refresh: () => void;
 }
 
-export function useMarkets(): MarketsState {
-  const [data, setData] = useState<MarketsResponse | null>(null);
+const EMPTY: Coin[] = [];
+
+async function fetchPage(page: number, signal: AbortSignal): Promise<MarketsResponse> {
+  // `no-store` only skips the browser cache; the Vercel CDN still dedupes upstream calls.
+  const res = await fetch(`/api/markets?page=${page}`, { signal, cache: 'no-store' });
+  if (!res.ok) throw new Error(`API responded ${res.status}`);
+  const json: unknown = await res.json();
+  if (!isMarketsResponse(json)) throw new Error('Malformed API response');
+  return json;
+}
+
+/**
+ * Page 1 is always loaded (market sentiment + the default view); the selected page in addition.
+ * With CDN caching this costs the free upstream at most one call per page per cache window.
+ */
+export function useMarkets(page: number): MarketsState {
+  const [pages, setPages] = useState<Record<number, MarketsResponse>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const inflight = useRef<AbortController | null>(null);
   const lastLoad = useRef(0);
+  const pageRef = useRef(page);
+  pageRef.current = page;
 
   const load = useCallback(async () => {
     inflight.current?.abort();
@@ -31,17 +53,19 @@ export function useMarkets(): MarketsState {
     inflight.current = ac;
     lastLoad.current = Date.now();
     setLoading(true);
+    const wanted = pageRef.current === 1 ? [1] : [1, pageRef.current];
     try {
-      // `no-store` only skips the browser cache; the Vercel CDN still dedupes upstream calls.
-      const res = await fetch('/api/markets', { signal: ac.signal, cache: 'no-store' });
-      if (!res.ok) throw new Error(`API responded ${res.status}`);
-      const json: unknown = await res.json();
-      if (!isMarketsResponse(json)) throw new Error('Malformed API response');
-      setData(json);
-      setError(null);
-    } catch (err) {
+      const results = await Promise.allSettled(wanted.map((p) => fetchPage(p, ac.signal)));
       if (ac.signal.aborted) return;
-      setError(err instanceof Error ? err.message : 'Network error');
+      setPages((prev) => {
+        const next = { ...prev };
+        results.forEach((r, i) => {
+          if (r.status === 'fulfilled') next[wanted[i]] = r.value;
+        });
+        return next;
+      });
+      const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+      setError(failed ? (failed.reason instanceof Error ? failed.reason.message : 'Network error') : null);
     } finally {
       if (inflight.current === ac) {
         inflight.current = null;
@@ -50,8 +74,12 @@ export function useMarkets(): MarketsState {
     }
   }, []);
 
+  // initial load + whenever the page changes
   useEffect(() => {
     void load();
+  }, [load, page]);
+
+  useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void load();
     }, REFRESH_INTERVAL_MS);
@@ -73,5 +101,25 @@ export function useMarkets(): MarketsState {
     void load();
   }, [cooldownUntil, load]);
 
-  return { data, error, loading, cooldownUntil, refresh };
+  // keep showing the previous page until the requested one arrives — no empty flash
+  const lastShown = useRef(1);
+  const shownPage = pages[page] ? page : pages[lastShown.current] ? lastShown.current : page;
+  lastShown.current = shownPage;
+
+  const data = useMemo<MarketsResponse | null>(() => {
+    const d = pages[shownPage];
+    if (!d) return null;
+    const market = pages[1]?.sentiment;
+    return market && shownPage !== 1 ? { ...d, sentiment: market } : d;
+  }, [pages, shownPage]);
+
+  const known = useMemo(() => {
+    const keys = Object.keys(pages);
+    if (!keys.length) return EMPTY;
+    const seen = new Map<string, Coin>();
+    for (const k of keys) for (const c of pages[Number(k)].coins) if (!seen.has(c.id)) seen.set(c.id, c);
+    return [...seen.values()].sort((a, b) => a.rank - b.rank);
+  }, [pages]);
+
+  return { data, shownPage, known, error, loading: loading || shownPage !== page, cooldownUntil, refresh };
 }

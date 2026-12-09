@@ -48,7 +48,8 @@ export const de: Dict = {
   resume: 'Weiter',
 
   'preset.aria': 'Coin-Auswahl',
-  'preset.top100': 'Top 100',
+  'preset.top100': 'Alle',
+  'page.aria': 'Rangbereich',
   'preset.hot': 'Heißes Volumen',
   'preset.gainers': 'Gewinner',
   'preset.losers': 'Verlierer',

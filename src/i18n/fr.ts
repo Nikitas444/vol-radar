@@ -48,7 +48,8 @@ export const fr: Dict = {
   resume: 'Reprendre',
 
   'preset.aria': 'Sélection de cryptos',
-  'preset.top100': 'Top 100',
+  'preset.top100': 'Toutes',
+  'page.aria': 'Tranche du classement',
   'preset.hot': 'Volume chaud',
   'preset.gainers': 'Hausses',
   'preset.losers': 'Baisses',

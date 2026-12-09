@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Coin, SizeMetric, Timeframe, ViewMode } from './types/market';
 import type { BubbleEngine } from './canvas/engine';
 import type { SnapshotFormat, SnapshotInput } from './canvas/snapshot';
-import { TF_LABEL, TIMEFRAMES } from './lib/constants';
+import { PAGES, pageRange, TF_LABEL, TIMEFRAMES, type Page } from './lib/constants';
 import { applyPreset, PRESET_IDS, presetLabel, type PresetId } from './lib/presets';
 import { useI18n } from './i18n';
 import { searchCoins } from './lib/metrics';
@@ -26,9 +26,10 @@ interface Settings {
   metric: SizeMetric;
   preset: PresetId;
   hideStables: boolean;
+  page: Page;
 }
 
-const DEFAULT_SETTINGS: Settings = { view: 'physics', tf: '24h', metric: 'marketCap', preset: 'top100', hideStables: true };
+const DEFAULT_SETTINGS: Settings = { view: 'physics', tf: '24h', metric: 'marketCap', preset: 'top100', hideStables: true, page: 1 };
 
 function sanitizeSettings(raw: unknown): Settings {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof Settings, unknown>>;
@@ -39,6 +40,7 @@ function sanitizeSettings(raw: unknown): Settings {
     metric: pick(o.metric, ['marketCap', 'volume', 'change'] as const, DEFAULT_SETTINGS.metric),
     preset: pick(o.preset, PRESET_IDS, DEFAULT_SETTINGS.preset),
     hideStables: typeof o.hideStables === 'boolean' ? o.hideStables : DEFAULT_SETTINGS.hideStables,
+    page: pick(o.page, PAGES, DEFAULT_SETTINGS.page),
   };
 }
 
@@ -46,9 +48,9 @@ const EMPTY_COINS: Coin[] = [];
 
 export default function App() {
   const { t } = useI18n();
-  const { data, error, loading, refresh, cooldownUntil } = useMarkets();
   const { watchlist, toggle } = useWatchlist();
   const [settings, setSettings] = useLocalStorage<Settings>('vol-radar:settings', DEFAULT_SETTINGS, sanitizeSettings);
+  const { data, shownPage, known, error, loading, refresh, cooldownUntil } = useMarkets(settings.page);
   const [frozen, setFrozen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -59,21 +61,23 @@ export default function App() {
   const topRef = useRef<HTMLDivElement>(null);
   const topH = useElementHeight(topRef);
 
-  const { view, tf, metric, preset, hideStables } = settings;
+  const { view, tf, metric, preset, hideStables, page } = settings;
   const patch = useCallback((p: Partial<Settings>) => setSettings((s) => ({ ...s, ...p })), [setSettings]);
 
-  const allCoins = data?.coins ?? EMPTY_COINS;
+  // presets work inside the selected rank page (like cryptobubbles.net); the watchlist spans every loaded page
+  const pageCoins = data?.coins ?? EMPTY_COINS;
+  const source = useCallback((id: PresetId) => (id === 'watchlist' ? known : pageCoins), [known, pageCoins]);
   const ctx = useMemo(() => ({ tf, watchlist, hideStables }), [tf, watchlist, hideStables]);
-  const visible = useMemo(() => applyPreset(allCoins, preset, ctx), [allCoins, preset, ctx]);
+  const visible = useMemo(() => applyPreset(source(preset), preset, ctx), [source, preset, ctx]);
   const counts = useMemo(
-    () => Object.fromEntries(PRESET_IDS.map((id) => [id, applyPreset(allCoins, id, ctx).length])) as Record<PresetId, number>,
-    [allCoins, ctx],
+    () => Object.fromEntries(PRESET_IDS.map((id) => [id, applyPreset(source(id), id, ctx).length])) as Record<PresetId, number>,
+    [source, ctx],
   );
   const highlight = useMemo(() => {
     if (!query.trim()) return null;
     return new Set(searchCoins(visible, query, 50).map((c) => c.id));
   }, [visible, query]);
-  const selected = useMemo(() => allCoins.find((c) => c.id === selectedId) ?? null, [allCoins, selectedId]);
+  const selected = useMemo(() => known.find((c) => c.id === selectedId) ?? null, [known, selectedId]);
 
   // keyboard shortcuts: Ctrl/⌘+K search, Space freeze
   useEffect(() => {
@@ -110,12 +114,12 @@ export default function App() {
         tf,
         metric,
         sentiment: data?.sentiment ?? null,
-        presetLabel: presetLabel(preset),
+        presetLabel: preset === 'watchlist' ? presetLabel(preset) : preset === 'top100' ? pageRange(shownPage) : `${pageRange(shownPage)} · ${presetLabel(preset)}`,
         updatedAt: data?.updatedAt ?? Date.now(),
         watermark: window.location.host || 'vol-radar',
       };
     },
-    [visible, tf, metric, data, preset],
+    [visible, tf, metric, data, preset, shownPage],
   );
 
   const insetTop = topH + 12;
@@ -191,7 +195,7 @@ export default function App() {
         <Header
           view={view}
           onView={(v) => patch({ view: v })}
-          coins={allCoins}
+          coins={known}
           query={query}
           onQuery={setQuery}
           onPick={(c) => {
@@ -218,6 +222,8 @@ export default function App() {
           hideStables={hideStables}
           onHideStables={(v) => patch({ hideStables: v })}
           sentiment={data?.sentiment ?? null}
+          page={page}
+          onPage={(pg) => patch({ page: pg })}
         />
       </div>
 

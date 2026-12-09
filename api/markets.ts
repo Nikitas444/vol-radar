@@ -1,10 +1,10 @@
 /**
- * GET /api/markets — Vercel Serverless Function.
+ * GET /api/markets?page=1..3 — Vercel Serverless Function.
  *
- * Proxies CoinGecko's free public API (no key), normalises the payload and lets
- * the Vercel CDN absorb traffic (`s-maxage=60, stale-while-revalidate=120`), so
- * the upstream sees roughly one request per minute per region regardless of
- * the number of visitors.
+ * Proxies CoinGecko's free public API (no key), 100 coins per page (ranks 1–300),
+ * normalises the payload and lets the Vercel CDN absorb traffic: page 1 is cached
+ * for 60 s, deeper pages for 180 s, so the upstream sees at most ~3 requests per
+ * minute per region regardless of the number of visitors.
  *
  * Fallback chain: CoinGecko → warm in-memory copy → CoinPaprika → mock generator.
  * Optional: set COINGECKO_DEMO_KEY to use a free CoinGecko demo key (not required).
@@ -19,16 +19,18 @@ import type {
   Timeframe,
 } from '../src/types/market';
 
-const LIMIT = 150;
+export const PAGE_SIZE = 100;
+export const MAX_PAGE = 3;
 const TIMEFRAMES: Timeframe[] = ['1h', '24h', '7d', '30d'];
 const SPARK_POINTS = 84;
-const MEMORY_FRESH_MS = 45_000;
+/** deeper pages change less and get less traffic — refresh them less often to spare the free upstream */
+const memoryFreshMs = (page: number) => (page === 1 ? 45_000 : 150_000);
 const MEMORY_STALE_MS = 20 * 60_000;
 const UPSTREAM_TIMEOUT_MS = 6_000;
 
-const CG_URL =
+const cgUrl = (page: number) =>
   'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc' +
-  `&per_page=${LIMIT}&page=1&sparkline=true&price_change_percentage=1h%2C24h%2C7d%2C30d`;
+  `&per_page=${PAGE_SIZE}&page=${page}&sparkline=true&price_change_percentage=1h%2C24h%2C7d%2C30d`;
 const PAPRIKA_URL = 'https://api.coinpaprika.com/v1/tickers?quotes=USD';
 
 const STABLES = new Set([
@@ -129,7 +131,7 @@ interface CgCoin {
   sparkline_in_7d?: { price?: unknown } | null;
 }
 
-function normalizeCoinGecko(raw: unknown): Coin[] {
+function normalizeCoinGecko(raw: unknown, page: number): Coin[] {
   if (!Array.isArray(raw)) throw new Error('CoinGecko: unexpected payload');
   const coins: Coin[] = [];
   for (const item of raw as CgCoin[]) {
@@ -154,7 +156,7 @@ function normalizeCoinGecko(raw: unknown): Coin[] {
       symbol,
       name: typeof item.name === 'string' ? item.name : symbol,
       image: typeof item.image === 'string' && item.image.startsWith('http') ? item.image : null,
-      rank: num(item.market_cap_rank) ?? coins.length + 1,
+      rank: num(item.market_cap_rank) ?? (page - 1) * PAGE_SIZE + coins.length + 1,
       price,
       marketCap,
       volume24h: num(item.total_volume) ?? 0,
@@ -185,14 +187,14 @@ interface PaprikaTicker {
   };
 }
 
-function normalizePaprika(raw: unknown): Coin[] {
+function normalizePaprika(raw: unknown, page: number): Coin[] {
   if (!Array.isArray(raw)) throw new Error('CoinPaprika: unexpected payload');
+  const lo = (page - 1) * PAGE_SIZE;
   const sorted = (raw as PaprikaTicker[])
-    .filter((t) => typeof t.rank === 'number' && t.rank > 0)
+    .filter((t) => typeof t.rank === 'number' && t.rank > lo && t.rank <= lo + PAGE_SIZE)
     .sort((a, b) => (a.rank as number) - (b.rank as number));
   const coins: Coin[] = [];
   for (const t of sorted) {
-    if (coins.length >= LIMIT) break;
     const q = t.quotes?.USD;
     const price = num(q?.price);
     const marketCap = num(q?.market_cap);
@@ -255,7 +257,16 @@ const MOCK_UNIVERSE: [string, string, string, number][] = [
   ['MOODENG', 'Moo Deng', 'moo-deng', 0.2],
 ];
 
-function generateMock(now: number): Coin[] {
+/** ranks beyond the curated universe get neutral placeholder tickers */
+function mockUniverse(page: number): [string, string, string, number][] {
+  if (page === 1) return MOCK_UNIVERSE;
+  return Array.from({ length: PAGE_SIZE }, (_, i) => {
+    const rank = (page - 1) * PAGE_SIZE + i + 1;
+    return [`ALT${rank}`, `Altcoin #${rank}`, `alt-${rank}`, 0.18 * Math.pow(0.985, rank - 100)];
+  });
+}
+
+function generateMock(now: number, page: number): Coin[] {
   const day = Math.floor(now / 86_400_000);
   const minute = Math.floor(now / 60_000);
   const market = rng(hashString(`market:${day}`));
@@ -264,7 +275,9 @@ function generateMock(now: number): Coin[] {
   const m30 = gauss(market) * 14;
   const m1 = gauss(rng(hashString(`m1:${minute}`))) * 0.4;
 
-  return MOCK_UNIVERSE.map(([symbol, name, geckoId, capB], i) => {
+  const offset = page === 1 ? 0 : (page - 1) * PAGE_SIZE;
+  return mockUniverse(page).map(([symbol, name, geckoId, capB], j) => {
+    const i = offset + j;
     const r = rng(hashString(`${symbol}:${day}`));
     const drift = rng(hashString(`${symbol}:${minute}`));
     const stable = STABLES.has(symbol);
@@ -281,7 +294,7 @@ function generateMock(now: number): Coin[] {
     const id = `mock-${geckoId}`;
     return {
       id,
-      geckoId,
+      geckoId: page === 1 ? geckoId : null,
       symbol,
       name,
       image: null,
@@ -329,47 +342,57 @@ export function computeSentiment(coins: Coin[]): Sentiment {
 // ---------------------------------------------------------------------------
 // orchestration
 
-let memory: { payload: MarketsResponse; storedAt: number } | null = null;
+const memory = new Map<number, { payload: MarketsResponse; storedAt: number }>();
+
+export function parsePage(v: unknown): number {
+  const n = Number(Array.isArray(v) ? v[0] : v);
+  return Number.isInteger(n) && n >= 1 && n <= MAX_PAGE ? n : 1;
+}
 
 function makePayload(coins: Coin[], source: DataSource, provider: DataProvider, updatedAt: number, note?: string): MarketsResponse {
   return { coins, updatedAt, source, provider, sentiment: computeSentiment(coins), ...(note ? { note } : {}) };
 }
 
-export async function buildMarketsPayload(): Promise<MarketsResponse> {
+/**
+ * One page of 100 coins by market cap. Note: `sentiment` is computed from the coins of this
+ * page; the client takes the market-wide one from page 1.
+ */
+export async function buildMarketsPayload(page = 1): Promise<MarketsResponse> {
   const now = Date.now();
+  const mem = memory.get(page);
 
   // Warm lambda instance: reuse the last good response instead of hitting upstream again.
-  if (memory && now - memory.storedAt < MEMORY_FRESH_MS) {
-    return { ...memory.payload, source: memory.payload.source === 'live' ? 'cached' : memory.payload.source };
+  if (mem && now - mem.storedAt < memoryFreshMs(page)) {
+    return { ...mem.payload, source: mem.payload.source === 'live' ? 'cached' : mem.payload.source };
   }
 
   const errors: string[] = [];
 
   try {
-    const coins = normalizeCoinGecko(await fetchJson(CG_URL));
+    const coins = normalizeCoinGecko(await fetchJson(cgUrl(page)), page);
     if (coins.length < 20) throw new Error(`CoinGecko returned only ${coins.length} coins`);
     const payload = makePayload(coins, 'live', 'coingecko', now);
-    memory = { payload, storedAt: now };
+    memory.set(page, { payload, storedAt: now });
     return payload;
   } catch (err) {
     errors.push(err instanceof Error ? err.message : String(err));
   }
 
-  if (memory && memory.payload.provider === 'coingecko' && now - memory.storedAt < MEMORY_STALE_MS) {
-    return { ...memory.payload, source: 'cached', note: `Upstream unavailable (${errors.join('; ')}), serving last good snapshot` };
+  if (mem && mem.payload.provider === 'coingecko' && now - mem.storedAt < MEMORY_STALE_MS) {
+    return { ...mem.payload, source: 'cached', note: `Upstream unavailable (${errors.join('; ')}), serving last good snapshot` };
   }
 
   try {
-    const coins = normalizePaprika(await fetchJson(PAPRIKA_URL));
+    const coins = normalizePaprika(await fetchJson(PAPRIKA_URL), page);
     if (coins.length < 20) throw new Error(`CoinPaprika returned only ${coins.length} coins`);
     const payload = makePayload(coins, 'fallback', 'coinpaprika', now, `CoinGecko unavailable: ${errors.join('; ')}`);
-    memory = { payload, storedAt: now };
+    memory.set(page, { payload, storedAt: now });
     return payload;
   } catch (err) {
     errors.push(err instanceof Error ? err.message : String(err));
   }
 
-  return makePayload(generateMock(now), 'mock', 'mock', now, `All providers unavailable: ${errors.join('; ')}`);
+  return makePayload(generateMock(now, page), 'mock', 'mock', now, `All providers unavailable: ${errors.join('; ')}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -377,6 +400,7 @@ export async function buildMarketsPayload(): Promise<MarketsResponse> {
 
 interface ApiRequest {
   method?: string;
+  query?: Record<string, string | string[] | undefined>;
 }
 interface ApiResponse {
   setHeader(name: string, value: string): unknown;
@@ -392,11 +416,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return;
   }
   try {
-    const payload = await buildMarketsPayload();
+    const page = parsePage(req.query?.page);
+    const payload = await buildMarketsPayload(page);
     const healthy = payload.source === 'live' || payload.source === 'cached';
     res.setHeader(
       'Cache-Control',
-      healthy ? 'public, s-maxage=60, stale-while-revalidate=120' : 'public, s-maxage=20, stale-while-revalidate=60',
+      !healthy
+        ? 'public, s-maxage=20, stale-while-revalidate=60'
+        : page === 1
+          ? 'public, s-maxage=60, stale-while-revalidate=120'
+          : 'public, s-maxage=180, stale-while-revalidate=300',
     );
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.status(200).json(payload);

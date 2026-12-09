@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Sentiment, SizeMetric, Timeframe, ViewMode } from '../types/market';
-import { TF_LABEL, TIMEFRAMES } from '../lib/constants';
+import { PAGES, pageRange, TF_LABEL, TIMEFRAMES, type Page } from '../lib/constants';
 import { PRESET_IDS, presetLabel, type PresetId } from '../lib/presets';
 import { formatPct } from '../lib/format';
 import { useI18n } from '../i18n';
@@ -21,6 +21,8 @@ interface Props {
   hideStables: boolean;
   onHideStables: (v: boolean) => void;
   sentiment: Sentiment | null;
+  page: Page;
+  onPage: (p: Page) => void;
 }
 
 const METRICS: SizeMetric[] = ['marketCap', 'volume', 'change'];
@@ -72,6 +74,8 @@ export function ControlBar(p: Props) {
 
       <div className="hidden h-6 w-px bg-white/10 lg:block" />
 
+      <div className="flex min-w-0 flex-1 items-center gap-1.5">
+      <PageSelect page={p.page} onPage={p.onPage} />
       <PresetRow
         preset={p.preset}
         onPreset={p.onPreset}
@@ -79,6 +83,7 @@ export function ControlBar(p: Props) {
         hideStables={p.hideStables}
         onHideStables={p.onHideStables}
       />
+      </div>
     </div>
   );
 }
@@ -219,5 +224,55 @@ function PresetRow(p: PresetRowProps) {
         </>
       )}
     </div>
+  );
+}
+
+/** Rank page picker: 1–100 / 101–200 / 201–300 */
+function PageSelect({ page, onPage }: { page: Page; onPage: (p: Page) => void }) {
+  const { t } = useI18n();
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [anchor, setAnchor] = useState<CSSProperties | null>(null);
+  const close = useCallback(() => setOpen(false), []);
+  return (
+    <>
+      <button
+        ref={btnRef}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`${t('page.aria')}: ${pageRange(page)}`}
+        title={t('page.aria')}
+        onClick={() => {
+          if (open) return setOpen(false);
+          setAnchor(anchorFor(btnRef.current, 'left'));
+          setOpen(true);
+        }}
+        className={cx(
+          'inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border pr-2 pl-3 text-xs font-bold whitespace-nowrap tabular-nums transition-colors sm:h-8',
+          open ? 'border-up text-white' : 'border-white/15 bg-white/[0.06] text-slate-100 hover:border-white/25',
+        )}
+      >
+        {pageRange(page)}
+        <Icon.ChevronDown width={14} height={14} className={cx('text-slate-400 transition-transform', open && 'rotate-180')} />
+      </button>
+      {open && (
+        <Popover anchor={anchor} title={t('page.aria')} onClose={close} widthClass="w-40">
+          {PAGES.map((pg) => (
+            <PopoverOption
+              key={pg}
+              active={pg === page}
+              sheet={!anchor}
+              onSelect={() => {
+                onPage(pg);
+                setOpen(false);
+              }}
+            >
+              <span className="flex-1 tabular-nums">{pageRange(pg)}</span>
+            </PopoverOption>
+          ))}
+        </Popover>
+      )}
+    </>
   );
 }

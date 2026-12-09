@@ -47,7 +47,8 @@ export const en = {
   resume: 'Resume',
 
   'preset.aria': 'Coin set',
-  'preset.top100': 'Top 100',
+  'preset.top100': 'All',
+  'page.aria': 'Rank range',
   'preset.hot': 'Hot Volume',
   'preset.gainers': 'Gainers',
   'preset.losers': 'Losers',
