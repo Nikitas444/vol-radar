@@ -48,7 +48,8 @@ const IMAGE_HOSTS = /^https:\/\/(coin-images\.coingecko\.com|assets\.coingecko\.
 
 export default defineConfig({
   // `vite preview` (built app + service worker) has no serverless runtime: use the deployed API
-  preview: { proxy: { '/api': { target: 'https://vol-radar.vercel.app', changeOrigin: true } } },
+  // (E2E=1: end-to-end tests mock /api themselves and must never reach production)
+  preview: process.env.E2E ? {} : { proxy: { '/api': { target: 'https://vol-radar.vercel.app', changeOrigin: true } } },
   plugins: [
     react(),
     tailwindcss(),

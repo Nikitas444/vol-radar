@@ -5,7 +5,7 @@
  *   the index has no match. CDN-cached per query for 10 min.
  */
 import type { Coin } from '../src/types/market';
-import { buildCoinsByIds, CG_CHANGES, fetchJsonCached, normalizeCoinGecko } from './markets.js';
+import { buildCoinsByIds, CG_CHANGES, fetchJsonCached, normalizeCoinGecko, requestDeadline } from './markets.js';
 
 const LIMIT = 8;
 const INDEX_PAGES = 4; // × 250 = top 1000
@@ -17,12 +17,14 @@ interface CgSearchCoin {
 
 /** index entries are full Coin objects without history (sparkline is fetched on pick) */
 export async function buildIndex(): Promise<Coin[]> {
+  const deadline = requestDeadline();
   const pages = await Promise.allSettled(
     Array.from({ length: INDEX_PAGES }, (_, i) =>
       fetchJsonCached(
         'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250' +
           `&page=${i + 1}&sparkline=false&${CG_CHANGES}`,
         300_000,
+        deadline,
       ),
     ),
   );
@@ -37,14 +39,16 @@ export async function buildIndex(): Promise<Coin[]> {
 }
 
 export async function searchMarket(q: string): Promise<Coin[]> {
-  const raw = (await fetchJsonCached(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(q)}`, 600_000)) as {
+  // /search, then /coins/markets, then short-period enrichment: three calls in a row on one budget
+  const deadline = requestDeadline();
+  const raw = (await fetchJsonCached(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(q)}`, 600_000, deadline)) as {
     coins?: CgSearchCoin[];
   };
   const ranked = (raw.coins ?? [])
     .filter((c): c is { id: string; market_cap_rank: number } => typeof c.id === 'string' && typeof c.market_cap_rank === 'number')
     .slice(0, LIMIT);
   if (!ranked.length) return [];
-  const coins = await buildCoinsByIds(ranked.map((c) => c.id));
+  const coins = await buildCoinsByIds(ranked.map((c) => c.id), deadline);
   const order = new Map(ranked.map((c, i) => [c.id, i]));
   return coins.sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99));
 }

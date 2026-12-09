@@ -31,7 +31,7 @@ const LOCALE: Record<Lang, string> = {
   ru: 'ru-RU',
 };
 
-const DICTS: Record<Lang, Dict> = { en, es, pt, fr, de, ru };
+export const DICTS: Record<Lang, Dict> = { en, es, pt, fr, de, ru };
 const STORAGE_KEY = 'vol-radar:lang';
 
 const isLang = (v: unknown): v is Lang => typeof v === 'string' && (LANGS as readonly string[]).includes(v);

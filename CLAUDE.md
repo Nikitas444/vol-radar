@@ -1,0 +1,60 @@
+# vol-radar
+
+Crypto anomaly radar in the spirit of cryptobubbles.net — https://vol-radar.vercel.app
+Repo: https://github.com/Nikitas444/vol-radar (branch `main`).
+
+## Rules
+
+- Reply to the owner in **Russian**.
+- **`git push` to `main` deploys to production on Vercel immediately.** Commit freely on a branch, but never push without the owner's explicit OK.
+- Browser checks run **headless only** (Playwright `headless: true`). Never open visible browser windows: they cover the owner's desktop.
+- Never put secrets in code, commits or `VITE_*` variables. The CoinGecko key lives only in the Vercel env var `COINGECKO_DEMO_KEY` and is read in `api/*` on the server.
+- Keep the design and behaviour unless asked to change them; the owner judges by the live site.
+
+## Commands
+
+```bash
+npm run dev        # Vite dev server; /api/* served by a Vite plugin running the same api/*.ts modules
+npm run build      # tsc (app + api) + vite build + service worker — must pass with 0 errors
+npm run preview    # built app + PWA; /api is proxied to production (vite.config.ts)
+npm test           # unit tests (Vitest, happy-dom), ~1 s — also run by the Vercel build: a failing test blocks the deploy
+npm run e2e        # end-to-end (Playwright, headless): builds, serves with E2E=1 and mocks every /api call
+```
+
+No linter. Before committing: `npm test`, `npm run build` (typechecks app, api and tests) and, for UI changes, `npm run e2e`.
+
+## Tests
+
+- `tests/api/*` — API functions with a stubbed `fetch` (`stubFetch` in `tests/helpers.ts`); modules are re-imported per test because the API keeps warm-instance caches at module level.
+- `tests/unit/*` — settings / tabs migration, layout maths, formatting, search, presets, colours, translations (same keys and placeholders in all six languages).
+- `e2e/*` — real browser flows; `e2e/mock-api.ts` answers /api from the API's own mock generator. Service workers are blocked there. `@playwright/test` is pinned to 1.61.1 to match the installed browsers.
+- Add or update tests together with behaviour changes; never weaken an assertion just to make a test pass.
+
+## Stack
+
+Vite 8, React 19, TypeScript, Tailwind CSS v4, HTML5 Canvas, Vercel Serverless Functions (Node, ESM), vite-plugin-pwa (Workbox). No UI or state libraries; i18n is hand-written.
+
+## Map
+
+- `src/canvas/engine.ts` — `BubbleEngine` class: its own `requestAnimationFrame` loop, physics, hit-testing, pointer events (tap, drag). No zoom or camera pan. Driven from React by `src/components/BubbleCanvas.tsx` via `setOptions`; positions never go through React state.
+- `src/canvas/drawBubble.ts` (bubble look, text, colour modes), `colors.ts`, `layout.ts` (`computeRadii`, matrix scales), `imageCache.ts` (logos; `crossOrigin` only for CORS hosts via `supportsCors`), `snapshot.ts` (PNG for Share).
+- Views: Bubbles (`physics`), Matrix (`quadrant`: X = % change over the tab's period, symlog; Y = Vol/MCap turnover, log), Table.
+- Tabs: `src/lib/tabs.ts` + `src/components/TabBar.tsx`. Each tab sets period (15M 30M 1H 6H 12H 24H 7D 14D 30D 1Y), bubble size, text and colour. Stored in localStorage `vol-radar:settings`; old `tf`/`metric` settings migrate in `sanitizeSettings` (`App.tsx`).
+- Data on the client: `src/hooks/useMarkets.ts` (rank pages 1–100 / 101–200 / 201–300; page 1 always loaded for market sentiment; refresh every 60 s, paused in hidden tabs), `src/lib/api.ts` (search index, coins by id, chart), `src/hooks/useWatchlist.ts` (keyed by ticker plus a ticker → CoinGecko id map).
+- UI: `App.tsx`, `Header.tsx`, `ControlBar.tsx`, `SearchBox.tsx`, `CoinPanel.tsx` + `PriceChart.tsx`, `CoinTable.tsx`, `ShareDialog.tsx`, `PwaPrompts.tsx`, `Popover.tsx` (dropdown on desktop, bottom sheet on phones).
+- i18n: `src/i18n/*.ts`. `en.ts` is the type reference; every key must exist in all six languages (en es pt fr de ru).
+
+## API (`api/`, listed in `vercel.json` → `functions`)
+
+- `markets.ts` — `?page=1..3` (100 coins each) or `?ids=a,b`. Chain: CoinGecko → warm in-memory copy → CoinPaprika → mock. Short periods (15m/30m/6h/12h) come from CoinPaprika `/tickers` (one call for all coins, matched by ticker + price, 4-min cache), with Binance rolling-window tickers (`data-api.binance.vision`) as backup. Coins without data keep `null` (shown as «—»).
+- `search.ts` — `?index=1` (top-1000 index for local search) or `?q=` (whole-market fallback).
+- `chart.ts` — `?id=&days=1|7|30|365`, thinned to ≤ 240 points.
+- Upstream calls use `fetchJsonCached` (memory cache, serves the last good copy on 429). CDN caching is set per endpoint through `Cache-Control` `s-maxage`.
+
+## Gotchas
+
+- Imports between `api/*.ts` files must use the `.js` extension (`./markets.js`): Vercel runs them as Node ESM and crashes with FUNCTION_INVOCATION_FAILED otherwise. `vite dev` hides this.
+- The free CoinGecko tier rate-limits hard (429). Keep upstream calls cached and batched; don't add per-coin or per-keystroke upstream requests.
+- Popovers render through a portal: the `.glass` backdrop-filter traps `position: fixed`.
+- The service worker (`registerType: 'prompt'`) caches `/api/*` network-first. Users get a «new version» prompt after each deploy.
+- After a push, wait until the new `assets/index-*.js` is served on the site before checking production. The CDN can serve the old build for a short while.

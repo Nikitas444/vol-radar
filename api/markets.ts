@@ -29,6 +29,19 @@ const SPARK_POINTS = 84;
 const memoryFreshMs = (page: number) => (page === 1 ? 45_000 : 150_000);
 const MEMORY_STALE_MS = 20 * 60_000;
 const UPSTREAM_TIMEOUT_MS = 6_000;
+/**
+ * Vercel kills the function at `maxDuration` (10 s, vercel.json) and the visitor gets a 504 — no
+ * fallback, no mock. A request makes several upstream calls in a row (CoinGecko → CoinPaprika →
+ * Binance), so they share one time budget: each call may only use what is left of it.
+ */
+const REQUEST_BUDGET_MS = 8_000;
+/** the primary call must leave room for the fallback provider / short-period enrichment */
+const PRIMARY_TIMEOUT_MS = 4_500;
+/** after a failed CoinPaprika / Binance call, don't retry (and wait for it) on every request */
+const FAILURE_BACKOFF_MS = 60_000;
+
+/** epoch ms by which the current request must have its upstream data */
+export const requestDeadline = (): number => Date.now() + REQUEST_BUDGET_MS;
 
 const cgUrl = (page: number) =>
   'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc' +
@@ -94,11 +107,16 @@ function synthSparkline(seed: string, end: number, change7d: number | null, vol 
   });
 }
 
-export async function fetchJson(url: string): Promise<unknown> {
+/** the call was skipped because the request budget ran out — says nothing about the upstream's health */
+class BudgetError extends Error {}
+
+export async function fetchJson(url: string, deadline?: number, maxMs = UPSTREAM_TIMEOUT_MS): Promise<unknown> {
+  const timeout = deadline === undefined ? maxMs : Math.min(maxMs, deadline - Date.now());
+  if (timeout < 200) throw new BudgetError(`${new URL(url).host}: no time left in the request budget`);
   const headers: Record<string, string> = { accept: 'application/json', 'user-agent': 'vol-radar/1.0' };
   const demoKey = process.env.COINGECKO_DEMO_KEY;
   if (demoKey && url.includes('coingecko.com')) headers['x-cg-demo-api-key'] = demoKey;
-  const res = await fetch(url, { headers, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(timeout) });
   if (!res.ok) throw new Error(`${new URL(url).host} responded ${res.status}`);
   return res.json();
 }
@@ -109,11 +127,11 @@ const jsonCache = new Map<string, { at: number; data: unknown }>();
  * fetchJson with a per-instance memory cache: fresh for `ttlMs`, and on upstream failure (e.g. 429
  * from the free CoinGecko tier) the last good copy is served for up to 30 minutes.
  */
-export async function fetchJsonCached(url: string, ttlMs: number): Promise<unknown> {
+export async function fetchJsonCached(url: string, ttlMs: number, deadline?: number): Promise<unknown> {
   const hit = jsonCache.get(url);
   if (hit && Date.now() - hit.at < ttlMs) return hit.data;
   try {
-    const data = await fetchJson(url);
+    const data = await fetchJson(url, deadline);
     jsonCache.set(url, { at: Date.now(), data });
     if (jsonCache.size > 300) jsonCache.delete(jsonCache.keys().next().value as string);
     return data;
@@ -222,7 +240,7 @@ interface PaprikaTicker {
   };
 }
 
-function normalizePaprika(raw: unknown, page: number): Coin[] {
+export function normalizePaprika(raw: unknown, page: number): Coin[] {
   if (!Array.isArray(raw)) throw new Error('CoinPaprika: unexpected payload');
   const lo = (page - 1) * PAGE_SIZE;
   const sorted = (raw as PaprikaTicker[])
@@ -307,7 +325,7 @@ function mockUniverse(page: number): [string, string, string, number][] {
   });
 }
 
-function generateMock(now: number, page: number): Coin[] {
+export function generateMock(now: number, page: number): Coin[] {
   const day = Math.floor(now / 86_400_000);
   const minute = Math.floor(now / 60_000);
   const market = rng(hashString(`market:${day}`));
@@ -375,12 +393,18 @@ interface PaprikaShort {
 }
 
 let paprikaIndex: { at: number; map: Map<string, PaprikaShort[]> } | null = null;
+let paprikaFailedAt = 0;
 const PAPRIKA_TTL_MS = 4 * 60_000;
 
-async function getPaprikaIndex(): Promise<Map<string, PaprikaShort[]>> {
+async function getPaprikaIndex(deadline?: number): Promise<Map<string, PaprikaShort[]>> {
   if (paprikaIndex && Date.now() - paprikaIndex.at < PAPRIKA_TTL_MS) return paprikaIndex.map;
+  const stale = paprikaIndex && Date.now() - paprikaIndex.at < 30 * 60_000 ? paprikaIndex.map : null;
+  if (Date.now() - paprikaFailedAt < FAILURE_BACKOFF_MS) {
+    if (stale) return stale;
+    throw new Error('CoinPaprika: backing off after a failed call');
+  }
   try {
-    const raw = await fetchJson(PAPRIKA_URL);
+    const raw = await fetchJson(PAPRIKA_URL, deadline);
     if (!Array.isArray(raw)) throw new Error('CoinPaprika: unexpected payload');
     const map = new Map<string, PaprikaShort[]>();
     for (const t of raw as PaprikaTicker[]) {
@@ -400,7 +424,8 @@ async function getPaprikaIndex(): Promise<Map<string, PaprikaShort[]>> {
     paprikaIndex = { at: Date.now(), map };
     return map;
   } catch (err) {
-    if (paprikaIndex && Date.now() - paprikaIndex.at < 30 * 60_000) return paprikaIndex.map;
+    if (!(err instanceof BudgetError)) paprikaFailedAt = Date.now();
+    if (stale) return stale;
     throw err;
   }
 }
@@ -408,12 +433,20 @@ async function getPaprikaIndex(): Promise<Map<string, PaprikaShort[]>> {
 const near = (a: number, b: number, tol: number) => Math.abs(a / b - 1) <= tol;
 
 let binanceSymbols: { at: number; set: Set<string> } | null = null;
+let binanceFailedAt = 0;
 const BINANCE = 'https://data-api.binance.vision/api/v3';
 
-async function binanceShort(coins: Coin[]): Promise<Map<string, ShortChange>> {
+async function binanceShort(coins: Coin[], deadline?: number): Promise<Map<string, ShortChange>> {
   if (!binanceSymbols || Date.now() - binanceSymbols.at > 3_600_000) {
-    const all = (await fetchJson(`${BINANCE}/ticker/price`)) as { symbol?: unknown }[];
-    binanceSymbols = { at: Date.now(), set: new Set(all.map((x) => String(x.symbol))) };
+    if (Date.now() - binanceFailedAt < FAILURE_BACKOFF_MS) throw new Error('Binance: backing off after a failed call');
+    try {
+      const all = (await fetchJson(`${BINANCE}/ticker/price`, deadline)) as { symbol?: unknown }[];
+      if (!Array.isArray(all)) throw new Error('Binance: unexpected payload');
+      binanceSymbols = { at: Date.now(), set: new Set(all.map((x) => String(x.symbol))) };
+    } catch (err) {
+      if (!(err instanceof BudgetError)) binanceFailedAt = Date.now();
+      throw err;
+    }
   }
   const listed = coins.filter((c) => !c.isStable && binanceSymbols!.set.has(`${c.symbol}USDT`));
   const out = new Map<string, ShortChange>();
@@ -423,7 +456,7 @@ async function binanceShort(coins: Coin[]): Promise<Map<string, ShortChange>> {
     const symbols = encodeURIComponent(JSON.stringify(chunk.map((c) => `${c.symbol}USDT`)));
     const results = await Promise.all(
       windows.map(([, w]) =>
-        fetchJsonCached(`${BINANCE}/ticker?type=MINI&windowSize=${w}&symbols=${symbols}`, 60_000).catch(() => []),
+        fetchJsonCached(`${BINANCE}/ticker?type=MINI&windowSize=${w}&symbols=${symbols}`, 60_000, deadline).catch(() => []),
       ),
     );
     results.forEach((rows, wi) => {
@@ -444,12 +477,12 @@ async function binanceShort(coins: Coin[]): Promise<Map<string, ShortChange>> {
 }
 
 /** fills 15m / 30m / 6h / 12h in place; never throws */
-export async function enrichShort(coins: Coin[]): Promise<void> {
+export async function enrichShort(coins: Coin[], deadline?: number): Promise<void> {
   const todo = coins.filter((c) => SHORT.some((tf) => c.change[tf] === null));
   if (!todo.length) return;
   let missing = todo;
   try {
-    const idx = await getPaprikaIndex();
+    const idx = await getPaprikaIndex(deadline);
     missing = [];
     for (const c of todo) {
       // same ticker, price within 3%; ties broken by the closest rank
@@ -464,7 +497,7 @@ export async function enrichShort(coins: Coin[]): Promise<void> {
   }
   if (!missing.length) return;
   try {
-    const bn = await binanceShort(missing);
+    const bn = await binanceShort(missing, deadline);
     for (const c of missing) {
       const ch = bn.get(c.id);
       if (ch) for (const tf of SHORT) if (c.change[tf] === null) c.change[tf] = ch[tf] ?? null;
@@ -519,13 +552,13 @@ export function parseIds(v: unknown): string[] {
   return [...new Set(ids)].sort().slice(0, 50);
 }
 
-export async function buildCoinsByIds(ids: string[]): Promise<Coin[]> {
+export async function buildCoinsByIds(ids: string[], deadline = requestDeadline()): Promise<Coin[]> {
   if (!ids.length) return [];
   const url =
     'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&sparkline=true' +
     `&${CG_CHANGES}&per_page=${ids.length}&ids=${ids.join('%2C')}`;
-  const coins = normalizeCoinGecko(await fetchJsonCached(url, 60_000), 1);
-  await enrichShort(coins);
+  const coins = normalizeCoinGecko(await fetchJsonCached(url, 60_000, deadline), 1);
+  await enrichShort(coins, deadline);
   return coins;
 }
 
@@ -534,7 +567,7 @@ export function parsePage(v: unknown): number {
   return Number.isInteger(n) && n >= 1 && n <= MAX_PAGE ? n : 1;
 }
 
-function makePayload(coins: Coin[], source: DataSource, provider: DataProvider, updatedAt: number, note?: string): MarketsResponse {
+export function makePayload(coins: Coin[], source: DataSource, provider: DataProvider, updatedAt: number, note?: string): MarketsResponse {
   return { coins, updatedAt, source, provider, sentiment: computeSentiment(coins), ...(note ? { note } : {}) };
 }
 
@@ -544,6 +577,7 @@ function makePayload(coins: Coin[], source: DataSource, provider: DataProvider, 
  */
 export async function buildMarketsPayload(page = 1): Promise<MarketsResponse> {
   const now = Date.now();
+  const deadline = now + REQUEST_BUDGET_MS;
   const mem = memory.get(page);
 
   // Warm lambda instance: reuse the last good response instead of hitting upstream again.
@@ -554,9 +588,9 @@ export async function buildMarketsPayload(page = 1): Promise<MarketsResponse> {
   const errors: string[] = [];
 
   try {
-    const coins = normalizeCoinGecko(await fetchJson(cgUrl(page)), page);
+    const coins = normalizeCoinGecko(await fetchJson(cgUrl(page), deadline, PRIMARY_TIMEOUT_MS), page);
     if (coins.length < 20) throw new Error(`CoinGecko returned only ${coins.length} coins`);
-    await enrichShort(coins);
+    await enrichShort(coins, deadline);
     const payload = makePayload(coins, 'live', 'coingecko', now);
     memory.set(page, { payload, storedAt: now });
     return payload;
@@ -569,7 +603,7 @@ export async function buildMarketsPayload(page = 1): Promise<MarketsResponse> {
   }
 
   try {
-    const coins = normalizePaprika(await fetchJson(PAPRIKA_URL), page);
+    const coins = normalizePaprika(await fetchJson(PAPRIKA_URL, deadline), page);
     if (coins.length < 20) throw new Error(`CoinPaprika returned only ${coins.length} coins`);
     const payload = makePayload(coins, 'fallback', 'coinpaprika', now, `CoinGecko unavailable: ${errors.join('; ')}`);
     memory.set(page, { payload, storedAt: now });
