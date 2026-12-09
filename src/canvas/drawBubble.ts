@@ -1,0 +1,161 @@
+import type { Coin, Timeframe } from '../types/market';
+import { formatPct } from '../lib/format';
+import { changeColor, hashColor, HIGHLIGHT, NEON, rgba } from './colors';
+
+export const CANVAS_FONT = '"Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+
+export type RingKind = 'none' | 'hover' | 'selected' | 'highlight';
+
+export interface BubbleDraw {
+  x: number;
+  y: number;
+  r: number;
+  coin: Coin;
+  tf: Timeframe;
+  /** ms timestamp — drives pulse animations */
+  time: number;
+  phase: number;
+  hot: boolean;
+  alpha: number;
+  ring: RingKind;
+  starred: boolean;
+  img: HTMLImageElement | null;
+  /** radius (in world units) below which no text is drawn */
+  minTextR: number;
+}
+
+export function drawLogo(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement | null,
+  symbol: string,
+  cx: number,
+  cy: number,
+  rad: number,
+): void {
+  if (img) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(img, cx - rad, cy - rad, rad * 2, rad * 2);
+    ctx.restore();
+    return;
+  }
+  // fallback: coloured disc with ticker
+  ctx.beginPath();
+  ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+  ctx.fillStyle = rgba(hashColor(symbol), 0.95);
+  ctx.fill();
+  const label = symbol.slice(0, rad > 14 ? 3 : 1);
+  ctx.fillStyle = '#fff';
+  ctx.font = `700 ${Math.max(6, (rad * 1.5) / Math.max(1.6, label.length))}px ${CANVAS_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, cx, cy + rad * 0.04);
+}
+
+export function drawBubble(ctx: CanvasRenderingContext2D, b: BubbleDraw): void {
+  const { x, y, r, coin } = b;
+  if (r <= 0.5 || b.alpha <= 0.01) return;
+  const change = coin.change[b.tf];
+  const col = changeColor(change, b.tf);
+
+  ctx.save();
+  ctx.globalAlpha = b.alpha;
+
+  // neon pulse for hot movers
+  if (b.hot) {
+    const pulse = 0.5 + 0.5 * Math.sin(b.time * 0.0035 + b.phase);
+    const spread = Math.max(6, r * 0.22) * (0.75 + pulse * 0.55);
+    const outer = r + spread;
+    const g = ctx.createRadialGradient(x, y, r * 0.9, x, y, outer);
+    g.addColorStop(0, rgba(NEON, 0.35 + 0.4 * pulse));
+    g.addColorStop(0.45, rgba(NEON, 0.12 + 0.15 * pulse));
+    g.addColorStop(1, rgba(NEON, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, outer, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // soft outer halo (cryptobubbles-style rim glow)
+  const halo = r + Math.max(2.5, r * 0.09);
+  const hg = ctx.createRadialGradient(x, y, r * 0.96, x, y, halo);
+  hg.addColorStop(0, rgba(col, 0.45));
+  hg.addColorStop(1, rgba(col, 0));
+  ctx.fillStyle = hg;
+  ctx.beginPath();
+  ctx.arc(x, y, halo, 0, Math.PI * 2);
+  ctx.fill();
+
+  // body: dark core, colour builds up towards the edge, bright rim
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(17,17,17,0.94)';
+  ctx.fill();
+  const g = ctx.createRadialGradient(x, y, r * 0.45, x, y, r);
+  g.addColorStop(0, rgba(col, 0));
+  g.addColorStop(0.55, rgba(col, 0.14));
+  g.addColorStop(0.85, rgba(col, 0.42));
+  g.addColorStop(1, rgba(col, 0.8));
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.lineWidth = Math.max(1.5, r * 0.045);
+  ctx.strokeStyle = rgba(col, 1);
+  ctx.stroke();
+
+  if (b.ring !== 'none') {
+    const pulse = 0.5 + 0.5 * Math.sin(b.time * 0.006);
+    const lw = Math.max(1.5, r * 0.05) * (b.ring === 'highlight' ? 1 + pulse * 0.6 : 1);
+    ctx.beginPath();
+    ctx.arc(x, y, r + lw * 0.5 + 1.5, 0, Math.PI * 2);
+    ctx.lineWidth = lw;
+    ctx.strokeStyle =
+      b.ring === 'selected' ? '#ffffff' : b.ring === 'highlight' ? rgba(HIGHLIGHT, 0.95) : 'rgba(255,255,255,0.65)';
+    ctx.stroke();
+  }
+
+  if (r >= b.minTextR) drawContent(ctx, b, change);
+
+  ctx.restore();
+}
+
+function drawContent(ctx: CanvasRenderingContext2D, b: BubbleDraw, change: number | null): void {
+  const { x, y, r, coin } = b;
+  const sym = coin.symbol;
+  const pct = formatPct(change);
+  const symFs = Math.min(r * 0.42, (r * 1.5) / Math.max(2.2, sym.length * 0.64));
+  const pctFs = Math.min(symFs * 0.74, r * 0.3);
+  const withLogo = r >= 26;
+  const withPct = r >= 15;
+  const logoR = r * 0.23;
+  const gap = r * 0.05;
+
+  const blockH = (withLogo ? logoR * 2 + gap : 0) + symFs + (withPct ? pctFs + gap * 0.5 : 0);
+  let cursor = y - blockH / 2;
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  if (withLogo) {
+    drawLogo(ctx, b.img, sym, x, cursor + logoR, logoR);
+    cursor += logoR * 2 + gap;
+  }
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `500 ${symFs}px ${CANVAS_FONT}`;
+  ctx.fillText(sym, x, cursor + symFs / 2);
+  cursor += symFs + gap * 0.5;
+  if (withPct) {
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.font = `400 ${pctFs}px ${CANVAS_FONT}`;
+    ctx.fillText(pct, x, cursor + pctFs / 2);
+  }
+
+  if (b.starred && r >= 14) {
+    const fs = Math.max(9, r * 0.24);
+    ctx.font = `700 ${fs}px ${CANVAS_FONT}`;
+    ctx.fillStyle = '#facc15';
+    ctx.fillText('★', x + r * 0.68, y - r * 0.68);
+  }
+}

@@ -1,0 +1,763 @@
+import type { CanvasMode, Coin, SizeMetric, Timeframe } from '../types/market';
+import { TF_LABEL } from '../lib/constants';
+import { isHot } from '../lib/metrics';
+import { NEON, rgba } from './colors';
+import { CANVAS_FONT, drawBubble, type RingKind } from './drawBubble';
+import { images } from './imageCache';
+import {
+  buildQuadrantScale,
+  computeRadii,
+  quadrantXY,
+  sizeWeight,
+  xForChange,
+  yForRatio,
+  type QuadrantScale,
+  type Rect,
+} from './layout';
+
+export interface EngineOptions {
+  mode: CanvasMode;
+  tf: Timeframe;
+  metric: SizeMetric;
+  frozen: boolean;
+  /** false pauses rendering entirely (e.g. while the table view is shown) */
+  active: boolean;
+  highlight: ReadonlySet<string> | null;
+  selectedId: string | null;
+  watchlist: ReadonlySet<string>;
+}
+
+export interface EngineCallbacks {
+  onSelect: (coin: Coin) => void;
+  /** x/y in CSS pixels relative to the canvas */
+  onHover: (coin: Coin | null, x: number, y: number) => void;
+}
+
+export interface SnapshotItem {
+  coin: Coin;
+  x: number;
+  y: number;
+}
+
+interface BubbleNode {
+  coin: Coin;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  baseR: number;
+  tx: number;
+  ty: number;
+  alive: boolean;
+  /** 0..1 enter/exit animation */
+  life: number;
+  phase: number;
+  /** weightless drift: two slow angular frequencies (rad/s) and four phases per bubble */
+  f1: number;
+  f2: number;
+  p1: number;
+  p2: number;
+  p3: number;
+  p4: number;
+}
+
+/** A bubble grabbed with the mouse/finger. Click = press without moving; drag & release = throw. */
+interface DragState {
+  id: string;
+  pointerId: number;
+  startX: number;
+  startY: number;
+  /** grab point relative to the bubble centre, so it doesn't jump under the cursor */
+  offX: number;
+  offY: number;
+  moved: boolean;
+  lastX: number;
+  lastY: number;
+  lastT: number;
+  /** smoothed pointer velocity, px per 60 fps frame */
+  vx: number;
+  vy: number;
+}
+
+/** cruising speed of a small bubble, px per 60 fps frame (~30 px/s) */
+const DRIFT_SPEED = 0.5;
+/** max release speed of a thrown bubble, px per frame */
+const MAX_THROW = 18;
+/** how quickly velocity steers towards the drift field — low = more inertia, smoother turns */
+const DRIFT_STEER = 0.025;
+/** collision tolerance in px (stays within the visual gap between bubbles) */
+const SLOP = 0.6;
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+const QUADRANT_LABELS = {
+  tl: 'Дамп на объёме',
+  tr: 'Высокий объём + Рост',
+  bl: 'Слабость без интереса',
+  br: 'Тихий рост',
+  top: 'Накопление / Аномалия объёма',
+};
+
+export class BubbleEngine {
+  private readonly canvas: HTMLCanvasElement;
+  private readonly ctx: CanvasRenderingContext2D;
+  private readonly cb: EngineCallbacks;
+  private readonly ro: ResizeObserver;
+
+  private nodes = new Map<string, BubbleNode>();
+  private drawOrder: BubbleNode[] = [];
+  private opts: EngineOptions = {
+    mode: 'physics',
+    tf: '24h',
+    metric: 'marketCap',
+    frozen: false,
+    active: true,
+    highlight: null,
+    selectedId: null,
+    watchlist: new Set(),
+  };
+
+  private width = 0;
+  private height = 0;
+  private dpr = 1;
+  private insets = { top: 0, bottom: 0 };
+  private layoutDirty = true;
+  private plot: Rect | null = null;
+  private qScale: QuadrantScale | null = null;
+  private quadAlpha = 0;
+
+  private drag: DragState | null = null;
+  private hoverId: string | null = null;
+
+  private raf = 0;
+  private last = 0;
+  private time = 0;
+  private readonly motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  constructor(canvas: HTMLCanvasElement, cb: EngineCallbacks) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D is not supported');
+    this.canvas = canvas;
+    this.ctx = ctx;
+    this.cb = cb;
+    canvas.style.cursor = 'default';
+
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(canvas);
+    this.resize();
+
+    canvas.addEventListener('pointerdown', this.onDown);
+    canvas.addEventListener('pointermove', this.onMove);
+    canvas.addEventListener('pointerup', this.onUp);
+    canvas.addEventListener('pointercancel', this.onUp);
+    canvas.addEventListener('pointerleave', this.onLeave);
+
+    this.raf = requestAnimationFrame(this.frame);
+  }
+
+  destroy(): void {
+    cancelAnimationFrame(this.raf);
+    this.ro.disconnect();
+    const c = this.canvas;
+    c.removeEventListener('pointerdown', this.onDown);
+    c.removeEventListener('pointermove', this.onMove);
+    c.removeEventListener('pointerup', this.onUp);
+    c.removeEventListener('pointercancel', this.onUp);
+    c.removeEventListener('pointerleave', this.onLeave);
+  }
+
+  // -------------------------------------------------------------------------
+  // public API
+
+  setData(coins: Coin[]): void {
+    const ids = new Set<string>();
+    for (const coin of coins) {
+      ids.add(coin.id);
+      const existing = this.nodes.get(coin.id);
+      if (existing) {
+        existing.coin = coin;
+        existing.alive = true;
+      } else {
+        this.nodes.set(coin.id, this.spawn(coin));
+      }
+    }
+    for (const n of this.nodes.values()) if (!ids.has(n.coin.id)) n.alive = false;
+    this.layoutDirty = true;
+  }
+
+  setOptions(next: Partial<EngineOptions>): void {
+    const prev = this.opts;
+    this.opts = { ...prev, ...next };
+    if (next.mode !== undefined && next.mode !== prev.mode) {
+      this.layoutDirty = true;
+    }
+    if ((next.tf !== undefined && next.tf !== prev.tf) || (next.metric !== undefined && next.metric !== prev.metric)) {
+      this.layoutDirty = true;
+    }
+    if (next.active && !prev.active) this.resize();
+  }
+
+  setInsets(top: number, bottom: number): void {
+    if (top === this.insets.top && bottom === this.insets.bottom) return;
+    this.insets = { top, bottom };
+    this.layoutDirty = true;
+  }
+
+  /** Current on-screen layout (world coords), used to seed the snapshot packing. */
+  getSnapshotItems(): SnapshotItem[] {
+    return [...this.nodes.values()].filter((n) => n.alive).map((n) => ({ coin: n.coin, x: n.x, y: n.y }));
+  }
+
+  // -------------------------------------------------------------------------
+  // layout
+
+  private safeRect(): Rect {
+    const top = this.insets.top;
+    return {
+      x: 6,
+      y: top,
+      w: Math.max(50, this.width - 12),
+      h: Math.max(80, this.height - top - this.insets.bottom),
+    };
+  }
+
+  private quadrantRect(): Rect {
+    const s = this.safeRect();
+    const narrow = this.width < 640;
+    const left = narrow ? 34 : 64;
+    const right = narrow ? 12 : 28;
+    const top = narrow ? 34 : 40;
+    const bottom = narrow ? 40 : 48;
+    return { x: s.x + left, y: s.y + top, w: Math.max(40, s.w - left - right), h: Math.max(40, s.h - top - bottom) };
+  }
+
+  /** New bubbles appear at a random spot inside the area with r = 0 and grow, pushing neighbours aside. */
+  private spawn(coin: Coin): BubbleNode {
+    const s = this.safeRect();
+    const cx = s.x + s.w / 2;
+    const cy = s.y + s.h / 2;
+    const x = s.x + Math.random() * s.w;
+    const y = s.y + Math.random() * s.h;
+    const rnd = () => Math.random() * Math.PI * 2;
+    return {
+      coin,
+      x,
+      y,
+      vx: 0,
+      vy: 0,
+      r: 0,
+      baseR: 0,
+      tx: cx,
+      ty: cy,
+      alive: true,
+      life: 0,
+      phase: rnd(),
+      // periods of ~30–80 s, never exactly equal → every bubble wanders on its own path
+      f1: 0.08 + Math.random() * 0.13,
+      f2: 0.08 + Math.random() * 0.13,
+      p1: rnd(),
+      p2: rnd(),
+      p3: rnd(),
+      p4: rnd(),
+    };
+  }
+
+  private relayout(): void {
+    this.layoutDirty = false;
+    if (this.width < 1) return;
+    const alive = [...this.nodes.values()].filter((n) => n.alive);
+    const { mode, metric, tf } = this.opts;
+    const isQ = mode === 'quadrant';
+    const area = isQ ? this.quadrantRect() : this.safeRect();
+    const weights = alive.map((n) => sizeWeight(n.coin, metric, tf));
+    const radii = computeRadii(weights, area.w, area.h, isQ ? 0.13 : 0.52);
+    alive.forEach((n, i) => (n.baseR = radii[i]));
+    if (isQ) {
+      this.plot = area;
+      this.qScale = buildQuadrantScale(
+        alive.map((n) => n.coin),
+        tf,
+      );
+      for (const n of alive) {
+        const p = quadrantXY(n.coin, tf, this.qScale, area);
+        n.tx = p.x;
+        n.ty = p.y;
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // loop
+
+  private frame = (t: number): void => {
+    this.raf = requestAnimationFrame(this.frame);
+    if (!this.opts.active || this.width < 1) {
+      this.last = t;
+      return;
+    }
+    const dt = this.last ? clamp((t - this.last) / 16.667, 0.2, 3) : 1;
+    this.last = t;
+    this.time = t;
+    if (this.layoutDirty) this.relayout();
+    this.step(dt);
+    this.render();
+  };
+
+  private step(dt: number): void {
+    const ease = Math.min(1, 0.12 * dt);
+    for (const n of this.nodes.values()) {
+      n.life += ((n.alive ? 1 : 0) - n.life) * ease;
+      n.r += (n.baseR * n.life - n.r) * ease;
+      if (!n.alive && n.life < 0.02) this.nodes.delete(n.coin.id);
+    }
+    const drag = this.drag?.moved ? this.drag : null;
+    if (drag) {
+      // held still → the throw velocity fades, so "grab, stop, release" just drops the bubble
+      drag.vx *= Math.pow(0.85, dt);
+      drag.vy *= Math.pow(0.85, dt);
+    }
+    if (this.opts.frozen) return;
+
+    const isQ = this.opts.mode === 'quadrant';
+    const s = this.safeRect();
+    // Matrix: springs towards coordinates. Bubbles: light drag only — motion is driven by the drift field.
+    const damping = Math.pow(isQ ? 0.84 : 0.985, dt);
+    const drift = this.motionQuery.matches ? 0 : DRIFT_SPEED;
+    const tSec = this.time / 1000;
+    const draggedId = drag?.id ?? null;
+    const list = [...this.nodes.values()].filter((n) => n.alive || n.life > 0.1);
+
+    // 1) forces. Physics mode has no pull towards the centre (nothing squeezes bubbles together).
+    //    Each bubble floats along its own smooth drift field (sum of slow sines) with inertia,
+    //    heavier bubbles drift slower, soft walls turn them back gently.
+    for (const n of list) {
+      if (n.coin.id === draggedId) {
+        // follows the pointer (position is set in onMove); velocity is kept for collisions
+        n.vx = drag!.vx;
+        n.vy = drag!.vy;
+        continue;
+      }
+      let ax = 0;
+      let ay = 0;
+      if (isQ) {
+        ax = (n.tx - n.x) * 0.014;
+        ay = (n.ty - n.y) * 0.014;
+      } else {
+        const mass = clamp(Math.sqrt(24 / Math.max(n.r, 6)), 0.3, 1.4);
+        const calm = n.coin.id === this.hoverId ? 0.25 : 1; // hovered bubble slows down → easy to click
+        const sp = drift * mass * calm;
+        const dvx = sp * (Math.sin(tSec * n.f1 + n.p1) + 0.5 * Math.sin(tSec * n.f2 * 1.7 + n.p2)) * 0.67;
+        const dvy = sp * (Math.cos(tSec * n.f2 + n.p3) + 0.5 * Math.sin(tSec * n.f1 * 1.3 + n.p4)) * 0.67;
+        ax += (dvx - n.vx) * DRIFT_STEER;
+        ay += (dvy - n.vy) * DRIFT_STEER;
+        const l = s.x + n.r;
+        const rg = s.x + s.w - n.r;
+        const t = s.y + n.r;
+        const b = s.y + s.h - n.r;
+        if (n.x < l) ax += (l - n.x) * 0.02;
+        else if (n.x > rg) ax += (rg - n.x) * 0.02;
+        if (n.y < t) ay += (t - n.y) * 0.02;
+        else if (n.y > b) ay += (b - n.y) * 0.02;
+      }
+      n.vx = (n.vx + ax * dt) * damping;
+      n.vy = (n.vy + ay * dt) * damping;
+      if (!isQ) {
+        // a thrown bubble that reaches the edge bounces softly instead of sinking into it
+        if ((n.x < s.x + n.r && n.vx < 0) || (n.x > s.x + s.w - n.r && n.vx > 0)) n.vx *= -0.45;
+        if ((n.y < s.y + n.r && n.vy < 0) || (n.y > s.y + s.h - n.r && n.vy > 0)) n.vy *= -0.45;
+      }
+      n.x += n.vx * dt;
+      n.y += n.vy * dt;
+    }
+
+    // 2) collisions: soft "pillow" contacts — overlap is eased out over a few frames and the
+    //    approaching velocity is absorbed, so drifting bubbles nudge each other instead of bouncing.
+    //    In the matrix overlaps are allowed a little so bubbles can reach their coordinates.
+    const passes = isQ ? 1 : 2;
+    const strength = isQ ? 0.25 : 0.3;
+    const pad = isQ ? 1 : 4;
+    for (let pass = 0; pass < passes; pass++) {
+      for (let i = 0; i < list.length; i++) {
+        const a = list[i];
+        for (let j = i + 1; j < list.length; j++) {
+          const b = list[j];
+          const min = a.r + b.r + pad;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          if (dx > min || dx < -min || dy > min || dy < -min) continue;
+          const d2 = dx * dx + dy * dy;
+          if (d2 >= min * min) continue;
+          const d = Math.sqrt(d2) || 0.01;
+          // slop: sub-pixel contacts inside the padding are left alone, so resting chains don't creep
+          if (min - d < SLOP) continue;
+          const nx = d2 > 0.0001 ? dx / d : Math.cos(i + j);
+          const ny = d2 > 0.0001 ? dy / d : Math.sin(i + j);
+          const overlap = (min - d - SLOP * 0.5) * strength;
+          const ra = a.r * a.r;
+          const rb = b.r * b.r;
+          // the lighter bubble moves more; a grabbed bubble is immovable and shoves the others
+          const ma = a.coin.id === draggedId ? 0 : b.coin.id === draggedId ? 1 : rb / (ra + rb || 1);
+          const mb = 1 - ma;
+          a.x -= nx * overlap * ma;
+          a.y -= ny * overlap * ma;
+          b.x += nx * overlap * mb;
+          b.y += ny * overlap * mb;
+          if (pass === 0) {
+            const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+            if (vn < 0) {
+              a.vx += nx * vn * ma;
+              a.vy += ny * vn * ma;
+              b.vx -= nx * vn * mb;
+              b.vy -= ny * vn * mb;
+            }
+          }
+        }
+      }
+    }
+
+    // 3) the matrix settles completely; floating bubbles never stop (unless reduced motion)
+    if (isQ || drift === 0) {
+      for (const n of list) {
+        if (n.vx * n.vx + n.vy * n.vy < 0.0025) {
+          n.vx = 0;
+          n.vy = 0;
+        }
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // render
+
+  private render(): void {
+    const { ctx } = this;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, this.width, this.height);
+    ctx.save();
+
+    const isQ = this.opts.mode === 'quadrant';
+    this.quadAlpha += ((isQ ? 1 : 0) - this.quadAlpha) * 0.08;
+    if (this.quadAlpha > 0.01) this.drawGrid(this.quadAlpha);
+
+    const order = [...this.nodes.values()].sort((a, b) => b.r - a.r);
+    this.drawOrder = order;
+
+    const { highlight, selectedId, watchlist, tf } = this.opts;
+    const hasHl = !!highlight && highlight.size > 0;
+    const vx0 = 0;
+    const vy0 = 0;
+    const vx1 = this.width;
+    const vy1 = this.height;
+    const minTextR = 9;
+    const draggedId = this.drag?.moved ? this.drag.id : null;
+    const deferred: [BubbleNode, RingKind][] = [];
+
+    const draw = (n: BubbleNode, ring: RingKind, dim: boolean) => {
+      drawBubble(ctx, {
+        x: n.x,
+        y: n.y,
+        r: n.r,
+        coin: n.coin,
+        tf,
+        time: this.time,
+        phase: n.phase,
+        hot: isHot(n.coin),
+        alpha: (dim ? 0.22 : 1) * Math.min(1, n.life * 1.15),
+        ring,
+        starred: watchlist.has(n.coin.symbol),
+        img: n.coin.image ? images.get(n.coin.image) : null,
+        minTextR,
+      });
+    };
+
+    for (const n of order) {
+      if (n.r < 0.5) continue;
+      const pad = n.r * 1.5;
+      if (n.x + pad < vx0 || n.x - pad > vx1 || n.y + pad < vy0 || n.y - pad > vy1) continue;
+      const id = n.coin.id;
+      const lit = hasHl && highlight!.has(id);
+      const ring: RingKind =
+        id === selectedId ? 'selected' : lit ? 'highlight' : id === this.hoverId || id === draggedId ? 'hover' : 'none';
+      if (ring !== 'none') deferred.push([n, ring]);
+      else draw(n, 'none', hasHl);
+    }
+    for (const [n, ring] of deferred) draw(n, ring, hasHl && !highlight!.has(n.coin.id));
+
+    ctx.restore();
+  }
+
+  private drawGrid(alpha: number): void {
+    const p = this.plot;
+    const s = this.qScale;
+    if (!p || !s) return;
+    const { ctx } = this;
+    const z = 1;
+    const narrow = this.width < 640;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    const x0 = xForChange(0, s, p);
+    const yMid = clamp(yForRatio(s.midRatio, s, p), p.y, p.y + p.h);
+    const yHot = yForRatio(0.25, s, p);
+
+    // quadrant tints
+    ctx.fillStyle = 'rgba(46,230,76,0.03)';
+    ctx.fillRect(x0, p.y, p.x + p.w - x0, yMid - p.y);
+    ctx.fillStyle = 'rgba(240,45,45,0.035)';
+    ctx.fillRect(p.x, p.y, x0 - p.x, yMid - p.y);
+    ctx.fillStyle = 'rgba(255,255,255,0.012)';
+    ctx.fillRect(p.x, yMid, p.w, p.y + p.h - yMid);
+    // accumulation band (flat price, heavy volume)
+    const band = p.w * 0.07;
+    ctx.fillStyle = rgba(NEON, 0.045);
+    ctx.fillRect(x0 - band, p.y, band * 2, yMid - p.y);
+
+    // grid + ticks
+    ctx.lineWidth = 1 / z;
+    ctx.font = `500 ${narrow ? 9 : 11}px ${CANVAS_FONT}`;
+    ctx.fillStyle = 'rgba(203,213,225,0.55)';
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'center';
+    const xTicks = [-100, -50, -25, -10, -5, -2, -1, 1, 2, 5, 10, 25, 50, 100].filter((v) => Math.abs(v) <= s.maxAbs * 1.02);
+    const xStep = narrow && xTicks.length > 8 ? 2 : 1;
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    xTicks.forEach((v, i) => {
+      const x = xForChange(v, s, p);
+      ctx.beginPath();
+      ctx.moveTo(x, p.y);
+      ctx.lineTo(x, p.y + p.h);
+      ctx.stroke();
+      if (i % xStep === 0) ctx.fillText(`${v > 0 ? '+' : ''}${v}%`, x, p.y + p.h + 6);
+    });
+    ctx.fillText('0%', x0, p.y + p.h + 6);
+
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (const v of [0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1, 3]) {
+      const lv = Math.log10(v);
+      if (lv < s.yMinLog || lv > s.yMaxLog) continue;
+      const y = yForRatio(v, s, p);
+      ctx.beginPath();
+      ctx.moveTo(p.x, y);
+      ctx.lineTo(p.x + p.w, y);
+      ctx.stroke();
+      ctx.fillText(`${v * 100 >= 1 ? (v * 100).toFixed(0) : (v * 100).toFixed(1)}%`, p.x - 6, y);
+    }
+
+    // main axes
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1.2 / z;
+    ctx.beginPath();
+    ctx.moveTo(x0, p.y);
+    ctx.lineTo(x0, p.y + p.h);
+    ctx.moveTo(p.x, yMid);
+    ctx.lineTo(p.x + p.w, yMid);
+    ctx.stroke();
+
+    // hot threshold
+    if (yHot > p.y && yHot < p.y + p.h) {
+      ctx.setLineDash([6 / z, 6 / z]);
+      ctx.strokeStyle = rgba(NEON, 0.45);
+      ctx.beginPath();
+      ctx.moveTo(p.x, yHot);
+      ctx.lineTo(p.x + p.w, yHot);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = rgba(NEON, 0.75);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      ctx.font = `600 ${narrow ? 9 : 10}px ${CANVAS_FONT}`;
+      ctx.fillText('HOT · Vol/MCap > 25%', p.x + 6, yHot - 3);
+    }
+
+    // quadrant captions
+    const fs = clamp(p.w / 46, 10, 17);
+    ctx.font = `600 ${fs}px ${CANVAS_FONT}`;
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    const padIn = 12;
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    ctx.fillText(QUADRANT_LABELS.tl, p.x + padIn, p.y + padIn);
+    ctx.textAlign = 'right';
+    ctx.fillText(QUADRANT_LABELS.tr, p.x + p.w - padIn, p.y + padIn);
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(QUADRANT_LABELS.br, p.x + p.w - padIn, p.y + p.h - padIn);
+    ctx.textAlign = 'left';
+    ctx.fillText(QUADRANT_LABELS.bl, p.x + padIn, p.y + p.h - padIn);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = rgba(NEON, 0.22);
+    ctx.fillText(QUADRANT_LABELS.top, x0, p.y + padIn + fs * 1.8);
+
+    // axis titles
+    ctx.fillStyle = 'rgba(203,213,225,0.5)';
+    ctx.font = `600 ${narrow ? 10 : 11}px ${CANVAS_FONT}`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    ctx.fillText(`Изменение цены · ${TF_LABEL[this.opts.tf]} →`, p.x + p.w, p.y + p.h + (narrow ? 18 : 22));
+    ctx.save();
+    ctx.translate(p.x - (narrow ? 26 : 48), p.y);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'right';
+    ctx.fillText('Vol / MCap (log) →', 0, 0);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // -------------------------------------------------------------------------
+  // input
+
+  private resize(): void {
+    const rect = this.canvas.getBoundingClientRect();
+    const w = rect.width;
+    const h = rect.height;
+    if (w < 1 || h < 1) return;
+    const prevW = this.width;
+    const prevH = this.height;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    this.canvas.width = Math.round(w * this.dpr);
+    this.canvas.height = Math.round(h * this.dpr);
+    this.width = w;
+    this.height = h;
+    if (prevW < 1) {
+      // first real size: scatter everything into view
+      const s = this.safeRect();
+      for (const n of this.nodes.values()) {
+        n.x = s.x + Math.random() * s.w;
+        n.y = s.y + Math.random() * s.h;
+      }
+    } else if (prevW !== w || prevH !== h) {
+      const dx = (w - prevW) / 2;
+      const dy = (h - prevH) / 2;
+      for (const n of this.nodes.values()) {
+        n.x += dx;
+        n.y += dy;
+      }
+    }
+    this.layoutDirty = true;
+  }
+
+  private local(e: MouseEvent): { x: number; y: number } {
+    const r = this.canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  /**
+   * Exact hit first (top-most bubble). For fingers, small bubbles get an enlarged target:
+   * anything whose edge is within `slack` px counts, the nearest edge wins.
+   */
+  private hitTest(x: number, y: number, slack = 0): BubbleNode | null {
+    for (let i = this.drawOrder.length - 1; i >= 0; i--) {
+      const n = this.drawOrder[i];
+      if (!n.alive) continue;
+      const dx = x - n.x;
+      const dy = y - n.y;
+      if (dx * dx + dy * dy <= n.r * n.r) return n;
+    }
+    if (slack <= 0) return null;
+    let best: BubbleNode | null = null;
+    let bestGap = slack;
+    for (const n of this.drawOrder) {
+      if (!n.alive) continue;
+      const gap = Math.hypot(x - n.x, y - n.y) - n.r;
+      if (gap < bestGap) {
+        bestGap = gap;
+        best = n;
+      }
+    }
+    return best;
+  }
+
+  private setHover(node: BubbleNode | null, p: { x: number; y: number }): void {
+    const id = node?.coin.id ?? null;
+    if (id !== this.hoverId) {
+      this.hoverId = id;
+      this.canvas.style.cursor = id ? 'pointer' : 'default';
+    }
+    this.cb.onHover(node?.coin ?? null, p.x, p.y);
+  }
+
+  private onDown = (e: PointerEvent): void => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (this.drag) return; // one bubble at a time
+    const p = this.local(e);
+    // ~44px finger target (Apple HIG): up to 16px of tolerance around small bubbles
+    const hit = this.hitTest(p.x, p.y, e.pointerType === 'mouse' ? 0 : 16);
+    if (!hit) return;
+    this.canvas.setPointerCapture(e.pointerId);
+    this.drag = {
+      id: hit.coin.id,
+      pointerId: e.pointerId,
+      startX: p.x,
+      startY: p.y,
+      offX: hit.x - p.x,
+      offY: hit.y - p.y,
+      moved: false,
+      lastX: p.x,
+      lastY: p.y,
+      lastT: performance.now(),
+      vx: 0,
+      vy: 0,
+    };
+  };
+
+  private onMove = (e: PointerEvent): void => {
+    const p = this.local(e);
+    const d = this.drag;
+    if (d && e.pointerId === d.pointerId) {
+      if (!d.moved && Math.hypot(p.x - d.startX, p.y - d.startY) > (e.pointerType === 'mouse' ? 4 : 8)) {
+        d.moved = true;
+        this.cb.onHover(null, p.x, p.y);
+        this.canvas.style.cursor = 'grabbing';
+      }
+      if (d.moved) {
+        const n = this.nodes.get(d.id);
+        const now = performance.now();
+        const frames = Math.max(0.5, (now - d.lastT) / 16.667);
+        d.vx = d.vx * 0.5 + ((p.x - d.lastX) / frames) * 0.5;
+        d.vy = d.vy * 0.5 + ((p.y - d.lastY) / frames) * 0.5;
+        d.lastX = p.x;
+        d.lastY = p.y;
+        d.lastT = now;
+        if (n?.alive) {
+          n.x = p.x + d.offX;
+          n.y = p.y + d.offY;
+        }
+      }
+      return;
+    }
+    if (e.pointerType === 'mouse') this.setHover(this.hitTest(p.x, p.y), p);
+  };
+
+  private onUp = (e: PointerEvent): void => {
+    const d = this.drag;
+    if (!d || e.pointerId !== d.pointerId) return;
+    this.drag = null;
+    const n = this.nodes.get(d.id);
+    if (!d.moved) {
+      if (e.type === 'pointerup' && n?.alive) {
+        if (e.pointerType !== 'mouse') navigator.vibrate?.(8); // light haptic tick on Android
+        this.cb.onSelect(n.coin);
+      }
+    } else if (n) {
+      // release = throw: keep the hand's momentum, then the drift field takes over again
+      const sp = Math.hypot(d.vx, d.vy);
+      const k = sp > MAX_THROW ? MAX_THROW / sp : 1;
+      n.vx = d.vx * k;
+      n.vy = d.vy * k;
+    }
+    if (e.pointerType === 'mouse') {
+      const p = this.local(e);
+      this.hoverId = null;
+      this.setHover(this.hitTest(p.x, p.y), p);
+    } else {
+      this.cb.onHover(null, 0, 0);
+    }
+  };
+
+  private onLeave = (e: PointerEvent): void => {
+    if (e.pointerType !== 'mouse' || this.drag) return;
+    this.setHover(null, this.local(e));
+  };
+}

@@ -1,0 +1,131 @@
+import { useMemo, useState } from 'react';
+import type { Coin, Timeframe } from '../types/market';
+import { TF_LABEL, TIMEFRAMES } from '../lib/constants';
+import { changeClass, formatCompact, formatPct, formatPrice, formatRatio } from '../lib/format';
+import { isHot, volRatio } from '../lib/metrics';
+import { CoinLogo } from './SearchBox';
+import { cx, Icon } from './ui';
+
+type SortKey = 'rank' | 'price' | Timeframe | 'marketCap' | 'volume' | 'ratio';
+
+interface Props {
+  coins: Coin[];
+  tf: Timeframe;
+  query: string;
+  watchlist: ReadonlySet<string>;
+  onToggleStar: (symbol: string) => void;
+  onSelect: (c: Coin) => void;
+  insetTop: number;
+}
+
+const value = (c: Coin, k: SortKey): number => {
+  switch (k) {
+    case 'rank':
+      return c.rank;
+    case 'price':
+      return c.price;
+    case 'marketCap':
+      return c.marketCap;
+    case 'volume':
+      return c.volume24h;
+    case 'ratio':
+      return volRatio(c);
+    default:
+      return c.change[k] ?? -Infinity;
+  }
+};
+
+export function CoinTable({ coins, tf, query, watchlist, onToggleStar, onSelect, insetTop }: Props) {
+  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'rank', desc: false });
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const filtered = q ? coins.filter((c) => c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)) : coins;
+    const dir = sort.desc ? -1 : 1;
+    return [...filtered].sort((a, b) => (value(a, sort.key) - value(b, sort.key)) * dir || a.rank - b.rank);
+  }, [coins, query, sort]);
+
+  const th = (key: SortKey, label: string, cls = '') => {
+    const active = sort.key === key;
+    return (
+      <th key={key} className={cx('px-2 py-2.5 font-semibold whitespace-nowrap', cls)} aria-sort={active ? (sort.desc ? 'descending' : 'ascending') : 'none'}>
+        <button
+          type="button"
+          onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== 'rank' }))}
+          className={cx('inline-flex items-center gap-1 hover:text-white', active ? 'text-up' : 'text-slate-500')}
+        >
+          {label}
+          <span className="w-2 text-[9px]">{active ? (sort.desc ? '▼' : '▲') : ''}</span>
+        </button>
+      </th>
+    );
+  };
+
+  return (
+    <div className="absolute inset-0 overflow-auto px-2 pb-24 md:px-3" style={{ paddingTop: insetTop }}>
+      <div className="glass overflow-hidden rounded-2xl">
+        <table className="w-full text-[13px] tabular-nums">
+          <thead className="sticky top-0 z-10 bg-[#0d1220]/95 text-left text-[11px] tracking-wide uppercase backdrop-blur">
+            <tr>
+              <th className="w-8 px-1 sm:px-2" aria-label="Watchlist" />
+              {th('rank', '#', 'w-10 hidden sm:table-cell')}
+              <th className="px-2 py-2.5 font-semibold text-slate-500">Coin</th>
+              {th('price', 'Price', 'text-right')}
+              {TIMEFRAMES.map((t) => th(t, TF_LABEL[t], cx('text-right', t !== tf && t !== '24h' && 'hidden sm:table-cell')))}
+              {th('marketCap', 'MCap', 'text-right hidden md:table-cell')}
+              {th('volume', 'Vol 24h', 'text-right hidden lg:table-cell')}
+              {th('ratio', 'Vol/MCap', 'text-right hidden md:table-cell')}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((c) => {
+              const starred = watchlist.has(c.symbol);
+              const r = volRatio(c);
+              return (
+                <tr key={c.id} onClick={() => onSelect(c)} className="cursor-pointer border-t border-white/[0.05] hover:bg-white/[0.04]">
+                  <td className="px-1 sm:px-2">
+                    <button
+                      type="button"
+                      aria-label={starred ? `Remove ${c.symbol} from watchlist` : `Add ${c.symbol} to watchlist`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleStar(c.symbol);
+                      }}
+                      className={cx('p-2.5 sm:p-1.5', starred ? 'text-amber-300' : 'text-slate-600 hover:text-slate-300')}
+                    >
+                      <Icon.Star filled={starred} width={14} height={14} />
+                    </button>
+                  </td>
+                  <td className="hidden px-2 text-slate-500 sm:table-cell">{c.rank}</td>
+                  <td className="px-2 py-2">
+                    <div className="flex items-center gap-2">
+                      <CoinLogo coin={c} size={22} />
+                      <span className="font-semibold text-white">{c.symbol}</span>
+                      <span className="hidden max-w-36 truncate text-slate-500 lg:inline">{c.name}</span>
+                      {isHot(c) && <Icon.Flame width={12} height={12} className="text-hot" aria-label="Hot" />}
+                    </div>
+                  </td>
+                  <td className="px-2 text-right text-slate-200">{formatPrice(c.price)}</td>
+                  {TIMEFRAMES.map((t) => (
+                    <td
+                      key={t}
+                      className={cx('px-2 text-right font-semibold', changeClass(c.change[t]), t !== tf && t !== '24h' && 'hidden sm:table-cell')}
+                    >
+                      {formatPct(c.change[t])}
+                    </td>
+                  ))}
+                  <td className="hidden px-2 text-right text-slate-300 md:table-cell">{formatCompact(c.marketCap)}</td>
+                  <td className="hidden px-2 text-right text-slate-300 lg:table-cell">{formatCompact(c.volume24h)}</td>
+                  <td className={cx('hidden px-2 text-right md:table-cell', r > 0.25 ? 'font-semibold text-hot' : 'text-slate-400')}>
+                    {formatRatio(r)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {rows.length === 0 && <div className="p-8 text-center text-sm text-slate-500">No coins to show.</div>}
+      </div>
+    </div>
+  );
+}

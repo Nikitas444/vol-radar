@@ -1,0 +1,407 @@
+/**
+ * GET /api/markets — Vercel Serverless Function.
+ *
+ * Proxies CoinGecko's free public API (no key), normalises the payload and lets
+ * the Vercel CDN absorb traffic (`s-maxage=60, stale-while-revalidate=120`), so
+ * the upstream sees roughly one request per minute per region regardless of
+ * the number of visitors.
+ *
+ * Fallback chain: CoinGecko → warm in-memory copy → CoinPaprika → mock generator.
+ * Optional: set COINGECKO_DEMO_KEY to use a free CoinGecko demo key (not required).
+ */
+import type {
+  Coin,
+  DataProvider,
+  DataSource,
+  MarketsResponse,
+  Sentiment,
+  SentimentLabel,
+  Timeframe,
+} from '../src/types/market';
+
+const LIMIT = 150;
+const TIMEFRAMES: Timeframe[] = ['1h', '24h', '7d', '30d'];
+const SPARK_POINTS = 84;
+const MEMORY_FRESH_MS = 45_000;
+const MEMORY_STALE_MS = 20 * 60_000;
+const UPSTREAM_TIMEOUT_MS = 6_000;
+
+const CG_URL =
+  'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc' +
+  `&per_page=${LIMIT}&page=1&sparkline=true&price_change_percentage=1h%2C24h%2C7d%2C30d`;
+const PAPRIKA_URL = 'https://api.coinpaprika.com/v1/tickers?quotes=USD';
+
+const STABLES = new Set([
+  'USDT', 'USDC', 'DAI', 'FDUSD', 'USDE', 'USDS', 'TUSD', 'PYUSD', 'USD1', 'USDD', 'FRAX', 'BUSD',
+  'USDTB', 'RLUSD', 'GHO', 'USDX', 'EURC', 'BFUSD', 'USDF', 'USDG', 'LUSD', 'CRVUSD', 'USDB', 'USDY',
+  'SUSDE', 'SUSDS', 'USD0', 'USDP', 'GUSD', 'EURS', 'USDL', 'DOLA', 'USR', 'USDA', 'AUSD', 'FRXUSD',
+]);
+
+// ---------------------------------------------------------------------------
+// helpers
+
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+function hashString(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function rng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function gauss(r: () => number): number {
+  const u = Math.max(r(), 1e-9);
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r());
+}
+
+function downsample(series: number[], points: number): number[] {
+  if (series.length <= points) return series;
+  const out: number[] = [];
+  const step = (series.length - 1) / (points - 1);
+  for (let i = 0; i < points; i++) out.push(series[Math.round(i * step)]);
+  return out;
+}
+
+/** Brownian bridge between start and end — plausible 7d shape when no history is available. */
+function synthSparkline(seed: string, end: number, change7d: number | null, vol = 0.012): number[] {
+  const r = rng(hashString(seed));
+  const start = end / (1 + (change7d ?? 0) / 100);
+  const walk: number[] = [0];
+  for (let i = 1; i < SPARK_POINTS; i++) walk.push(walk[i - 1] + gauss(r) * vol);
+  const last = walk[SPARK_POINTS - 1];
+  return walk.map((w, i) => {
+    const t = i / (SPARK_POINTS - 1);
+    const base = start + (end - start) * t;
+    return Math.max(base * (1 + (w - last * t)), end * 0.001);
+  });
+}
+
+async function fetchJson(url: string): Promise<unknown> {
+  const headers: Record<string, string> = { accept: 'application/json', 'user-agent': 'vol-radar/1.0' };
+  const demoKey = process.env.COINGECKO_DEMO_KEY;
+  if (demoKey && url.includes('coingecko.com')) headers['x-cg-demo-api-key'] = demoKey;
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`${new URL(url).host} responded ${res.status}`);
+  return res.json();
+}
+
+/**
+ * Tokenised treasuries, RWA notes and unknown stablecoins move like stables: tiny changes on every
+ * timeframe. Treat them as stables so they don't dominate the map or trigger "hot" turnover.
+ */
+function isPeggedLike(symbol: string, change: Record<Timeframe, number | null>): boolean {
+  if (STABLES.has(symbol)) return true;
+  const limits: Record<Timeframe, number> = { '1h': 0.3, '24h': 0.6, '7d': 1.5, '30d': 2.5 };
+  if (change['7d'] === null && change['30d'] === null) return false;
+  return TIMEFRAMES.every((tf) => change[tf] === null || Math.abs(change[tf] as number) <= limits[tf]);
+}
+
+// ---------------------------------------------------------------------------
+// providers
+
+interface CgCoin {
+  id?: unknown;
+  symbol?: unknown;
+  name?: unknown;
+  image?: unknown;
+  current_price?: unknown;
+  market_cap?: unknown;
+  market_cap_rank?: unknown;
+  total_volume?: unknown;
+  price_change_percentage_1h_in_currency?: unknown;
+  price_change_percentage_24h_in_currency?: unknown;
+  price_change_percentage_7d_in_currency?: unknown;
+  price_change_percentage_30d_in_currency?: unknown;
+  sparkline_in_7d?: { price?: unknown } | null;
+}
+
+function normalizeCoinGecko(raw: unknown): Coin[] {
+  if (!Array.isArray(raw)) throw new Error('CoinGecko: unexpected payload');
+  const coins: Coin[] = [];
+  for (const item of raw as CgCoin[]) {
+    const price = num(item.current_price);
+    const marketCap = num(item.market_cap);
+    if (typeof item.id !== 'string' || typeof item.symbol !== 'string' || !price || !marketCap) continue;
+    const symbol = item.symbol.toUpperCase();
+    const change = {
+      '1h': num(item.price_change_percentage_1h_in_currency),
+      '24h': num(item.price_change_percentage_24h_in_currency),
+      '7d': num(item.price_change_percentage_7d_in_currency),
+      '30d': num(item.price_change_percentage_30d_in_currency),
+    };
+    const sparkSrc: unknown = item.sparkline_in_7d?.price;
+    const rawSpark = Array.isArray(sparkSrc)
+      ? sparkSrc.filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
+      : [];
+    const hasSpark = rawSpark.length > 10;
+    coins.push({
+      id: item.id,
+      geckoId: item.id,
+      symbol,
+      name: typeof item.name === 'string' ? item.name : symbol,
+      image: typeof item.image === 'string' && item.image.startsWith('http') ? item.image : null,
+      rank: num(item.market_cap_rank) ?? coins.length + 1,
+      price,
+      marketCap,
+      volume24h: num(item.total_volume) ?? 0,
+      change,
+      sparkline: hasSpark ? downsample(rawSpark, SPARK_POINTS) : synthSparkline(item.id, price, change['7d']),
+      sparklineSynthetic: !hasSpark,
+      isStable: isPeggedLike(symbol, change),
+    });
+  }
+  return coins;
+}
+
+interface PaprikaTicker {
+  id?: unknown;
+  name?: unknown;
+  symbol?: unknown;
+  rank?: unknown;
+  quotes?: {
+    USD?: {
+      price?: unknown;
+      volume_24h?: unknown;
+      market_cap?: unknown;
+      percent_change_1h?: unknown;
+      percent_change_24h?: unknown;
+      percent_change_7d?: unknown;
+      percent_change_30d?: unknown;
+    };
+  };
+}
+
+function normalizePaprika(raw: unknown): Coin[] {
+  if (!Array.isArray(raw)) throw new Error('CoinPaprika: unexpected payload');
+  const sorted = (raw as PaprikaTicker[])
+    .filter((t) => typeof t.rank === 'number' && t.rank > 0)
+    .sort((a, b) => (a.rank as number) - (b.rank as number));
+  const coins: Coin[] = [];
+  for (const t of sorted) {
+    if (coins.length >= LIMIT) break;
+    const q = t.quotes?.USD;
+    const price = num(q?.price);
+    const marketCap = num(q?.market_cap);
+    if (typeof t.id !== 'string' || typeof t.symbol !== 'string' || !price || !marketCap) continue;
+    const symbol = t.symbol.toUpperCase();
+    const change = {
+      '1h': num(q?.percent_change_1h),
+      '24h': num(q?.percent_change_24h),
+      '7d': num(q?.percent_change_7d),
+      '30d': num(q?.percent_change_30d),
+    };
+    coins.push({
+      id: t.id,
+      geckoId: null,
+      symbol,
+      name: typeof t.name === 'string' ? t.name : symbol,
+      image: `https://static.coinpaprika.com/coin/${t.id}/logo.png`,
+      rank: t.rank as number,
+      price,
+      marketCap,
+      volume24h: num(q?.volume_24h) ?? 0,
+      change,
+      sparkline: synthSparkline(t.id, price, change['7d']),
+      sparklineSynthetic: true,
+      isStable: isPeggedLike(symbol, change),
+    });
+  }
+  return coins;
+}
+
+// [symbol, name, coingecko id, approx market cap in $B]
+const MOCK_UNIVERSE: [string, string, string, number][] = [
+  ['BTC', 'Bitcoin', 'bitcoin', 1800], ['ETH', 'Ethereum', 'ethereum', 420], ['USDT', 'Tether', 'tether', 160],
+  ['XRP', 'XRP', 'ripple', 130], ['BNB', 'BNB', 'binancecoin', 120], ['SOL', 'Solana', 'solana', 95],
+  ['USDC', 'USDC', 'usd-coin', 75], ['DOGE', 'Dogecoin', 'dogecoin', 30], ['TRX', 'TRON', 'tron', 28],
+  ['ADA', 'Cardano', 'cardano', 25], ['HYPE', 'Hyperliquid', 'hyperliquid', 15], ['LINK', 'Chainlink', 'chainlink', 14],
+  ['SUI', 'Sui', 'sui', 11], ['XLM', 'Stellar', 'stellar', 10], ['BCH', 'Bitcoin Cash', 'bitcoin-cash', 10],
+  ['AVAX', 'Avalanche', 'avalanche-2', 9], ['HBAR', 'Hedera', 'hedera-hashgraph', 8], ['LTC', 'Litecoin', 'litecoin', 7.5],
+  ['TON', 'Toncoin', 'the-open-network', 7], ['SHIB', 'Shiba Inu', 'shiba-inu', 7], ['DOT', 'Polkadot', 'polkadot', 6],
+  ['XMR', 'Monero', 'monero', 6], ['UNI', 'Uniswap', 'uniswap', 5.5], ['DAI', 'Dai', 'dai', 5],
+  ['PEPE', 'Pepe', 'pepe', 4.5], ['AAVE', 'Aave', 'aave', 4], ['NEAR', 'NEAR Protocol', 'near', 3.5],
+  ['TAO', 'Bittensor', 'bittensor', 3.2], ['APT', 'Aptos', 'aptos', 3], ['ICP', 'Internet Computer', 'internet-computer', 3],
+  ['ETC', 'Ethereum Classic', 'ethereum-classic', 2.8], ['ONDO', 'Ondo', 'ondo-finance', 2.6], ['KAS', 'Kaspa', 'kaspa', 2.5],
+  ['POL', 'Polygon', 'polygon-ecosystem-token', 2.4], ['ENA', 'Ethena', 'ethena', 2.4], ['VET', 'VeChain', 'vechain', 2.2],
+  ['ATOM', 'Cosmos Hub', 'cosmos', 2], ['RENDER', 'Render', 'render-token', 2], ['ALGO', 'Algorand', 'algorand', 1.9],
+  ['FIL', 'Filecoin', 'filecoin', 1.8], ['ARB', 'Arbitrum', 'arbitrum', 1.8], ['WLD', 'Worldcoin', 'worldcoin-wld', 1.7],
+  ['FET', 'Artificial Superintelligence Alliance', 'fetch-ai', 1.6], ['TRUMP', 'Official Trump', 'official-trump', 1.6],
+  ['BONK', 'Bonk', 'bonk', 1.5], ['SEI', 'Sei', 'sei-network', 1.4], ['OP', 'Optimism', 'optimism', 1.3],
+  ['INJ', 'Injective', 'injective-protocol', 1.2], ['TIA', 'Celestia', 'celestia', 1.1], ['JUP', 'Jupiter', 'jupiter-exchange-solana', 1.1],
+  ['WIF', 'dogwifhat', 'dogwifcoin', 1], ['FLOKI', 'FLOKI', 'floki', 1], ['IMX', 'Immutable', 'immutable-x', 0.9],
+  ['GRT', 'The Graph', 'the-graph', 0.9], ['STX', 'Stacks', 'blockstack', 0.9], ['VIRTUAL', 'Virtuals Protocol', 'virtual-protocol', 0.9],
+  ['PENGU', 'Pudgy Penguins', 'pudgy-penguins', 0.85], ['THETA', 'Theta Network', 'theta-token', 0.8], ['LDO', 'Lido DAO', 'lido-dao', 0.8],
+  ['FARTCOIN', 'Fartcoin', 'fartcoin', 0.8], ['S', 'Sonic', 'sonic-3', 0.75], ['XTZ', 'Tezos', 'tezos', 0.7],
+  ['SAND', 'The Sandbox', 'the-sandbox', 0.65], ['IOTA', 'IOTA', 'iota', 0.6], ['JASMY', 'JasmyCoin', 'jasmycoin', 0.6],
+  ['AR', 'Arweave', 'arweave', 0.55], ['EGLD', 'MultiversX', 'elrond-erd-2', 0.5], ['AKT', 'Akash Network', 'akash-network', 0.45],
+  ['HNT', 'Helium', 'helium', 0.45], ['BRETT', 'Brett', 'based-brett', 0.45], ['POPCAT', 'Popcat', 'popcat', 0.4],
+  ['GALA', 'GALA', 'gala', 0.4], ['MANA', 'Decentraland', 'decentraland', 0.4], ['ARKM', 'Arkham', 'arkham', 0.35],
+  ['IO', 'io.net', 'io', 0.3], ['KAITO', 'Kaito', 'kaito', 0.3], ['MOG', 'Mog Coin', 'mog-coin', 0.3],
+  ['AIOZ', 'AIOZ Network', 'aioz-network', 0.28], ['NEIRO', 'Neiro', 'neiro-3', 0.25], ['GOAT', 'Goatseus Maximus', 'goatseus-maximus', 0.25],
+  ['MOODENG', 'Moo Deng', 'moo-deng', 0.2],
+];
+
+function generateMock(now: number): Coin[] {
+  const day = Math.floor(now / 86_400_000);
+  const minute = Math.floor(now / 60_000);
+  const market = rng(hashString(`market:${day}`));
+  const m24 = gauss(market) * 3;
+  const m7 = gauss(market) * 7;
+  const m30 = gauss(market) * 14;
+  const m1 = gauss(rng(hashString(`m1:${minute}`))) * 0.4;
+
+  return MOCK_UNIVERSE.map(([symbol, name, geckoId, capB], i) => {
+    const r = rng(hashString(`${symbol}:${day}`));
+    const drift = rng(hashString(`${symbol}:${minute}`));
+    const stable = STABLES.has(symbol);
+    const beta = stable ? 0 : 0.7 + r() * 1.3;
+    const idio = stable ? 0.02 : 1 + (1 - capB / 2000) * 2.5;
+    const c24 = stable ? gauss(r) * 0.03 : m24 * beta + gauss(r) * 2.2 * idio + gauss(drift) * 0.15;
+    const c1 = stable ? gauss(drift) * 0.01 : m1 * beta + c24 / 12 + gauss(drift) * 0.5 * idio;
+    const c7 = stable ? gauss(r) * 0.05 : m7 * beta + gauss(r) * 5 * idio;
+    const c30 = stable ? gauss(r) * 0.1 : m30 * beta + gauss(r) * 10 * idio;
+    const marketCap = capB * 1e9 * (1 + c24 / 100) * (0.98 + r() * 0.04);
+    const baseRatio = stable ? 0.4 + r() * 0.8 : Math.exp(gauss(r) * 0.8) * 0.045;
+    const spike = !stable && r() < 0.08 ? 4 + r() * 6 : 1;
+    const price = stable ? 1 + gauss(drift) * 0.0004 : (capB * 1e9) / (1e7 * (1 + i * i * 4)) * (1 + c24 / 100);
+    const id = `mock-${geckoId}`;
+    return {
+      id,
+      geckoId,
+      symbol,
+      name,
+      image: null,
+      rank: i + 1,
+      price,
+      marketCap,
+      volume24h: marketCap * baseRatio * spike,
+      change: { '1h': c1, '24h': c24, '7d': c7, '30d': c30 },
+      sparkline: synthSparkline(`${id}:${day}`, price, c7, stable ? 0.0005 : 0.01),
+      sparklineSynthetic: true,
+      isStable: stable,
+    } satisfies Coin;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// sentiment
+
+export function computeSentiment(coins: Coin[]): Sentiment {
+  const core = coins.filter((c) => !c.isStable).sort((a, b) => a.rank - b.rank);
+  const top = core.slice(0, 50);
+  const weightedChange = {} as Record<Timeframe, number>;
+  for (const tf of TIMEFRAMES) {
+    let wSum = 0;
+    let acc = 0;
+    for (const c of top) {
+      const ch = c.change[tf];
+      if (ch === null) continue;
+      wSum += c.marketCap;
+      acc += c.marketCap * ch;
+    }
+    weightedChange[tf] = wSum > 0 ? acc / wSum : 0;
+  }
+  const breadthSet = core.slice(0, 100).filter((c) => c.change['24h'] !== null);
+  const breadth = breadthSet.length
+    ? (breadthSet.filter((c) => (c.change['24h'] ?? 0) > 0).length / breadthSet.length) * 100
+    : 50;
+  const raw = 50 + weightedChange['24h'] * 5 + weightedChange['7d'] * 0.8 + (breadth - 50) * 0.35;
+  const index = Math.round(clamp(raw, 0, 100));
+  const label: SentimentLabel =
+    index < 20 ? 'Extreme Fear' : index < 40 ? 'Fear' : index < 60 ? 'Neutral' : index < 80 ? 'Greed' : 'Extreme Greed';
+  return { index, label, weightedChange, breadth: Math.round(breadth) };
+}
+
+// ---------------------------------------------------------------------------
+// orchestration
+
+let memory: { payload: MarketsResponse; storedAt: number } | null = null;
+
+function makePayload(coins: Coin[], source: DataSource, provider: DataProvider, updatedAt: number, note?: string): MarketsResponse {
+  return { coins, updatedAt, source, provider, sentiment: computeSentiment(coins), ...(note ? { note } : {}) };
+}
+
+export async function buildMarketsPayload(): Promise<MarketsResponse> {
+  const now = Date.now();
+
+  // Warm lambda instance: reuse the last good response instead of hitting upstream again.
+  if (memory && now - memory.storedAt < MEMORY_FRESH_MS) {
+    return { ...memory.payload, source: memory.payload.source === 'live' ? 'cached' : memory.payload.source };
+  }
+
+  const errors: string[] = [];
+
+  try {
+    const coins = normalizeCoinGecko(await fetchJson(CG_URL));
+    if (coins.length < 20) throw new Error(`CoinGecko returned only ${coins.length} coins`);
+    const payload = makePayload(coins, 'live', 'coingecko', now);
+    memory = { payload, storedAt: now };
+    return payload;
+  } catch (err) {
+    errors.push(err instanceof Error ? err.message : String(err));
+  }
+
+  if (memory && memory.payload.provider === 'coingecko' && now - memory.storedAt < MEMORY_STALE_MS) {
+    return { ...memory.payload, source: 'cached', note: `Upstream unavailable (${errors.join('; ')}), serving last good snapshot` };
+  }
+
+  try {
+    const coins = normalizePaprika(await fetchJson(PAPRIKA_URL));
+    if (coins.length < 20) throw new Error(`CoinPaprika returned only ${coins.length} coins`);
+    const payload = makePayload(coins, 'fallback', 'coinpaprika', now, `CoinGecko unavailable: ${errors.join('; ')}`);
+    memory = { payload, storedAt: now };
+    return payload;
+  } catch (err) {
+    errors.push(err instanceof Error ? err.message : String(err));
+  }
+
+  return makePayload(generateMock(now), 'mock', 'mock', now, `All providers unavailable: ${errors.join('; ')}`);
+}
+
+// ---------------------------------------------------------------------------
+// Vercel Node.js handler (typed structurally — no @vercel/node dependency needed)
+
+interface ApiRequest {
+  method?: string;
+}
+interface ApiResponse {
+  setHeader(name: string, value: string): unknown;
+  status(code: number): ApiResponse;
+  json(body: unknown): unknown;
+  end(): unknown;
+}
+
+export default async function handler(req: ApiRequest, res: ApiResponse) {
+  if (req.method && req.method !== 'GET' && req.method !== 'HEAD') {
+    res.setHeader('Allow', 'GET, HEAD');
+    res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
+  try {
+    const payload = await buildMarketsPayload();
+    const healthy = payload.source === 'live' || payload.source === 'cached';
+    res.setHeader(
+      'Cache-Control',
+      healthy ? 'public, s-maxage=60, stale-while-revalidate=120' : 'public, s-maxage=20, stale-while-revalidate=60',
+    );
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.status(200).json(payload);
+  } catch (err) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Internal error' });
+  }
+}

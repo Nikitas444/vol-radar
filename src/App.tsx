@@ -1,0 +1,284 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Coin, SizeMetric, Timeframe, ViewMode } from './types/market';
+import type { BubbleEngine } from './canvas/engine';
+import type { SnapshotFormat, SnapshotInput } from './canvas/snapshot';
+import { TF_LABEL, TIMEFRAMES } from './lib/constants';
+import { applyPreset, PRESET_IDS, PRESETS, presetLabel, type PresetId } from './lib/presets';
+import { searchCoins } from './lib/metrics';
+import { TF_SCALE } from './canvas/colors';
+import { useMarkets } from './hooks/useMarkets';
+import { useWatchlist } from './hooks/useWatchlist';
+import { useLocalStorage } from './hooks/useLocalStorage';
+import { useElementHeight } from './hooks/useElementHeight';
+import { Header } from './components/Header';
+import { cx, Icon } from './components/ui';
+import { ControlBar } from './components/ControlBar';
+import { BubbleCanvas } from './components/BubbleCanvas';
+import { CoinTable } from './components/CoinTable';
+import { CoinDrawer } from './components/CoinDrawer';
+import { ShareDialog } from './components/ShareDialog';
+import { FreshnessBadge } from './components/FreshnessBadge';
+
+interface Settings {
+  view: ViewMode;
+  tf: Timeframe;
+  metric: SizeMetric;
+  preset: PresetId;
+  hideStables: boolean;
+}
+
+const DEFAULT_SETTINGS: Settings = { view: 'physics', tf: '24h', metric: 'marketCap', preset: 'top100', hideStables: true };
+
+function sanitizeSettings(raw: unknown): Settings {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof Settings, unknown>>;
+  const pick = <T,>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
+  return {
+    view: pick(o.view, ['physics', 'quadrant', 'table'] as const, DEFAULT_SETTINGS.view),
+    tf: pick(o.tf, TIMEFRAMES, DEFAULT_SETTINGS.tf),
+    metric: pick(o.metric, ['marketCap', 'volume', 'change'] as const, DEFAULT_SETTINGS.metric),
+    preset: pick(o.preset, PRESET_IDS, DEFAULT_SETTINGS.preset),
+    hideStables: typeof o.hideStables === 'boolean' ? o.hideStables : DEFAULT_SETTINGS.hideStables,
+  };
+}
+
+const EMPTY_COINS: Coin[] = [];
+
+export default function App() {
+  const { data, error, loading, refresh, cooldownUntil } = useMarkets();
+  const { watchlist, toggle } = useWatchlist();
+  const [settings, setSettings] = useLocalStorage<Settings>('vol-radar:settings', DEFAULT_SETTINGS, sanitizeSettings);
+  const [frozen, setFrozen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [shareOpen, setShareOpen] = useState(false);
+
+  const engineRef = useRef<BubbleEngine | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+  const topH = useElementHeight(topRef);
+
+  const { view, tf, metric, preset, hideStables } = settings;
+  const patch = useCallback((p: Partial<Settings>) => setSettings((s) => ({ ...s, ...p })), [setSettings]);
+
+  const allCoins = data?.coins ?? EMPTY_COINS;
+  const ctx = useMemo(() => ({ tf, watchlist, hideStables }), [tf, watchlist, hideStables]);
+  const visible = useMemo(() => applyPreset(allCoins, preset, ctx), [allCoins, preset, ctx]);
+  const counts = useMemo(
+    () => Object.fromEntries(PRESETS.map((p) => [p.id, applyPreset(allCoins, p.id, ctx).length])) as Record<PresetId, number>,
+    [allCoins, ctx],
+  );
+  const highlight = useMemo(() => {
+    if (!query.trim()) return null;
+    return new Set(searchCoins(visible, query, 50).map((c) => c.id));
+  }, [visible, query]);
+  const selected = useMemo(() => allCoins.find((c) => c.id === selectedId) ?? null, [allCoins, selectedId]);
+
+  // keyboard shortcuts: Ctrl/⌘+K search, Space freeze
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+      if (e.code === 'Space' && !typing && view !== 'table' && !e.repeat) {
+        e.preventDefault();
+        setFrozen((f) => !f);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [view]);
+
+  const onSelect = useCallback((c: Coin) => setSelectedId(c.id), []);
+  const closeDrawer = useCallback(() => setSelectedId(null), []);
+  const closeShare = useCallback(() => setShareOpen(false), []);
+
+  const buildSnapshotInput = useCallback(
+    (format: SnapshotFormat): SnapshotInput => {
+      const fromEngine = engineRef.current?.getSnapshotItems() ?? [];
+      const ids = new Set(visible.map((c) => c.id));
+      const items = fromEngine.filter((i) => ids.has(i.coin.id));
+      return {
+        format,
+        items: items.length ? items : visible.map((coin) => ({ coin, x: Math.random(), y: Math.random() })),
+        tf,
+        metric,
+        sentiment: data?.sentiment ?? null,
+        presetLabel: presetLabel(preset),
+        updatedAt: data?.updatedAt ?? Date.now(),
+        watermark: window.location.host || 'vol-radar',
+      };
+    },
+    [visible, tf, metric, data, preset],
+  );
+
+  const insetTop = topH + 12;
+  const insetBottom = 64;
+  const initialLoading = !data && !error;
+
+  return (
+    <div className="relative h-dvh w-full overflow-hidden">
+      <div aria-hidden className="bg-aurora pointer-events-none absolute inset-0" />
+
+      <BubbleCanvas
+        engineRef={engineRef}
+        coins={visible}
+        mode={view === 'quadrant' ? 'quadrant' : 'physics'}
+        active={view !== 'table'}
+        tf={tf}
+        metric={metric}
+        frozen={frozen}
+        highlight={highlight}
+        selectedId={selectedId}
+        watchlist={watchlist}
+        insetTop={insetTop}
+        insetBottom={insetBottom}
+        onSelect={onSelect}
+      />
+
+      {view === 'table' && (
+        <CoinTable
+          coins={visible}
+          tf={tf}
+          query={query}
+          watchlist={watchlist}
+          onToggleStar={toggle}
+          onSelect={onSelect}
+          insetTop={insetTop}
+        />
+      )}
+
+      {/* empty / loading states */}
+      {view !== 'table' && (initialLoading || (data && visible.length === 0) || (!data && error)) && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6" style={{ paddingTop: insetTop }}>
+          <div className="glass pointer-events-auto max-w-sm rounded-2xl p-5 text-center">
+            {initialLoading && <div className="animate-pulse text-sm text-slate-400">Scanning the market…</div>}
+            {!data && error && (
+              <>
+                <div className="text-sm font-semibold text-down">Couldn’t load market data</div>
+                <div className="mt-1 text-xs text-slate-500">{error}</div>
+                <button type="button" onClick={refresh} className="mt-3 rounded-lg bg-white/10 px-3 py-1.5 text-sm text-white hover:bg-white/15">
+                  Retry
+                </button>
+              </>
+            )}
+            {data && visible.length === 0 && (
+              <div className="text-sm text-slate-400">
+                {preset === 'watchlist' ? (
+                  <>
+                    Your watchlist is empty. Open any coin and tap <span className="text-amber-300">★ Add to Watchlist</span>.
+                  </>
+                ) : (
+                  <>No coins match “{presetLabel(preset)}” right now.</>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* top overlay */}
+      <div
+        ref={topRef}
+        className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:p-3"
+      >
+        <Header
+          view={view}
+          onView={(v) => patch({ view: v })}
+          coins={allCoins}
+          query={query}
+          onQuery={setQuery}
+          onPick={(c) => {
+            setSelectedId(c.id);
+            setQuery(c.symbol);
+          }}
+          searchRef={searchRef}
+          sentiment={data?.sentiment ?? null}
+          tf={tf}
+          onShare={() => setShareOpen(true)}
+          canShare={visible.length > 0}
+        />
+        <ControlBar
+          view={view}
+          tf={tf}
+          onTf={(t) => patch({ tf: t })}
+          metric={metric}
+          onMetric={(m) => patch({ metric: m })}
+          preset={preset}
+          onPreset={(p) => patch({ preset: p })}
+          counts={counts}
+          frozen={frozen}
+          onFreeze={() => setFrozen((f) => !f)}
+          hideStables={hideStables}
+          onHideStables={(v) => patch({ hideStables: v })}
+          sentiment={data?.sentiment ?? null}
+        />
+      </div>
+
+      {/* bottom overlay */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-2 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:p-3">
+        <div className="flex items-end gap-2">
+          {view !== 'table' && (
+            // phones: Freeze lives in the thumb zone
+            <button
+              type="button"
+              onClick={() => setFrozen((f) => !f)}
+              aria-pressed={frozen}
+              aria-label={frozen ? 'Resume' : 'Freeze'}
+              className={cx(
+                'pointer-events-auto inline-flex h-12 items-center gap-2 rounded-2xl border px-4 text-sm font-semibold sm:hidden',
+                frozen ? 'border-up bg-up text-[#101010]' : 'glass text-slate-200',
+              )}
+            >
+              {frozen ? <Icon.Play /> : <Icon.Pause />}
+              {frozen ? 'Resume' : 'Freeze'}
+            </button>
+          )}
+          <Legend tf={tf} />
+        </div>
+        <FreshnessBadge
+          updatedAt={data?.updatedAt ?? null}
+          source={data?.source ?? null}
+          provider={data?.provider ?? null}
+          note={data?.note}
+          loading={loading}
+          error={error}
+          cooldownUntil={cooldownUntil}
+          onRefresh={refresh}
+        />
+      </div>
+
+      {selected && (
+        <CoinDrawer
+          coin={selected}
+          tf={tf}
+          starred={watchlist.has(selected.symbol)}
+          onToggleStar={() => toggle(selected.symbol)}
+          onClose={closeDrawer}
+        />
+      )}
+      {shareOpen && <ShareDialog buildInput={buildSnapshotInput} onClose={closeShare} />}
+    </div>
+  );
+}
+
+function Legend({ tf }: { tf: Timeframe }) {
+  const s = TF_SCALE[tf];
+  return (
+    <div className="glass pointer-events-auto hidden h-10 items-center gap-3 rounded-xl px-3 text-[11px] font-semibold text-slate-400 tabular-nums sm:flex">
+      <span className="flex items-center gap-1.5">
+        −{s}%
+        <span className="h-1.5 w-24 rounded-full bg-gradient-to-r from-[#f02d2d] via-[#555555] to-[#2ee64c]" />+{s}%
+        <span className="text-slate-600">{TF_LABEL[tf]}</span>
+      </span>
+      <span className="h-4 w-px bg-white/10" />
+      <span className="flex items-center gap-1.5" title="Vol/MCap > 25% or |1h| ≥ 4%">
+        <span className="h-2.5 w-2.5 rounded-full shadow-[0_0_8px_2px_rgba(245,197,66,0.7)] ring-1 ring-hot" /> Hot
+      </span>
+    </div>
+  );
+}
