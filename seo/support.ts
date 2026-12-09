@@ -2,7 +2,7 @@
  * Donation addresses on the /support/ page. Money sent to a mistyped address is gone:
  * tests/unit/support.test.ts checks every checksum, so an edit here must keep them valid.
  */
-export type Token = 'USDT' | 'USDC' | 'BTC' | 'ETH' | 'SOL';
+export type Token = 'USDT' | 'USDC' | 'BTC' | 'ETH' | 'SOL' | 'BNB';
 
 export interface Wallet {
   token: Token;
@@ -32,9 +32,10 @@ export const WALLETS: Wallet[] = [
   { token: 'BTC', network: 'Bitcoin', address: 'bc1q4ezj3s4dgdcdtc6g34cqg2xfper37cq30ayx8v', color: '#f7931a' },
   { token: 'ETH', network: 'Ethereum', address: EVM, color: '#8a92b2' },
   { token: 'SOL', network: 'Solana', address: SOLANA, color: '#9945ff' },
+  { token: 'BNB', network: 'BNB Chain', address: EVM, color: '#f0b90b' },
 ];
 
-export const TOKEN_COLOR: Record<Token, string> = { USDT: '#26a17b', USDC: '#2775ca', ETH: '#627eea', BTC: '#f7931a', SOL: '#9945ff' };
+export const TOKEN_COLOR: Record<Token, string> = { USDT: '#26a17b', USDC: '#2775ca', ETH: '#627eea', BTC: '#f7931a', SOL: '#9945ff', BNB: '#f0b90b' };
 
 /** coins in page order, each with its wallets */
 export function walletsByToken(): { token: Token; wallets: Wallet[] }[] {

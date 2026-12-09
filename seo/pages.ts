@@ -370,7 +370,9 @@ const SUPPORT_CSS =
   '@media (min-width:561px) and (min-height:720px){main{margin-top:5vh}}' +
   // phones: a code on the same screen cannot be scanned — it waits behind a button, and opens under it
   '@media (max-width:560px){.card{flex-direction:column;align-items:stretch;gap:14px}.qr{display:none;align-self:center;width:210px;height:210px}.card.showqr .qr{display:block}' +
-  '.qrbtn{display:inline-flex}.card.showqr .qrbtn{display:none}.copy{flex:1;min-width:0}.qrbtn{padding:0 16px}.toks label{gap:5px;font-size:13.5px}.toks i{width:7px;height:7px}}';
+  '.qrbtn{display:inline-flex}.card.showqr .qrbtn{display:none}.copy{flex:1;min-width:0}.qrbtn{padding:0 16px}.toks label{gap:5px;font-size:13.5px}.toks i{width:7px;height:7px}}' +
+  // more than five coins do not fit one row of a phone: two rows
+  (walletsByToken().length > 5 ? `@media (max-width:560px){.toks{grid-template-columns:repeat(${Math.ceil(walletsByToken().length / 2)},1fr)}.toks label{height:38px;font-size:14.5px}.toks i{width:9px;height:9px}}` : '');
 
 /** copy (falls back to selecting the address where the clipboard API is missing), thanks, QR on phones */
 const SUPPORT_JS =
