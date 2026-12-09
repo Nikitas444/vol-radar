@@ -45,10 +45,10 @@ export function Segmented<T extends string>({ value, options, onChange, size = '
                   ? 'bg-down text-[#101010]'
                   : 'bg-up text-[#101010]'
                 : tone === 'up'
-                  ? 'text-up hover:bg-white/5'
+                  ? 'text-up-ink hover:bg-white/5'
                   : tone === 'down'
-                    ? 'text-down hover:bg-white/5'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-slate-200',
+                    ? 'text-down-ink hover:bg-white/5'
+                    : 'text-slate-300 hover:bg-white/5 hover:text-white',
             )}
           >
             {o.label}

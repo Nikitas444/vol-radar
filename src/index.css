@@ -5,6 +5,9 @@
   /* palette after cryptobubbles.net: flat near-black surfaces, muted green/red for UI text */
   --color-up: #4dab73;
   --color-down: #e05555;
+  /* brighter tints for small UI text: saturated red / green and dim grey smear on OLED phones */
+  --color-up-ink: #6fd49a;
+  --color-down-ink: #ff7a7a;
   --color-hot: #f5c542;
   --color-bg: #111111;
   --color-panel: #171717;

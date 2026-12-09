@@ -81,10 +81,10 @@ export function TabBar({ tabs, active, onActive, onTabs, sentiment }: Props) {
                       ? 'bg-down text-[#101010]'
                       : 'bg-up text-[#101010]'
                     : tone === 'up'
-                      ? 'text-up hover:bg-white/5'
+                      ? 'text-up-ink hover:bg-white/5'
                       : tone === 'down'
-                        ? 'text-down hover:bg-white/5'
-                        : 'text-slate-400 hover:bg-white/5',
+                        ? 'text-down-ink hover:bg-white/5'
+                        : 'text-slate-300 hover:bg-white/5',
                 )}
               >
                 {tabName(tab)}

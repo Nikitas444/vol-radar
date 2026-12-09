@@ -77,7 +77,7 @@ const chipClass = (id: PresetId, active: boolean) =>
     'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:h-8',
     active
       ? 'border-up bg-up text-[#101010]'
-      : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/20 hover:text-slate-200',
+      : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/20 hover:text-white',
     id === 'hot' && !active && 'text-hot',
   );
 
@@ -119,7 +119,7 @@ function PresetRow(p: PresetRowProps) {
   }, []);
 
   const stables = (
-    <label className="ml-1 inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-1 text-xs font-medium whitespace-nowrap text-slate-500 select-none hover:text-slate-300 sm:h-8">
+    <label className="ml-1 inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-1 text-xs font-medium whitespace-nowrap text-slate-300 select-none hover:text-white sm:h-8">
       <input
         type="checkbox"
         checked={p.hideStables}
@@ -180,7 +180,7 @@ function PresetRow(p: PresetRowProps) {
                     {id === 'hot' && <Icon.Flame width={14} height={14} />}
                     {presetLabel(id)}
                   </span>
-                  <span className="text-[12px] text-slate-500 tabular-nums">{p.counts[id]}</span>
+                  <span className="text-[12px] text-slate-400 tabular-nums">{p.counts[id]}</span>
                 </PopoverOption>
               ))}
             </Popover>
