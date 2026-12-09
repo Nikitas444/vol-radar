@@ -177,6 +177,10 @@ export const en = {
   'support.title': 'Donate',
   'support.copied': 'Copied',
   'support.note': 'Send only USDT on the network shown on the card.',
+  'support.joke': 'Not financial advice. A financial request.',
+  'support.why': 'No ads, no sign-up, no investors. That leaves you.',
+  'support.thanks': 'Thank you!',
+  'support.showQr': 'Show QR',
 
   'snap.subtitle': '{preset} · {tf} · sized by {metric}',
   'snap.topGainers': 'TOP GAINERS · {tf}',

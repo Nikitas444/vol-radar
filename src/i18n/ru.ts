@@ -178,6 +178,10 @@ export const ru: Dict = {
   'support.title': 'Донат',
   'support.copied': 'Скопировано',
   'support.note': 'Отправляйте только USDT в сети, указанной на карточке.',
+  'support.joke': 'Это не финансовая рекомендация. Это финансовая просьба.',
+  'support.why': 'Без рекламы, без регистрации, без инвесторов. Остались только вы.',
+  'support.thanks': 'Спасибо!',
+  'support.showQr': 'Показать QR',
 
   'snap.subtitle': '{preset} · {tf} · размер: {metric}',
   'snap.topGainers': 'ЛИДЕРЫ РОСТА · {tf}',

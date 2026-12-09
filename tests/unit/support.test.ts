@@ -103,25 +103,45 @@ describe('donation addresses', () => {
     expect(valid.ton('UQALc6MozDxPAPxgGIVVxasj0JQlDMiVsThpnduSFFyQ_ZQZ')).toBe(false);
   });
 
-  it('USDT on seven networks, every address passes its network checksum', () => {
-    expect(WALLETS.map((w) => w.network).sort()).toEqual(['Aptos', 'Arbitrum', 'BNB Chain', 'Ethereum', 'Solana', 'TON', 'TRON']);
+  it('USDT on seven networks, every address passes the checksum of each network it is offered for', () => {
+    expect(WALLETS.flatMap((w) => w.networks).sort()).toEqual(['Aptos', 'Arbitrum', 'BNB Chain', 'Ethereum', 'Solana', 'TON', 'TRON']);
     for (const w of WALLETS) {
       expect(w.token).toBe('USDT');
-      expect(valid[KIND[w.network]](w.address), `${w.network}: ${w.address}`).toBe(true);
+      for (const net of w.networks) expect(valid[KIND[net]](w.address), `${net}: ${w.address}`).toBe(true);
     }
+    // TRON opens first: the usual network for USDT
+    expect(WALLETS[0].networks).toEqual(['TRON']);
+  });
+
+  it('the exact addresses the owner gave', () => {
+    expect(Object.fromEntries(WALLETS.map((w) => [w.label, w.address]))).toEqual({
+      TRON: 'TR4sGCxAGPDoBVpv79MjuexiRJGH4Aokjm',
+      EVM: '0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5',
+      Solana: 'EqPFH1D5nLoVSZg8LL95HBgrfAen4ENHt81Asb3kjmgb',
+      TON: 'UQALc6MozDxPAPxgGIVVxasj0JQlDMiVsThpnduSFFyQ_ZQY',
+      Aptos: '0x18efcd0be19b10560223d28f41e91094307336f9581b4c5bb3b0f8e29986f9d3',
+    });
   });
 });
 
 describe('support page', () => {
-  it('one card per wallet: network, address, copy button and a QR code; kept out of the index', () => {
+  it('a card per address behind a network switch: networks, address, copy button, QR code; kept out of the index', () => {
     for (const l of LANGS) {
       const html = renderSupport(l);
       expect(html).toContain(`<h1>${DICTS[l]['support.title']}</h1>`);
-      expect(html.match(/<li class="card">/g)).toHaveLength(WALLETS.length);
+      for (const k of ['support.joke', 'support.why', 'support.note', 'support.thanks', 'support.showQr'] as const) {
+        expect(html, `${l} ${k}`).toContain(DICTS[l][k].replace(/&/g, '&amp;'));
+      }
+      expect(html.match(/<section class="card /g)).toHaveLength(WALLETS.length);
       expect(html.match(/<svg class="qr"/g)).toHaveLength(WALLETS.length);
+      expect(html.match(/<input type="radio" name="net"/g)).toHaveLength(WALLETS.length);
+      // only the first network is selected
+      expect(html.match(/ checked/g)).toHaveLength(1);
+      expect(html).toContain('<input type="radio" name="net" id="net0" checked />');
       for (const w of WALLETS) {
         expect(html).toContain(`<code>${w.address}</code>`);
         expect(html).toContain(`data-copy="${w.address}"`);
+        expect(html).toContain(`<span>${w.networks.join(' · ')}</span>`);
       }
       expect(html).toContain('<meta name="robots" content="noindex, follow" />');
     }
@@ -132,7 +152,7 @@ describe('support page', () => {
   it('QR codes are dark on white and differ per address', () => {
     const a = qrSvg(WALLETS[0].address, 'a');
     expect(a).toContain('fill="#fff"');
-    expect(a).not.toBe(qrSvg(WALLETS[4].address, 'a'));
+    expect(a).not.toBe(qrSvg(WALLETS[2].address, 'a'));
   });
 
   it('the build emits a support page per language', () => {

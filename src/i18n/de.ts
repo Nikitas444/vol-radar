@@ -178,6 +178,10 @@ export const de: Dict = {
   'support.title': 'Spenden',
   'support.copied': 'Kopiert',
   'support.note': 'Nur USDT im auf der Karte angegebenen Netzwerk senden.',
+  'support.joke': 'Keine Anlageberatung. Nur eine Kaffeekasse.',
+  'support.why': 'Keine Werbung, keine Anmeldung, keine Investoren. Bleiben nur Sie.',
+  'support.thanks': 'Danke!',
+  'support.showQr': 'QR anzeigen',
 
   'snap.subtitle': '{preset} · {tf} · Größe: {metric}',
   'snap.topGainers': 'TOP-GEWINNER · {tf}',

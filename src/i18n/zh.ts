@@ -178,6 +178,10 @@ export const zh: Dict = {
   'support.title': '捐赠',
   'support.copied': '已复制',
   'support.note': '请仅通过卡片上标明的网络发送 USDT。',
+  'support.joke': '不构成投资建议，只构成一杯奶茶。',
+  'support.why': '没有广告，无需注册，也没有投资人。只剩下你了。',
+  'support.thanks': '谢谢！',
+  'support.showQr': '显示二维码',
 
   'snap.subtitle': '{preset} · {tf} · 大小：{metric}',
   'snap.topGainers': '涨幅领先 · {tf}',

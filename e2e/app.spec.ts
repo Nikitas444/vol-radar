@@ -351,14 +351,30 @@ test('support: the «♡» next to the filters opens the donation page; an addre
 
   await expect(page).toHaveURL(/\/ru\/support\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Донат');
-  const cards = page.locator('li.card');
-  await expect(cards).toHaveCount(7);
-  await expect(page.getByRole('img', { name: /QR · USDT/ })).toHaveCount(7);
-  const tron = cards.filter({ hasText: 'TRON' });
-  await tron.getByRole('button', { name: 'Копировать' }).click();
-  await expect(tron.getByRole('button')).toHaveText('Скопировано ✓');
+  await expect(page.getByText('Это не финансовая рекомендация. Это финансовая просьба.')).toBeVisible();
+  // one card at a time: TRON first
+  const card = page.locator('section.card:visible');
+  await expect(card).toHaveCount(1);
+  await expect(card.locator('code')).toHaveText('TR4sGCxAGPDoBVpv79MjuexiRJGH4Aokjm');
+  await expect(page.getByText('Спасибо!')).toBeHidden();
+  await card.getByRole('button', { name: 'Копировать' }).click();
+  await expect(card.locator('.copy')).toHaveText('Скопировано ✓');
+  await expect(page.getByText('Спасибо!')).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('TR4sGCxAGPDoBVpv79MjuexiRJGH4Aokjm');
+
+  // the switch shows another network: one address for the three EVM networks
+  await page.locator('label', { hasText: 'EVM' }).click();
+  await expect(card).toHaveCount(1);
+  await expect(card.locator('.net')).toHaveText('USDT Ethereum · BNB Chain · Arbitrum');
+  await expect(card.locator('code')).toHaveText('0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5');
+  // the QR code is on screen on a computer; on a phone it waits behind a button
+  const qr = card.getByRole('img', { name: /QR · USDT EVM/ });
+  if ((page.viewportSize()?.width ?? 0) <= 560) {
+    await expect(qr).toBeHidden();
+    await card.getByRole('button', { name: 'Показать QR' }).click();
+  }
+  await expect(qr).toBeVisible();
   // and back into the app
-  await page.getByRole('link', { name: 'Открыть радар' }).click();
+  await page.getByRole('link', { name: /Открыть радар/ }).click();
   await expect(page).toHaveURL(/\/ru\/$/);
 });

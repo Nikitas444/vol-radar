@@ -178,6 +178,10 @@ export const ja: Dict = {
   'support.title': '寄付',
   'support.copied': 'コピーしました',
   'support.note': 'カードに記載のネットワークで USDT のみを送ってください。',
+  'support.joke': '投資助言ではありません。投げ銭のお願いです。',
+  'support.why': '広告なし、登録なし、投資家なし。頼れるのはあなただけです。',
+  'support.thanks': 'ありがとうございます！',
+  'support.showQr': 'QR を表示',
 
   'snap.subtitle': '{preset} · {tf} · サイズ：{metric}',
   'snap.topGainers': '値上がり上位 · {tf}',

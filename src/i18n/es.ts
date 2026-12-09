@@ -178,6 +178,10 @@ export const es: Dict = {
   'support.title': 'Donar',
   'support.copied': 'Copiado',
   'support.note': 'Envía solo USDT en la red indicada en la tarjeta.',
+  'support.joke': 'Esto no es un consejo financiero. Es una petición financiera.',
+  'support.why': 'Sin anuncios, sin registro, sin inversores. Solo quedas tú.',
+  'support.thanks': '¡Gracias!',
+  'support.showQr': 'Mostrar QR',
 
   'snap.subtitle': '{preset} · {tf} · tamaño: {metric}',
   'snap.topGainers': 'LOS QUE MÁS SUBEN · {tf}',

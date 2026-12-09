@@ -178,6 +178,10 @@ export const hi: Dict = {
   'support.title': 'दान करें',
   'support.copied': 'कॉपी हो गया',
   'support.note': 'केवल कार्ड पर दिखाए गए नेटवर्क पर USDT भेजें।',
+  'support.joke': 'यह निवेश सलाह नहीं है। बस एक कप चाय की गुज़ारिश है।',
+  'support.why': 'न विज्ञापन, न साइन-अप, न निवेशक। बस आप हैं।',
+  'support.thanks': 'धन्यवाद!',
+  'support.showQr': 'QR दिखाएँ',
 
   'snap.subtitle': '{preset} · {tf} · आकार: {metric}',
   'snap.topGainers': 'टॉप गेनर्स · {tf}',

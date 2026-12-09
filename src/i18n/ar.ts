@@ -179,6 +179,10 @@ export const ar: Dict = {
   'support.title': 'تبرّع',
   'support.copied': 'تم النسخ',
   'support.note': 'أرسل USDT فقط عبر الشبكة المذكورة في البطاقة.',
+  'support.joke': 'ليست نصيحة مالية. مجرد دعوة إلى فنجان قهوة.',
+  'support.why': 'بلا إعلانات، بلا تسجيل، بلا مستثمرين. لم يبقَ سواك.',
+  'support.thanks': 'شكرًا لك!',
+  'support.showQr': 'إظهار QR',
 
   'snap.subtitle': '{preset} · {tf} · الحجم حسب {metric}',
   'snap.topGainers': 'الأكثر ارتفاعًا · {tf}',

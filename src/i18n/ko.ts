@@ -178,6 +178,10 @@ export const ko: Dict = {
   'support.title': '후원',
   'support.copied': '복사됨',
   'support.note': '카드에 표시된 네트워크로 USDT만 보내 주세요.',
+  'support.joke': '투자 권유가 아닙니다. 커피 한 잔 권유입니다.',
+  'support.why': '광고도, 가입도, 투자자도 없습니다. 남은 건 여러분뿐입니다.',
+  'support.thanks': '감사합니다!',
+  'support.showQr': 'QR 보기',
 
   'snap.subtitle': '{preset} · {tf} · 크기: {metric}',
   'snap.topGainers': '상승률 상위 · {tf}',

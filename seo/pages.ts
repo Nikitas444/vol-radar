@@ -306,35 +306,60 @@ export function qrSvg(text: string, label: string): string {
 
 const SUPPORT_CSS =
   GUIDE_CSS +
-  '.wrap{max-width:52rem}h1{margin-bottom:6px}.note{color:#94a3b8;font-size:14px;margin:0 0 22px}' +
-  '.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));gap:12px;padding:0;margin:0;list-style:none}' +
-  '.card{display:flex;gap:14px;align-items:center;padding:12px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)}' +
-  '.qr{flex:none;width:104px;height:104px;border-radius:8px}.info{min-width:0;flex:1;display:flex;flex-direction:column;gap:8px}' +
-  '.net{display:flex;align-items:center;gap:8px;font-weight:700;color:#fff;font-size:15px}.net i{width:9px;height:9px;border-radius:50%;flex:none}' +
-  '.net span{color:#94a3b8;font-weight:600}' +
+  '.wrap{max-width:40rem}h1{margin-bottom:10px}.joke{font-size:20px;line-height:1.4;color:#fff;font-weight:600;margin:0 0 8px}.why{color:#94a3b8;margin:0 0 26px}' +
+  // network switch: radio buttons, so it works from the keyboard and without JavaScript
+  '.pay input[type=radio]{position:absolute;opacity:0;pointer-events:none}' +
+  '.nets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}' +
+  '.nets label{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#cbd5e1;font-weight:600;font-size:14px;cursor:pointer;user-select:none}' +
+  '.nets label:hover{border-color:rgba(255,255,255,.25)}.nets i{width:9px;height:9px;border-radius:50%;flex:none}' +
+  '.card{display:none;gap:18px;align-items:center;padding:18px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)}' +
+  WALLETS.map(
+    (_, i) =>
+      `#net${i}:checked~.nets label[for=net${i}]{border-color:#4dab73;background:rgba(77,171,115,.14);color:#fff}` +
+      `#net${i}:focus-visible~.nets label[for=net${i}]{outline:2px solid #6fd49a;outline-offset:2px}` +
+      `#net${i}:checked~.c${i}{display:flex}`,
+  ).join('') +
+  '.qr{flex:none;width:148px;height:148px;border-radius:10px}.info{min-width:0;flex:1;display:flex;flex-direction:column;gap:12px}' +
+  '.net{font-weight:700;color:#fff;font-size:17px;line-height:1.35}.net span{color:#94a3b8;font-weight:600}' +
   // addresses are always left to right, also on the Arabic page
-  'code{direction:ltr;unicode-bidi:isolate;text-align:start;display:block;font:500 12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#e2e8f0;word-break:break-all}' +
-  '.copy{align-self:flex-start;display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#e2e8f0;font:600 13px system-ui,sans-serif;cursor:pointer}' +
-  '.copy:hover{border-color:rgba(255,255,255,.25)}.copy.done{border-color:#4dab73;color:#6fd49a}' +
-  '@media (max-width:420px){.qr{width:88px;height:88px}.card{gap:12px}}';
+  'code{direction:ltr;unicode-bidi:isolate;text-align:start;display:block;font:500 14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#e2e8f0;word-break:break-all}' +
+  '.btns{display:flex;flex-wrap:wrap;gap:8px}' +
+  '.copy,.qrbtn{display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 20px;border-radius:11px;font:700 15px system-ui,sans-serif;cursor:pointer}' +
+  '.copy{border:0;background:#4dab73;color:#101010;min-width:9.5rem}.copy:hover{background:#5fc088}' +
+  '.qrbtn{display:none;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#e2e8f0}' +
+  '.note{color:#94a3b8;font-size:13.5px;margin:14px 2px 0}.thanks{color:#6fd49a;font-weight:700;margin:14px 2px -6px}' +
+  '.back{margin-top:30px}' +
+  // phones: a code on the same screen cannot be scanned — it waits behind a button
+  '@media (max-width:560px){.card{flex-direction:column;align-items:stretch}.qr{display:none;align-self:center;width:200px;height:200px}.card.showqr .qr{display:block}' +
+  '.qrbtn{display:inline-flex}.card.showqr .qrbtn{display:none}.copy{flex:1}}';
 
-/** copies the address; falls back to selecting it where the clipboard API is missing (http, old WebViews) */
-const COPY_JS = `document.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if(!b)return;var a=b.getAttribute('data-copy'),l=b.textContent;function ok(){b.textContent=b.getAttribute('data-done');b.classList.add('done');setTimeout(function(){b.textContent=l;b.classList.remove('done')},1600)}function sel(){var c=b.parentNode.querySelector('code'),r=document.createRange();r.selectNodeContents(c);var s=getSelection();s.removeAllRanges();s.addRange(r)}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(a).then(ok,sel);else sel()});`;
+/** copy (falls back to selecting the address where the clipboard API is missing), thanks, QR on phones */
+const SUPPORT_JS =
+  `document.addEventListener('click',function(e){var q=e.target.closest('.qrbtn');if(q){q.closest('.card').classList.add('showqr');return}` +
+  `var b=e.target.closest('[data-copy]');if(!b)return;var a=b.getAttribute('data-copy'),l=b.getAttribute('data-label');` +
+  `function ok(){b.textContent=b.getAttribute('data-done');document.querySelector('.thanks').hidden=false;setTimeout(function(){b.textContent=l},1800)}` +
+  `function sel(){var c=b.closest('.card').querySelector('code'),r=document.createRange();r.selectNodeContents(c);var s=getSelection();s.removeAllRanges();s.addRange(r)}` +
+  `if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(a).then(ok,sel);else sel()});`;
 
 export function renderSupport(lang: Lang): string {
   const d = DICTS[lang];
   const home = pagePath('home', lang);
   const title = `${d['support.title']} — Vol Radar`;
+  const radios = WALLETS.map((_, i) => `<input type="radio" name="net" id="net${i}"${i === 0 ? ' checked' : ''} />`).join('');
+  const labels = WALLETS.map((w, i) => `<label for="net${i}"><i style="background:${w.color}"></i>${esc(w.label)}</label>`).join('');
   const cards = WALLETS.map(
-    (w) => `<li class="card">
-          ${qrSvg(w.address, `QR · ${w.token} ${w.network}`)}
-          <div class="info">
-            <div class="net"><i style="background:${w.color}"></i>${w.token} <span>${esc(w.network)}</span></div>
-            <code>${esc(w.address)}</code>
-            <button type="button" class="copy" data-copy="${esc(w.address)}" data-done="${esc(d['support.copied'])} ✓">${esc(d['share.copy'])}</button>
-          </div>
-        </li>`,
-  ).join('\n        ');
+    (w, i) => `<section class="card c${i}">
+            ${qrSvg(w.address, `QR · ${w.token} ${w.label}`)}
+            <div class="info">
+              <div class="net">${w.token} <span>${esc(w.networks.join(' · '))}</span></div>
+              <code>${esc(w.address)}</code>
+              <div class="btns">
+                <button type="button" class="copy" data-copy="${esc(w.address)}" data-label="${esc(d['share.copy'])}" data-done="${esc(d['support.copied'])} ✓">${esc(d['share.copy'])}</button>
+                <button type="button" class="qrbtn">${esc(d['support.showQr'])}</button>
+              </div>
+            </div>
+          </section>`,
+  ).join('\n          ');
   return `<!doctype html>
 <html ${htmlAttrs(lang)}>
   <head>
@@ -357,14 +382,19 @@ export function renderSupport(lang: Lang): string {
       </header>
       <main>
         <h1>${esc(d['support.title'])}</h1>
+        <p class="joke">${esc(d['support.joke'])}</p>
+        <p class="why">${esc(d['support.why'])}</p>
+        <div class="pay">
+          ${radios}
+          <div class="nets">${labels}</div>
+          ${cards}
+        </div>
+        <p class="thanks" role="status" hidden>${esc(d['support.thanks'])}</p>
         <p class="note">${esc(d['support.note'])}</p>
-        <ul class="cards">
-        ${cards}
-        </ul>
-        <p><a class="cta" href="${home}">${esc(GUIDE[lang].cta)}</a></p>
+        <p class="back"><a href="${home}">${isRtl(lang) ? '→' : '←'} ${esc(GUIDE[lang].cta)}</a></p>
       </main>
     </div>
-    <script>${COPY_JS}</script>
+    <script>${SUPPORT_JS}</script>
   </body>
 </html>
 `;
