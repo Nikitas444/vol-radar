@@ -122,8 +122,9 @@ describe('donation addresses', () => {
     expect(valid.bitcoin('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5')).toBe(false);
   });
 
-  it('USDT on seven networks, USDC on Ethereum and Bitcoin, every address passes the checksum of each network it is offered for', () => {
+  it('USDT on seven networks, USDC and ETH on Ethereum, and Bitcoin: every address passes the checksum of each network it is offered for', () => {
     expect(WALLETS.filter((w) => w.token === 'USDC').map((w) => w.networks)).toEqual([['Ethereum']]);
+    expect(WALLETS.filter((w) => w.token === 'ETH').map((w) => w.networks)).toEqual([['Ethereum']]);
     expect(WALLETS.filter((w) => w.token === 'BTC').map((w) => w.networks)).toEqual([['Bitcoin']]);
     expect(WALLETS.filter((w) => w.token === 'USDT').flatMap((w) => w.networks).sort()).toEqual(['Aptos', 'Arbitrum', 'BNB Chain', 'Ethereum', 'Solana', 'TON', 'TRON']);
     for (const w of WALLETS) {
@@ -141,6 +142,7 @@ describe('donation addresses', () => {
       'USDT TON': 'UQALc6MozDxPAPxgGIVVxasj0JQlDMiVsThpnduSFFyQ_ZQY',
       'USDT Aptos': '0x18efcd0be19b10560223d28f41e91094307336f9581b4c5bb3b0f8e29986f9d3',
       'USDC Ethereum': '0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5',
+      'ETH Ethereum': '0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5',
       'BTC Bitcoin': 'bc1q4ezj3s4dgdcdtc6g34cqg2xfper37cq30ayx8v',
     });
   });
