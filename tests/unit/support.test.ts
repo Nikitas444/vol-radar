@@ -144,6 +144,9 @@ describe('support page', () => {
         expect(html).toContain(`<span>${w.networks.join(' · ')}</span>`);
       }
       expect(html).toContain('<meta name="robots" content="noindex, follow" />');
+      // a pasted link shows the picture and the joke
+      expect(html).toContain('<meta property="og:image" content="https://vol-radar.vercel.app/og.png" />');
+      expect(html).toContain(`<meta property="og:description" content="${DICTS[l]['support.joke']}" />`);
     }
     expect(renderSupport('ar')).toContain('<html lang="ar" dir="rtl">');
     expect(renderSitemap('2026-12-09')).not.toContain('/support/');

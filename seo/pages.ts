@@ -372,6 +372,15 @@ export function renderSupport(lang: Lang): string {
     <!-- a page of wallet addresses is no search result: kept out of the index and the sitemap -->
     <meta name="robots" content="noindex, follow" />
     <link rel="canonical" href="${pageUrl('support', lang)}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vol Radar" />
+    <meta property="og:url" content="${pageUrl('support', lang)}" />
+    <meta property="og:title" content="${esc(title)}" />
+    <meta property="og:description" content="${esc(d['support.joke'])}" />
+    <meta property="og:image" content="${OG_IMAGE}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <style>${SUPPORT_CSS}</style>
   </head>
   <body>
