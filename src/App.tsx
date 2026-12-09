@@ -362,7 +362,7 @@ export default function App() {
               aria-pressed={frozen}
               aria-label={frozen ? t('resume') : t('freeze')}
               className={cx(
-                'pointer-events-auto inline-flex h-12 items-center gap-2 rounded-2xl border px-4 text-sm font-semibold sm:hidden',
+                'pointer-events-auto inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold sm:hidden',
                 frozen ? 'border-up bg-up text-[#101010]' : 'glass text-slate-200',
               )}
             >
@@ -376,7 +376,7 @@ export default function App() {
               onClick={() => engineRef.current?.resetZoom()}
               title={t('zoom.hint')}
               aria-label={t('zoom.reset')}
-              className="glass pointer-events-auto inline-flex h-12 w-12 shrink-0 items-center justify-center gap-2 rounded-2xl text-sm font-semibold whitespace-nowrap text-slate-200 sm:h-9 sm:w-auto sm:rounded-lg sm:px-3 sm:text-xs"
+              className="glass pointer-events-auto inline-flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-xl text-sm font-semibold whitespace-nowrap text-slate-200 sm:h-9 sm:w-auto sm:rounded-lg sm:px-3 sm:text-xs"
             >
               <Icon.ZoomOut />
               {/* phones: icon only, the bottom row is already full */}
