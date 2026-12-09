@@ -323,6 +323,26 @@ const LANG_MENU_CSS =
   '.lang nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:#e2e8f0;text-decoration:none;font-size:14px}.lang nav a:hover{background:rgba(255,255,255,.06)}' +
   '.lang nav b{width:22px;font-size:11px;text-transform:uppercase;color:#64748b}.lang nav a.on{background:rgba(77,171,115,.14);color:#fff}.lang nav a.on b{color:#4dab73}';
 
+/**
+ * Layout of a coin's network chips. Rows are always full, no stray last chip: up to four chips share one row;
+ * more are split into two rows on a phone, the shorter one first with wider chips (5 → 2 + 3, 7 → 3 + 4).
+ * On a computer they stand in one row.
+ */
+function netRowCss(t: number, n: number): string {
+  const row = `.nt${t}`;
+  if (n <= 4) {
+    return (
+      `${row}{grid-template-columns:repeat(${n},1fr)}${row} label{grid-column:auto}` +
+      `@media (min-width:561px){${row}{grid-template-columns:repeat(${n},max-content)}${row} label{padding:0 14px}}`
+    );
+  }
+  const first = Math.floor(n / 2);
+  return (
+    `${row} label{grid-column:span ${12 / (n - first)}}${row} label:nth-child(-n+${first}){grid-column:span ${12 / first}}` +
+    `@media (min-width:561px){${row}{grid-template-columns:repeat(${n},auto)}${row} label,${row} label:nth-child(-n+${first}){grid-column:auto}}`
+  );
+}
+
 const SUPPORT_CSS =
   GUIDE_CSS +
   LANG_MENU_CSS +
@@ -337,10 +357,10 @@ const SUPPORT_CSS =
   `.toks{display:grid;grid-template-columns:repeat(${walletsByToken().length},1fr);gap:4px;padding:4px;border-radius:14px;background:rgba(0,0,0,.35)}` +
   '.toks label{display:flex;align-items:center;justify-content:center;gap:7px;height:42px;border-radius:10px;color:#94a3b8;font-weight:700;font-size:15px}' +
   '.toks label:hover{color:#fff}.toks i{width:9px;height:9px;border-radius:50%;flex:none}' +
-  // networks: full rows without a stray last chip — three wide and four narrow on a phone, one row on a computer
+  // networks: a 12-column grid, split into full rows per coin by netRowCss
   '.nets{display:none;grid-template-columns:repeat(12,1fr);gap:6px;margin-top:10px}' +
   '.nets label{grid-column:span 3;display:flex;align-items:center;justify-content:center;height:36px;padding:0 4px;border-radius:10px;border:1px solid rgba(255,255,255,.1);color:#cbd5e1;font-weight:600;font-size:13px}' +
-  '.nets label:nth-child(-n+3){grid-column:span 4}.nets label:hover{border-color:rgba(255,255,255,.25)}' +
+  '.nets label:hover{border-color:rgba(255,255,255,.25)}' +
   '.card{display:none;gap:18px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.07)}' +
   walletsByToken()
     .map(({ wallets }, t) => {
@@ -351,10 +371,7 @@ const SUPPORT_CSS =
       return (
         on(`tok${t}`, '.toks') +
         `#tok${t}:checked~.nt${t}{display:grid}` +
-        // a short row is laid out as equal parts on a phone and as plain chips on a computer
-        (wallets.length <= 4
-          ? `.nt${t}{grid-template-columns:repeat(${wallets.length},1fr)}.nt${t} label{grid-column:auto!important}@media (min-width:561px){.nt${t}{grid-template-columns:repeat(${wallets.length},max-content)}.nt${t} label{padding:0 14px}}`
-          : '') +
+        netRowCss(t, wallets.length) +
         wallets.map((_, n) => on(`net${t}_${n}`, `.nt${t}`) + `#tok${t}:checked~#net${t}_${n}:checked~.k${t}_${n}{display:flex}`).join('')
       );
     })
@@ -370,7 +387,7 @@ const SUPPORT_CSS =
   '.note{color:#7c8a9e;font-size:12.5px;line-height:1.5;margin:12px 2px 0}.thanks{color:#6fd49a;font-weight:700;margin:12px 2px 0}' +
   // back to the radar, top corner at the start of the line; the arrow turns around on right-to-left pages
   'header{flex-wrap:nowrap}.brand{margin-inline-end:auto}.backbtn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#cbd5e1}.backbtn:hover{background:rgba(255,255,255,.08);color:#fff}[dir=rtl] .backbtn svg{transform:scaleX(-1)}' +
-  '@media (min-width:561px){.nets{grid-template-columns:repeat(7,auto)}.nets label,.nets label:nth-child(-n+3){grid-column:auto;font-size:13.5px}}' +
+  '@media (min-width:561px){.nets label{font-size:13.5px}}' +
   '@media (min-width:561px) and (min-height:720px){main{margin-top:5vh}}' +
   // phones: a code on the same screen cannot be scanned — it waits behind a button, and opens under it
   '@media (max-width:560px){.card{flex-direction:column;align-items:stretch;gap:14px}.qr{display:none;align-self:center;width:210px;height:210px}.card.showqr .qr{display:block}' +

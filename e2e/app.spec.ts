@@ -374,7 +374,7 @@ test('support: the heart next to the filters opens the donation page; an address
   await expect(card.locator('.net')).toHaveText('BTC Bitcoin');
   await expect(card.locator('code')).toHaveText('bc1q4ezj3s4dgdcdtc6g34cqg2xfper37cq30ayx8v');
   await expect(page.locator('.nets:visible')).toHaveCount(0);
-  // USDC: four networks on three addresses
+  // USDC: five networks on three addresses
   await pick('USDC').click();
   await expect(card.locator('.net')).toHaveText('USDC Solana');
   await expect(card.locator('code')).toHaveText('ALoFdCLwRcPoeK4gu7B5P6uHqSb5S9vLfcQgk8QnVmoq');
