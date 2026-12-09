@@ -49,10 +49,7 @@ export const de: Dict = {
   'mood.Greed': 'Gier',
   'mood.Extreme Greed': 'Extreme Gier',
 
-  'tf.aria': 'Zeitraum',
   'tf.hint': 'Markt {tf}: {v} (MCap-gewichtet)',
-  'metric.aria': 'Blasengröße',
-  'metric.hint': 'Größe nach {m}',
   'metric.marketCap': 'Marktkapitalisierung',
   'metric.volume': 'Volumen 24h',
   'metric.change': 'Preisänderung %',
@@ -135,7 +132,6 @@ export const de: Dict = {
   'hot.mover': 'Heißer Coin — {r}',
 
   'drawer.aria': 'Details zu {name}',
-  'drawer.price7d': 'PREIS 7T',
   'drawer.approx': 'ca.',
   'drawer.approxHint': 'Aus %-Änderungen interpoliert — der Fallback-Anbieter hat keine Historie',
   'stat.marketCap': 'Marktkap.',

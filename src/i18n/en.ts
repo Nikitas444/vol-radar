@@ -48,10 +48,7 @@ export const en = {
   'mood.Greed': 'Greed',
   'mood.Extreme Greed': 'Extreme Greed',
 
-  'tf.aria': 'Timeframe',
   'tf.hint': 'Market {tf}: {v} (MCap-weighted)',
-  'metric.aria': 'Bubble size metric',
-  'metric.hint': 'Size by {m}',
   'metric.marketCap': 'Market Cap',
   'metric.volume': 'Volume 24h',
   'metric.change': 'Price Change %',
@@ -134,7 +131,6 @@ export const en = {
   'hot.mover': 'Hot mover — {r}',
 
   'drawer.aria': '{name} details',
-  'drawer.price7d': '7D PRICE',
   'drawer.approx': 'approx.',
   'drawer.approxHint': 'Interpolated from % changes — the fallback provider has no history',
   'stat.marketCap': 'Market Cap',

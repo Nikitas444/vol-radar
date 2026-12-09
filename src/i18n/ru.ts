@@ -49,10 +49,7 @@ export const ru: Dict = {
   'mood.Greed': 'Жадность',
   'mood.Extreme Greed': 'Сильная жадность',
 
-  'tf.aria': 'Период',
   'tf.hint': 'Рынок {tf}: {v} (взвеш. по капитализации)',
-  'metric.aria': 'Размер пузырей',
-  'metric.hint': 'Размер по показателю: {m}',
   'metric.marketCap': 'Капитализация',
   'metric.volume': 'Объём 24ч',
   'metric.change': 'Изменение цены %',
@@ -135,7 +132,6 @@ export const ru: Dict = {
   'hot.mover': 'Горячая монета — {r}',
 
   'drawer.aria': 'Подробности: {name}',
-  'drawer.price7d': 'ЦЕНА 7D',
   'drawer.approx': 'примерно',
   'drawer.approxHint': 'Восстановлено по % изменениям — у резервного источника нет истории',
   'stat.marketCap': 'Капитализация',

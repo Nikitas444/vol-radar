@@ -1,10 +1,8 @@
-import type { Coin, Timeframe } from '../types/market';
+import type { Coin } from '../types/market';
 import { t } from '../i18n';
 import { HOT_1H, HOT_RATIO } from './constants';
 
 export const volRatio = (c: Coin): number => (c.marketCap > 0 ? c.volume24h / c.marketCap : 0);
-
-export const changeOf = (c: Coin, tf: Timeframe): number | null => c.change[tf];
 
 export function isHot(c: Coin): boolean {
   if (c.isStable) return false;

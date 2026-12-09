@@ -49,10 +49,7 @@ export const es: Dict = {
   'mood.Greed': 'Codicia',
   'mood.Extreme Greed': 'Codicia extrema',
 
-  'tf.aria': 'Periodo',
   'tf.hint': 'Mercado {tf}: {v} (ponderado por cap.)',
-  'metric.aria': 'Tamaño de las burbujas',
-  'metric.hint': 'Tamaño según {m}',
   'metric.marketCap': 'Capitalización',
   'metric.volume': 'Volumen 24h',
   'metric.change': 'Cambio de precio %',
@@ -135,7 +132,6 @@ export const es: Dict = {
   'hot.mover': 'Moneda caliente — {r}',
 
   'drawer.aria': 'Detalles de {name}',
-  'drawer.price7d': 'PRECIO 7D',
   'drawer.approx': 'aprox.',
   'drawer.approxHint': 'Interpolado a partir de los cambios % — el proveedor de respaldo no tiene historial',
   'stat.marketCap': 'Capitalización',

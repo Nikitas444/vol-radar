@@ -49,10 +49,7 @@ export const pt: Dict = {
   'mood.Greed': 'Ganância',
   'mood.Extreme Greed': 'Ganância extrema',
 
-  'tf.aria': 'Período',
   'tf.hint': 'Mercado {tf}: {v} (ponderado por cap.)',
-  'metric.aria': 'Tamanho das bolhas',
-  'metric.hint': 'Tamanho por {m}',
   'metric.marketCap': 'Capitalização',
   'metric.volume': 'Volume 24h',
   'metric.change': 'Variação de preço %',
@@ -135,7 +132,6 @@ export const pt: Dict = {
   'hot.mover': 'Moeda quente — {r}',
 
   'drawer.aria': 'Detalhes de {name}',
-  'drawer.price7d': 'PREÇO 7D',
   'drawer.approx': 'aprox.',
   'drawer.approxHint': 'Interpolado a partir das variações % — o provedor reserva não tem histórico',
   'stat.marketCap': 'Capitalização',

@@ -12,17 +12,10 @@
   --color-bg: #111111;
   --color-panel: #171717;
   --animate-sheet-in: sheet-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
-  --animate-drawer-in: drawer-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
 
   @keyframes sheet-in {
     from {
       transform: translateY(24px);
-      opacity: 0;
-    }
-  }
-  @keyframes drawer-in {
-    from {
-      transform: translateX(24px);
       opacity: 0;
     }
   }
