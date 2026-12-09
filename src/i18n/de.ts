@@ -177,7 +177,7 @@ export const de: Dict = {
 
   'support.title': 'Spenden',
   'support.copied': 'Kopiert',
-  'support.note': 'Nur USDT im auf der Karte angegebenen Netzwerk senden.',
+  'support.note': 'Nur den auf der Karte genannten Token im dort genannten Netzwerk senden.',
   'support.joke': 'Keine Anlageberatung. Nur eine Kaffeekasse.',
   'support.why': 'Keine Werbung, keine Anmeldung, keine Investoren. Bleiben nur Sie.',
   'support.thanks': 'Danke!',

@@ -177,7 +177,7 @@ export const id: Dict = {
 
   'support.title': 'Donasi',
   'support.copied': 'Disalin',
-  'support.note': 'Kirim hanya USDT di jaringan yang tertera pada kartu.',
+  'support.note': 'Kirim hanya token yang tertera pada kartu, di jaringan yang tertera.',
   'support.joke': 'Bukan saran keuangan. Cuma minta ditraktir kopi.',
   'support.why': 'Tanpa iklan, tanpa daftar, tanpa investor. Tinggal Anda.',
   'support.thanks': 'Terima kasih!',

@@ -177,7 +177,7 @@ export const tr: Dict = {
 
   'support.title': 'Bağış',
   'support.copied': 'Kopyalandı',
-  'support.note': 'Yalnızca kartta belirtilen ağda USDT gönderin.',
+  'support.note': 'Yalnızca kartta belirtilen tokeni, belirtilen ağda gönderin.',
   'support.joke': 'Yatırım tavsiyesi değildir. Ama bir çay ısmarlayabilirsiniz.',
   'support.why': 'Reklam yok, kayıt yok, yatırımcı yok. Geriye bir tek siz kaldınız.',
   'support.thanks': 'Teşekkürler!',

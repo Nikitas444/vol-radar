@@ -84,6 +84,21 @@ const valid: Record<string, (a: string) => boolean> = {
     return crc === b.readUInt16BE(34);
   },
   aptos: (a) => /^0x[0-9a-f]{64}$/.test(a),
+  // bech32 (BIP-173): native SegWit v0, a 20-byte key hash
+  bitcoin: (a) => {
+    const CH = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+    if (a !== a.toLowerCase() || !a.startsWith('bc1')) return false;
+    const data = [...a.slice(3)].map((ch) => CH.indexOf(ch));
+    if (data.includes(-1)) return false;
+    const GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+    let chk = 1;
+    for (const v of [3, 3, 0, 2, 3, ...data]) {
+      const top = chk >>> 25;
+      chk = ((chk & 0x1ffffff) << 5) ^ v;
+      for (let i = 0; i < 5; i++) if ((top >>> i) & 1) chk ^= GEN[i];
+    }
+    return chk === 1 && data[0] === 0 && data.length === 1 + 32 + 6;
+  },
 };
 const KIND: Record<string, keyof typeof valid> = {
   Ethereum: 'evm',
@@ -93,6 +108,7 @@ const KIND: Record<string, keyof typeof valid> = {
   Solana: 'solana',
   TON: 'ton',
   Aptos: 'aptos',
+  Bitcoin: 'bitcoin',
 };
 
 describe('donation addresses', () => {
@@ -101,12 +117,16 @@ describe('donation addresses', () => {
     expect(valid.evm('0xa781c237aFA49Dc14EC60FB10baF9b41AdB280D5')).toBe(false);
     expect(valid.tron('TR4sGCxAGPDoBVpv79MjuexiRJGH4Aokjn')).toBe(false);
     expect(valid.ton('UQALc6MozDxPAPxgGIVVxasj0JQlDMiVsThpnduSFFyQ_ZQZ')).toBe(false);
+    // the example address of BIP-173, then the same with one character changed
+    expect(valid.bitcoin('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4')).toBe(true);
+    expect(valid.bitcoin('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5')).toBe(false);
   });
 
-  it('USDT on seven networks, every address passes the checksum of each network it is offered for', () => {
-    expect(WALLETS.flatMap((w) => w.networks).sort()).toEqual(['Aptos', 'Arbitrum', 'BNB Chain', 'Ethereum', 'Solana', 'TON', 'TRON']);
+  it('USDT on seven networks, USDC on Ethereum and Bitcoin, every address passes the checksum of each network it is offered for', () => {
+    expect(WALLETS.filter((w) => w.token === 'USDC').map((w) => w.networks)).toEqual([['Ethereum']]);
+    expect(WALLETS.filter((w) => w.token === 'BTC').map((w) => w.networks)).toEqual([['Bitcoin']]);
+    expect(WALLETS.filter((w) => w.token === 'USDT').flatMap((w) => w.networks).sort()).toEqual(['Aptos', 'Arbitrum', 'BNB Chain', 'Ethereum', 'Solana', 'TON', 'TRON']);
     for (const w of WALLETS) {
-      expect(w.token).toBe('USDT');
       for (const net of w.networks) expect(valid[KIND[net]](w.address), `${net}: ${w.address}`).toBe(true);
     }
     // TRON opens first: the usual network for USDT
@@ -114,12 +134,14 @@ describe('donation addresses', () => {
   });
 
   it('the exact addresses the owner gave', () => {
-    expect(Object.fromEntries(WALLETS.map((w) => [w.label, w.address]))).toEqual({
-      TRON: 'TR4sGCxAGPDoBVpv79MjuexiRJGH4Aokjm',
-      EVM: '0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5',
-      Solana: 'EqPFH1D5nLoVSZg8LL95HBgrfAen4ENHt81Asb3kjmgb',
-      TON: 'UQALc6MozDxPAPxgGIVVxasj0JQlDMiVsThpnduSFFyQ_ZQY',
-      Aptos: '0x18efcd0be19b10560223d28f41e91094307336f9581b4c5bb3b0f8e29986f9d3',
+    expect(Object.fromEntries(WALLETS.map((w) => [`${w.token} ${w.label}`, w.address]))).toEqual({
+      'USDT TRON': 'TR4sGCxAGPDoBVpv79MjuexiRJGH4Aokjm',
+      'USDT EVM': '0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5',
+      'USDT Solana': 'EqPFH1D5nLoVSZg8LL95HBgrfAen4ENHt81Asb3kjmgb',
+      'USDT TON': 'UQALc6MozDxPAPxgGIVVxasj0JQlDMiVsThpnduSFFyQ_ZQY',
+      'USDT Aptos': '0x18efcd0be19b10560223d28f41e91094307336f9581b4c5bb3b0f8e29986f9d3',
+      'USDC Ethereum': '0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5',
+      'BTC Bitcoin': 'bc1q4ezj3s4dgdcdtc6g34cqg2xfper37cq30ayx8v',
     });
   });
 });
@@ -141,7 +163,7 @@ describe('support page', () => {
       for (const w of WALLETS) {
         expect(html).toContain(`<code>${w.address}</code>`);
         expect(html).toContain(`data-copy="${w.address}"`);
-        expect(html).toContain(`<span>${w.networks.join(' · ')}</span>`);
+        expect(html).toContain(`<div class="net">${w.token} <span>${w.networks.join(' · ')}</span></div>`);
       }
       expect(html).toContain('<meta name="robots" content="noindex, follow" />');
       // a pasted link shows the picture and the joke

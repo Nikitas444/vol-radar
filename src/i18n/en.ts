@@ -176,7 +176,7 @@ export const en = {
 
   'support.title': 'Donate',
   'support.copied': 'Copied',
-  'support.note': 'Send only USDT on the network shown on the card.',
+  'support.note': 'Send only the token shown on the card, on the network shown there.',
   'support.joke': 'Not financial advice. A financial request.',
   'support.why': 'No ads, no sign-up, no investors. That leaves you.',
   'support.thanks': 'Thank you!',

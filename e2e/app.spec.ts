@@ -367,6 +367,11 @@ test('support: the heart next to the filters opens the donation page; an address
   await expect(card).toHaveCount(1);
   await expect(card.locator('.net')).toHaveText('USDT Ethereum · BNB Chain · Arbitrum');
   await expect(card.locator('code')).toHaveText('0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5');
+  // USDC has a card of its own, Ethereum only
+  await page.locator('label', { hasText: 'USDC' }).click();
+  await expect(card.locator('.net')).toHaveText('USDC Ethereum');
+  await expect(card.locator('code')).toHaveText('0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5');
+  await page.locator('label', { hasText: 'EVM' }).click();
   // the QR code is on screen on a computer; on a phone it waits behind a button
   const qr = card.getByRole('img', { name: /QR · USDT EVM/ });
   if ((page.viewportSize()?.width ?? 0) <= 560) {

@@ -177,7 +177,7 @@ export const fr: Dict = {
 
   'support.title': 'Faire un don',
   'support.copied': 'Copié',
-  'support.note': 'N’envoyez que de l’USDT, sur le réseau indiqué sur la carte.',
+  'support.note': 'N’envoyez que le jeton indiqué sur la carte, sur le réseau indiqué.',
   'support.joke': 'Ceci n’est pas un conseil financier. C’est une demande financière.',
   'support.why': 'Sans pub, sans inscription, sans investisseurs. Il ne reste que vous.',
   'support.thanks': 'Merci !',

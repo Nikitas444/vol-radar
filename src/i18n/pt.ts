@@ -177,7 +177,7 @@ export const pt: Dict = {
 
   'support.title': 'Doar',
   'support.copied': 'Copiado',
-  'support.note': 'Envie apenas USDT na rede indicada no cartão.',
+  'support.note': 'Envie apenas o token indicado no cartão, pela rede indicada.',
   'support.joke': 'Não é recomendação de investimento. É um pedido de Pix — só que em USDT.',
   'support.why': 'Sem anúncios, sem cadastro, sem investidores. Só sobrou você.',
   'support.thanks': 'Obrigado!',

@@ -331,7 +331,7 @@ const SUPPORT_CSS =
   '.pay input[type=radio]{position:absolute;opacity:0;pointer-events:none}' +
   '.nets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}' +
   '.nets label{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#cbd5e1;font-weight:600;font-size:14px;cursor:pointer;user-select:none}' +
-  '.nets label:hover{border-color:rgba(255,255,255,.25)}.nets i{width:9px;height:9px;border-radius:50%;flex:none}' +
+  '.nets small{font-size:11px;font-weight:700;color:#64748b;letter-spacing:.03em}.nets label:hover{border-color:rgba(255,255,255,.25)}.nets i{width:9px;height:9px;border-radius:50%;flex:none}' +
   '.card{display:none;gap:18px;align-items:center;padding:18px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)}' +
   WALLETS.map(
     (_, i) =>
@@ -367,7 +367,7 @@ export function renderSupport(lang: Lang): string {
   const home = pagePath('home', lang);
   const title = `${d['support.title']} — Vol Radar`;
   const radios = WALLETS.map((_, i) => `<input type="radio" name="net" id="net${i}"${i === 0 ? ' checked' : ''} />`).join('');
-  const labels = WALLETS.map((w, i) => `<label for="net${i}"><i style="background:${w.color}"></i>${esc(w.label)}</label>`).join('');
+  const labels = WALLETS.map((w, i) => `<label for="net${i}"><i style="background:${w.color}"></i><small>${w.token}</small>${esc(w.label)}</label>`).join('');
   const cards = WALLETS.map(
     (w, i) => `<section class="card c${i}">
             ${qrSvg(w.address, `QR · ${w.token} ${w.label}`)}

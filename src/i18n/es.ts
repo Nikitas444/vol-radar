@@ -177,7 +177,7 @@ export const es: Dict = {
 
   'support.title': 'Donar',
   'support.copied': 'Copiado',
-  'support.note': 'Envía solo USDT en la red indicada en la tarjeta.',
+  'support.note': 'Envía solo el token indicado en la tarjeta y por la red indicada.',
   'support.joke': 'Esto no es un consejo financiero. Es una petición financiera.',
   'support.why': 'Sin anuncios, sin registro, sin inversores. Solo quedas tú.',
   'support.thanks': '¡Gracias!',

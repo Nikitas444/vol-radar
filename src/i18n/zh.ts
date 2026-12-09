@@ -177,7 +177,7 @@ export const zh: Dict = {
 
   'support.title': '捐赠',
   'support.copied': '已复制',
-  'support.note': '请仅通过卡片上标明的网络发送 USDT。',
+  'support.note': '请仅发送卡片上标明的代币，并使用标明的网络。',
   'support.joke': '不构成投资建议，只构成一杯奶茶。',
   'support.why': '没有广告，无需注册，也没有投资人。只剩下你了。',
   'support.thanks': '谢谢！',

@@ -3,7 +3,7 @@
  * tests/unit/support.test.ts checks every checksum, so an edit here must keep them valid.
  */
 export interface Wallet {
-  token: 'USDT';
+  token: 'USDT' | 'USDC' | 'BTC';
   /** short name on the network switch */
   label: string;
   /** every network this one address accepts the token on */
@@ -32,4 +32,7 @@ export const WALLETS: Wallet[] = [
     address: '0x18efcd0be19b10560223d28f41e91094307336f9581b4c5bb3b0f8e29986f9d3',
     color: '#06f7f7',
   },
+  // USDC is taken on Ethereum only: the same address, but say so on a card of its own
+  { token: 'USDC', label: 'Ethereum', networks: ['Ethereum'], address: '0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5', color: '#2775ca' },
+  { token: 'BTC', label: 'Bitcoin', networks: ['Bitcoin'], address: 'bc1q4ezj3s4dgdcdtc6g34cqg2xfper37cq30ayx8v', color: '#f7931a' },
 ];

@@ -177,7 +177,7 @@ export const ko: Dict = {
 
   'support.title': '후원',
   'support.copied': '복사됨',
-  'support.note': '카드에 표시된 네트워크로 USDT만 보내 주세요.',
+  'support.note': '카드에 표시된 토큰만, 표시된 네트워크로 보내 주세요.',
   'support.joke': '투자 권유가 아닙니다. 커피 한 잔 권유입니다.',
   'support.why': '광고도, 가입도, 투자자도 없습니다. 남은 건 여러분뿐입니다.',
   'support.thanks': '감사합니다!',
