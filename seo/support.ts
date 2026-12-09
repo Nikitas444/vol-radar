@@ -28,6 +28,10 @@ export const WALLETS: Wallet[] = [
   { token: 'USDT', network: 'TON', address: 'UQALc6MozDxPAPxgGIVVxasj0JQlDMiVsThpnduSFFyQ_ZQY', color: '#0098ea' },
   { token: 'USDT', network: 'Arbitrum', address: EVM, color: '#28a0f0' },
   { token: 'USDT', network: 'Aptos', address: '0x18efcd0be19b10560223d28f41e91094307336f9581b4c5bb3b0f8e29986f9d3', color: '#06f7f7' },
+  // USDC on Solana goes to a wallet of its own, not to the one SOL and USDT use
+  { token: 'USDC', network: 'Solana', address: 'ALoFdCLwRcPoeK4gu7B5P6uHqSb5S9vLfcQgk8QnVmoq', color: '#9945ff' },
+  // …and on BNB Chain to an address of its own as well: not the EVM address above
+  { token: 'USDC', network: 'BNB Chain', address: '0xa8AB0dA532B7EEb4B3641Ba7b245eCF161868A74', color: '#f0b90b' },
   { token: 'USDC', network: 'Ethereum', address: EVM, color: '#8a92b2' },
   { token: 'BTC', network: 'Bitcoin', address: 'bc1q4ezj3s4dgdcdtc6g34cqg2xfper37cq30ayx8v', color: '#f7931a' },
   { token: 'ETH', network: 'Ethereum', address: EVM, color: '#8a92b2' },

@@ -351,6 +351,10 @@ const SUPPORT_CSS =
       return (
         on(`tok${t}`, '.toks') +
         `#tok${t}:checked~.nt${t}{display:grid}` +
+        // a short row is laid out as equal parts on a phone and as plain chips on a computer
+        (wallets.length <= 4
+          ? `.nt${t}{grid-template-columns:repeat(${wallets.length},1fr)}.nt${t} label{grid-column:auto!important}@media (min-width:561px){.nt${t}{grid-template-columns:repeat(${wallets.length},max-content)}.nt${t} label{padding:0 14px}}`
+          : '') +
         wallets.map((_, n) => on(`net${t}_${n}`, `.nt${t}`) + `#tok${t}:checked~#net${t}_${n}:checked~.k${t}_${n}{display:flex}`).join('')
       );
     })

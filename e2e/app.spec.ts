@@ -374,8 +374,16 @@ test('support: the heart next to the filters opens the donation page; an address
   await expect(card.locator('.net')).toHaveText('BTC Bitcoin');
   await expect(card.locator('code')).toHaveText('bc1q4ezj3s4dgdcdtc6g34cqg2xfper37cq30ayx8v');
   await expect(page.locator('.nets:visible')).toHaveCount(0);
+  // USDC: three networks, each with its own address
   await pick('USDC').click();
+  await expect(card.locator('.net')).toHaveText('USDC Solana');
+  await expect(card.locator('code')).toHaveText('ALoFdCLwRcPoeK4gu7B5P6uHqSb5S9vLfcQgk8QnVmoq');
+  await pick('BNB Chain').click();
+  await expect(card.locator('.net')).toHaveText('USDC BNB Chain');
+  await expect(card.locator('code')).toHaveText('0xa8AB0dA532B7EEb4B3641Ba7b245eCF161868A74');
+  await pick('Ethereum').click();
   await expect(card.locator('.net')).toHaveText('USDC Ethereum');
+  await expect(card.locator('code')).toHaveText('0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5');
   // back to USDT: the network picked before is still there
   await pick('USDT').click();
   await expect(card).toHaveCount(1);
