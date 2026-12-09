@@ -5,7 +5,7 @@
  *   the index has no match. CDN-cached per query for 10 min.
  */
 import type { Coin } from '../src/types/market';
-import { buildCoinsByIds, fetchJsonCached, normalizeCoinGecko } from './markets';
+import { buildCoinsByIds, fetchJsonCached, normalizeCoinGecko } from './markets.js';
 
 const LIMIT = 8;
 const INDEX_PAGES = 4; // × 250 = top 1000

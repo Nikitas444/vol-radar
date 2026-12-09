@@ -4,7 +4,7 @@
  * Proxies CoinGecko /coins/{id}/market_chart, thins it to ≤ 240 points and caches it on the CDN
  * (5 min for 1d/7d, 1 h for 30d/365d) so popular coins cost the free upstream almost nothing.
  */
-import { fetchJsonCached } from './markets';
+import { fetchJsonCached } from './markets.js';
 
 export const CHART_DAYS = [1, 7, 30, 365] as const;
 const MAX_POINTS = 240;
