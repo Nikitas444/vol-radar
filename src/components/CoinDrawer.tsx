@@ -4,6 +4,7 @@ import { TF_LABEL, TIMEFRAMES } from '../lib/constants';
 import { changeClass, formatCompact, formatPct, formatPrice, formatRatio } from '../lib/format';
 import { hotReason, volRatio } from '../lib/metrics';
 import { Sparkline } from './Sparkline';
+import { useI18n } from '../i18n';
 import { CoinLogo } from './SearchBox';
 import { cx, Icon } from './ui';
 
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export function CoinDrawer({ coin, tf, starred, onToggleStar, onClose }: Props) {
+  const { t } = useI18n();
   const [dragY, setDragY] = useState(0);
   const startY = useRef<number | null>(null);
   const hot = hotReason(coin);
@@ -32,8 +34,8 @@ export function CoinDrawer({ coin, tf, starred, onToggleStar, onClose }: Props) 
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label={`${coin.name} details`}>
-      <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/45 md:bg-black/25" />
+    <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label={t('drawer.aria', { name: coin.name })}>
+      <button type="button" aria-label={t('close')} onClick={onClose} className="absolute inset-0 bg-black/45 md:bg-black/25" />
       <aside
         className="glass animate-sheet-in absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-3xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:inset-x-auto md:top-3 md:right-3 md:bottom-3 md:max-h-none md:w-[380px] md:rounded-2xl md:animate-drawer-in"
         style={dragY ? { transform: `translateY(${dragY}px)` } : undefined}
@@ -61,7 +63,7 @@ export function CoinDrawer({ coin, tf, starred, onToggleStar, onClose }: Props) 
             </div>
             <div className="text-[13px] font-semibold text-slate-500">{coin.symbol}</div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2.5 text-slate-400 hover:bg-white/10 hover:text-white">
+          <button type="button" onClick={onClose} aria-label={t('close')} className="rounded-lg p-2.5 text-slate-400 hover:bg-white/10 hover:text-white">
             <Icon.X />
           </button>
         </div>
@@ -84,27 +86,22 @@ export function CoinDrawer({ coin, tf, starred, onToggleStar, onClose }: Props) 
 
         <div className="glass-inset mt-3 rounded-xl p-3">
           <div className="mb-1 flex items-center justify-between text-[11px] font-semibold text-slate-500">
-            <span>7D PRICE</span>
-            {coin.sparklineSynthetic && <span title="Interpolated from % changes — the fallback provider has no history">approx.</span>}
+            <span>{t('drawer.price7d')}</span>
+            {coin.sparklineSynthetic && <span title={t('drawer.approxHint')}>{t('drawer.approx')}</span>}
           </div>
           <Sparkline data={coin.sparkline} />
         </div>
 
         <dl className="mt-3 grid grid-cols-2 gap-1.5 text-[13px]">
-          <Stat label="Market Cap" value={formatCompact(coin.marketCap)} />
-          <Stat label="Volume 24h" value={formatCompact(coin.volume24h)} />
-          <Stat
-            label="Vol / MCap"
-            value={formatRatio(ratio)}
-            accent={ratio > 0.25}
-            hint="Turnover: share of market cap traded in 24h. Above 25% is anomalous."
-          />
-          <Stat label="Rank" value={`#${coin.rank}`} />
+          <Stat label={t('stat.marketCap')} value={formatCompact(coin.marketCap)} />
+          <Stat label={t('stat.volume')} value={formatCompact(coin.volume24h)} />
+          <Stat label={t('stat.ratio')} value={formatRatio(ratio)} accent={ratio > 0.25} hint={t('stat.ratioHint')} />
+          <Stat label={t('stat.rank')} value={`#${coin.rank}`} />
         </dl>
 
         {hot && (
           <div className="mt-3 flex items-center gap-2 rounded-xl border border-hot/30 bg-hot/10 px-3 py-2 text-[12px] font-semibold text-hot">
-            <Icon.Flame width={14} height={14} /> Hot mover — {hot}
+            <Icon.Flame width={14} height={14} /> {t('hot.mover', { r: hot })}
           </div>
         )}
 
@@ -119,7 +116,7 @@ export function CoinDrawer({ coin, tf, starred, onToggleStar, onClose }: Props) 
                 : 'border-white/10 bg-white/[0.05] text-white hover:bg-white/10',
             )}
           >
-            <Icon.Star filled={starred} /> {starred ? 'In Watchlist' : 'Add to Watchlist'}
+            <Icon.Star filled={starred} /> {starred ? t('watch.in') : t('watch.add')}
           </button>
           <div className="grid grid-cols-2 gap-2">
             <ExtLink href={cgUrl}>CoinGecko</ExtLink>

@@ -3,7 +3,8 @@ import type { Coin, SizeMetric, Timeframe, ViewMode } from './types/market';
 import type { BubbleEngine } from './canvas/engine';
 import type { SnapshotFormat, SnapshotInput } from './canvas/snapshot';
 import { TF_LABEL, TIMEFRAMES } from './lib/constants';
-import { applyPreset, PRESET_IDS, PRESETS, presetLabel, type PresetId } from './lib/presets';
+import { applyPreset, PRESET_IDS, presetLabel, type PresetId } from './lib/presets';
+import { useI18n } from './i18n';
 import { searchCoins } from './lib/metrics';
 import { TF_SCALE } from './canvas/colors';
 import { useMarkets } from './hooks/useMarkets';
@@ -44,6 +45,7 @@ function sanitizeSettings(raw: unknown): Settings {
 const EMPTY_COINS: Coin[] = [];
 
 export default function App() {
+  const { t } = useI18n();
   const { data, error, loading, refresh, cooldownUntil } = useMarkets();
   const { watchlist, toggle } = useWatchlist();
   const [settings, setSettings] = useLocalStorage<Settings>('vol-radar:settings', DEFAULT_SETTINGS, sanitizeSettings);
@@ -64,7 +66,7 @@ export default function App() {
   const ctx = useMemo(() => ({ tf, watchlist, hideStables }), [tf, watchlist, hideStables]);
   const visible = useMemo(() => applyPreset(allCoins, preset, ctx), [allCoins, preset, ctx]);
   const counts = useMemo(
-    () => Object.fromEntries(PRESETS.map((p) => [p.id, applyPreset(allCoins, p.id, ctx).length])) as Record<PresetId, number>,
+    () => Object.fromEntries(PRESET_IDS.map((id) => [id, applyPreset(allCoins, id, ctx).length])) as Record<PresetId, number>,
     [allCoins, ctx],
   );
   const highlight = useMemo(() => {
@@ -156,13 +158,13 @@ export default function App() {
       {view !== 'table' && (initialLoading || (data && visible.length === 0) || (!data && error)) && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6" style={{ paddingTop: insetTop }}>
           <div className="glass pointer-events-auto max-w-sm rounded-2xl p-5 text-center">
-            {initialLoading && <div className="animate-pulse text-sm text-slate-400">Scanning the market…</div>}
+            {initialLoading && <div className="animate-pulse text-sm text-slate-400">{t('state.scanning')}</div>}
             {!data && error && (
               <>
-                <div className="text-sm font-semibold text-down">Couldn’t load market data</div>
+                <div className="text-sm font-semibold text-down">{t('state.loadError')}</div>
                 <div className="mt-1 text-xs text-slate-500">{error}</div>
                 <button type="button" onClick={refresh} className="mt-3 rounded-lg bg-white/10 px-3 py-1.5 text-sm text-white hover:bg-white/15">
-                  Retry
+                  {t('state.retry')}
                 </button>
               </>
             )}
@@ -170,10 +172,10 @@ export default function App() {
               <div className="text-sm text-slate-400">
                 {preset === 'watchlist' ? (
                   <>
-                    Your watchlist is empty. Open any coin and tap <span className="text-amber-300">★ Add to Watchlist</span>.
+                    {t('state.emptyWatchlist')} <span className="text-amber-300">★ {t('watch.add')}</span>.
                   </>
                 ) : (
-                  <>No coins match “{presetLabel(preset)}” right now.</>
+                  <>{t('state.emptyPreset', { p: presetLabel(preset) })}</>
                 )}
               </div>
             )}
@@ -228,14 +230,14 @@ export default function App() {
               type="button"
               onClick={() => setFrozen((f) => !f)}
               aria-pressed={frozen}
-              aria-label={frozen ? 'Resume' : 'Freeze'}
+              aria-label={frozen ? t('resume') : t('freeze')}
               className={cx(
                 'pointer-events-auto inline-flex h-12 items-center gap-2 rounded-2xl border px-4 text-sm font-semibold sm:hidden',
                 frozen ? 'border-up bg-up text-[#101010]' : 'glass text-slate-200',
               )}
             >
               {frozen ? <Icon.Play /> : <Icon.Pause />}
-              {frozen ? 'Resume' : 'Freeze'}
+              {frozen ? t('resume') : t('freeze')}
             </button>
           )}
           <Legend tf={tf} />
@@ -267,6 +269,7 @@ export default function App() {
 }
 
 function Legend({ tf }: { tf: Timeframe }) {
+  const { t } = useI18n();
   const s = TF_SCALE[tf];
   return (
     <div className="glass pointer-events-auto hidden h-10 items-center gap-3 rounded-xl px-3 text-[11px] font-semibold text-slate-400 tabular-nums sm:flex">
@@ -276,8 +279,8 @@ function Legend({ tf }: { tf: Timeframe }) {
         <span className="text-slate-600">{TF_LABEL[tf]}</span>
       </span>
       <span className="h-4 w-px bg-white/10" />
-      <span className="flex items-center gap-1.5" title="Vol/MCap > 25% or |1h| ≥ 4%">
-        <span className="h-2.5 w-2.5 rounded-full shadow-[0_0_8px_2px_rgba(245,197,66,0.7)] ring-1 ring-hot" /> Hot
+      <span className="flex items-center gap-1.5" title={t('legend.hot.hint')}>
+        <span className="h-2.5 w-2.5 rounded-full shadow-[0_0_8px_2px_rgba(245,197,66,0.7)] ring-1 ring-hot" /> {t('legend.hot')}
       </span>
     </div>
   );

@@ -1,5 +1,6 @@
 import type { Coin, Sentiment, SizeMetric, Timeframe } from '../types/market';
-import { METRIC_LABEL, TF_LABEL } from '../lib/constants';
+import { TF_LABEL } from '../lib/constants';
+import { getLocale, t } from '../i18n';
 import { formatPct, formatPrice } from '../lib/format';
 import { isHot } from '../lib/metrics';
 import { changeColor, NEON, rgba } from './colors';
@@ -10,9 +11,9 @@ import type { SnapshotItem } from './engine';
 
 export type SnapshotFormat = 'x' | 'story';
 
-export const SNAPSHOT_SIZES: Record<SnapshotFormat, { w: number; h: number; label: string }> = {
-  x: { w: 1200, h: 675, label: 'X / Twitter · 1200×675' },
-  story: { w: 1080, h: 1920, label: 'Stories · 1080×1920' },
+export const SNAPSHOT_SIZES: Record<SnapshotFormat, { w: number; h: number }> = {
+  x: { w: 1200, h: 675 },
+  story: { w: 1080, h: 1920 },
 };
 
 export interface SnapshotInput {
@@ -89,7 +90,7 @@ async function render(input: SnapshotInput, withImages: boolean): Promise<Blob> 
   // --- header
   const date = new Date(input.updatedAt || Date.now());
   const dateStr =
-    date.toLocaleString('en-GB', {
+    date.toLocaleString(getLocale(), {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -108,9 +109,11 @@ async function render(input: SnapshotInput, withImages: boolean): Promise<Blob> 
   ctx.fillStyle = 'rgba(203,213,225,0.7)';
   ctx.font = `500 ${15 * S}px ${CANVAS_FONT}`;
   ctx.fillText(
-    `${input.presetLabel} · ${TF_LABEL[tf]} · sized by ${METRIC_LABEL[input.metric]}`,
+    t('snap.subtitle', { preset: input.presetLabel, tf: TF_LABEL[tf], metric: t(`metric.${input.metric}`) }),
     pad + 56 * S,
     brandY + 28 * S,
+    // keep clear of the date / mood pill on the right in the 1200×675 layout
+    story ? w - pad * 2 - 56 * S : w * 0.55,
   );
 
   if (story) {
@@ -147,7 +150,7 @@ async function render(input: SnapshotInput, withImages: boolean): Promise<Blob> 
   ctx.textAlign = 'left';
   ctx.fillStyle = 'rgba(203,213,225,0.6)';
   ctx.font = `700 ${12 * S}px ${CANVAS_FONT}`;
-  ctx.fillText(`TOP GAINERS · ${TF_LABEL[tf]}`, pad, footTop + (story ? 50 : 22));
+  ctx.fillText(t('snap.topGainers', { tf: TF_LABEL[tf] }), pad, footTop + (story ? 50 : 22));
 
   if (story) {
     const cardH = 84;
@@ -252,7 +255,7 @@ function moodPill(
   S: number,
   align: 'left' | 'right',
 ): void {
-  const text = `Mood ${s.index} · ${s.label} · MCap-weighted ${formatPct(s.weightedChange[tf])}`;
+  const text = t('snap.mood', { i: s.index, label: t(`mood.${s.label}`), v: formatPct(s.weightedChange[tf]) });
   ctx.font = `600 ${13 * S}px ${CANVAS_FONT}`;
   const tw = ctx.measureText(text).width;
   const ph = 28 * S;

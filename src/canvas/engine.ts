@@ -1,5 +1,6 @@
 import type { CanvasMode, Coin, SizeMetric, Timeframe } from '../types/market';
 import { TF_LABEL } from '../lib/constants';
+import { t } from '../i18n';
 import { isHot } from '../lib/metrics';
 import { NEON, rgba } from './colors';
 import { CANVAS_FONT, drawBubble, type RingKind } from './drawBubble';
@@ -90,13 +91,6 @@ const DRIFT_STEER = 0.025;
 const SLOP = 0.6;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-const QUADRANT_LABELS = {
-  tl: 'Дамп на объёме',
-  tr: 'Высокий объём + Рост',
-  bl: 'Слабость без интереса',
-  br: 'Тихий рост',
-  top: 'Накопление / Аномалия объёма',
-};
 
 export class BubbleEngine {
   private readonly canvas: HTMLCanvasElement;
@@ -567,7 +561,7 @@ export class BubbleEngine {
       ctx.textAlign = 'left';
       ctx.textBaseline = 'bottom';
       ctx.font = `600 ${narrow ? 9 : 10}px ${CANVAS_FONT}`;
-      ctx.fillText('HOT · Vol/MCap > 25%', p.x + 6, yHot - 3);
+      ctx.fillText(t('quad.hot'), p.x + 6, yHot - 3);
     }
 
     // quadrant captions
@@ -575,31 +569,33 @@ export class BubbleEngine {
     ctx.font = `600 ${fs}px ${CANVAS_FONT}`;
     ctx.fillStyle = 'rgba(255,255,255,0.16)';
     const padIn = 12;
+    // long translations (de/fr) are squeezed rather than allowed to collide in the middle
+    const half = Math.max(40, (p.w / 2) - padIn * 2);
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
-    ctx.fillText(QUADRANT_LABELS.tl, p.x + padIn, p.y + padIn);
+    ctx.fillText(t('quad.tl'), p.x + padIn, p.y + padIn, half);
     ctx.textAlign = 'right';
-    ctx.fillText(QUADRANT_LABELS.tr, p.x + p.w - padIn, p.y + padIn);
+    ctx.fillText(t('quad.tr'), p.x + p.w - padIn, p.y + padIn, half);
     ctx.textBaseline = 'bottom';
-    ctx.fillText(QUADRANT_LABELS.br, p.x + p.w - padIn, p.y + p.h - padIn);
+    ctx.fillText(t('quad.br'), p.x + p.w - padIn, p.y + p.h - padIn, half);
     ctx.textAlign = 'left';
-    ctx.fillText(QUADRANT_LABELS.bl, p.x + padIn, p.y + p.h - padIn);
+    ctx.fillText(t('quad.bl'), p.x + padIn, p.y + p.h - padIn, half);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.fillStyle = rgba(NEON, 0.22);
-    ctx.fillText(QUADRANT_LABELS.top, x0, p.y + padIn + fs * 1.8);
+    ctx.fillText(t('quad.top'), x0, p.y + padIn + fs * 1.8, p.w - padIn * 2);
 
     // axis titles
     ctx.fillStyle = 'rgba(203,213,225,0.5)';
     ctx.font = `600 ${narrow ? 10 : 11}px ${CANVAS_FONT}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'top';
-    ctx.fillText(`Изменение цены · ${TF_LABEL[this.opts.tf]} →`, p.x + p.w, p.y + p.h + (narrow ? 18 : 22));
+    ctx.fillText(t('quad.xAxis', { tf: TF_LABEL[this.opts.tf] }), p.x + p.w, p.y + p.h + (narrow ? 18 : 22));
     ctx.save();
     ctx.translate(p.x - (narrow ? 26 : 48), p.y);
     ctx.rotate(-Math.PI / 2);
     ctx.textAlign = 'right';
-    ctx.fillText('Vol / MCap (log) →', 0, 0);
+    ctx.fillText(t('quad.yAxis'), 0, 0);
     ctx.restore();
 
     ctx.restore();

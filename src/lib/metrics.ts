@@ -1,4 +1,5 @@
 import type { Coin, Timeframe } from '../types/market';
+import { t } from '../i18n';
 import { HOT_1H, HOT_RATIO } from './constants';
 
 export const volRatio = (c: Coin): number => (c.marketCap > 0 ? c.volume24h / c.marketCap : 0);
@@ -13,8 +14,8 @@ export function isHot(c: Coin): boolean {
 export function hotReason(c: Coin): string | null {
   if (c.isStable) return null;
   const reasons: string[] = [];
-  if (volRatio(c) > HOT_RATIO) reasons.push('abnormal turnover');
-  if (Math.abs(c.change['1h'] ?? 0) >= HOT_1H) reasons.push('sharp 1h move');
+  if (volRatio(c) > HOT_RATIO) reasons.push(t('hot.turnover'));
+  if (Math.abs(c.change['1h'] ?? 0) >= HOT_1H) reasons.push(t('hot.move1h'));
   return reasons.length ? reasons.join(' + ') : null;
 }
 

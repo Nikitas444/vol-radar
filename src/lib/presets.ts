@@ -1,25 +1,10 @@
 import type { Coin, Timeframe } from '../types/market';
+import { t } from '../i18n';
 import { isHot } from './metrics';
 
 export type PresetId = 'top100' | 'hot' | 'gainers' | 'losers' | 'ai' | 'meme' | 'l1' | 'watchlist';
 
-export interface PresetDef {
-  id: PresetId;
-  label: string;
-}
-
-export const PRESETS: PresetDef[] = [
-  { id: 'top100', label: 'Top 100' },
-  { id: 'hot', label: 'Hot Volume' },
-  { id: 'gainers', label: 'Gainers' },
-  { id: 'losers', label: 'Losers' },
-  { id: 'ai', label: 'AI & DePIN' },
-  { id: 'meme', label: 'Memecoins' },
-  { id: 'l1', label: 'Layer 1' },
-  { id: 'watchlist', label: 'Watchlist ★' },
-];
-
-export const PRESET_IDS = PRESETS.map((p) => p.id);
+export const PRESET_IDS: PresetId[] = ['top100', 'hot', 'gainers', 'losers', 'ai', 'meme', 'l1', 'watchlist'];
 
 const AI_DEPIN = new Set([
   'TAO', 'FET', 'RENDER', 'RNDR', 'NEAR', 'ICP', 'FIL', 'AR', 'AKT', 'GRT', 'WLD', 'AIOZ', 'IO', 'THETA', 'HNT',
@@ -72,4 +57,5 @@ export function applyPreset(coins: Coin[], preset: PresetId, ctx: PresetContext)
   }
 }
 
-export const presetLabel = (id: PresetId): string => PRESETS.find((p) => p.id === id)?.label ?? id;
+/** translated in the current language */
+export const presetLabel = (id: PresetId): string => t(`preset.${id}`);

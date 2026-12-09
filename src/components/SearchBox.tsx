@@ -3,6 +3,7 @@ import type { Coin, Timeframe } from '../types/market';
 import { changeClass, formatPct, formatPrice } from '../lib/format';
 import { searchCoins } from '../lib/metrics';
 import { supportsCors } from '../canvas/imageCache';
+import { useI18n } from '../i18n';
 import { cx, Icon } from './ui';
 
 interface Props {
@@ -20,6 +21,7 @@ interface Props {
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
 export function SearchBox({ coins, query, tf, onQuery, onPick, inputRef, className, onBlurEmpty }: Props) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(0);
   const results = useMemo(() => searchCoins(coins, query, 8), [coins, query]);
@@ -63,14 +65,14 @@ export function SearchBox({ coins, query, tf, onQuery, onPick, inputRef, classNa
               inputRef.current?.blur();
             }
           }}
-          placeholder="Search coin…"
-          aria-label="Search coin by ticker or name"
+          placeholder={t('search.placeholder')}
+          aria-label={t('search.aria')}
           className="w-full min-w-0 bg-transparent text-base sm:text-[13px] text-white placeholder:text-slate-500 focus:outline-none"
           spellCheck={false}
           autoComplete="off"
         />
         {query ? (
-          <button type="button" aria-label="Clear search" onClick={() => onQuery('')} className="text-slate-500 hover:text-white">
+          <button type="button" aria-label={t('search.clear')} onClick={() => onQuery('')} className="text-slate-500 hover:text-white">
             <Icon.X width={14} height={14} />
           </button>
         ) : (
@@ -82,7 +84,7 @@ export function SearchBox({ coins, query, tf, onQuery, onPick, inputRef, classNa
 
       {open && query && (
         <div className="glass absolute top-11 right-0 left-0 z-50 overflow-hidden rounded-xl py-1 sm:min-w-72">
-          {results.length === 0 && <div className="px-3 py-2.5 text-[13px] text-slate-500">No coins match “{query}”</div>}
+          {results.length === 0 && <div className="px-3 py-2.5 text-[13px] text-slate-500">{t('search.none', { q: query })}</div>}
           {results.map((c, i) => (
             <button
               key={c.id}

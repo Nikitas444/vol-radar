@@ -5,6 +5,7 @@ import { TF_LABEL } from '../lib/constants';
 import { changeClass, formatCompact, formatPct, formatPrice, formatRatio } from '../lib/format';
 import { hotReason, volRatio } from '../lib/metrics';
 import { CoinLogo } from './SearchBox';
+import { useI18n } from '../i18n';
 import { cx } from './ui';
 
 interface Props {
@@ -24,6 +25,7 @@ interface Props {
 }
 
 export function BubbleCanvas(p: Props) {
+  const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<Coin | null>(null);
@@ -82,7 +84,7 @@ export function BubbleCanvas(p: Props) {
 
   return (
     <div className={cx('absolute inset-0', !p.active && 'invisible')}>
-      <canvas ref={canvasRef} className="block h-full w-full touch-none select-none" aria-label="Crypto bubbles chart" />
+      <canvas ref={canvasRef} className="block h-full w-full touch-none select-none" aria-label={t('canvas.aria')} />
       <div
         ref={tipRef}
         className={cx(
@@ -97,6 +99,7 @@ export function BubbleCanvas(p: Props) {
 }
 
 function HoverCard({ coin, tf }: { coin: Coin; tf: Timeframe }) {
+  const { t } = useI18n();
   const hot = hotReason(coin);
   return (
     <>
@@ -116,14 +119,14 @@ function HoverCard({ coin, tf }: { coin: Coin; tf: Timeframe }) {
         </span>
       </div>
       <div className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
-        <span className="text-slate-500">MCap</span>
+        <span className="text-slate-500">{t('table.mcap')}</span>
         <span className="text-right text-slate-300">{formatCompact(coin.marketCap)}</span>
-        <span className="text-slate-500">Vol 24h</span>
+        <span className="text-slate-500">{t('table.vol')}</span>
         <span className="text-right text-slate-300">{formatCompact(coin.volume24h)}</span>
-        <span className="text-slate-500">Vol/MCap</span>
+        <span className="text-slate-500">{t('table.ratio')}</span>
         <span className={cx('text-right', hot ? 'font-semibold text-hot' : 'text-slate-300')}>{formatRatio(volRatio(coin))}</span>
       </div>
-      {hot && <div className="mt-2 rounded-md bg-hot/10 px-2 py-1 text-[10px] font-semibold text-hot uppercase">Hot · {hot}</div>}
+      {hot && <div className="mt-2 rounded-md bg-hot/10 px-2 py-1 text-[10px] font-semibold text-hot uppercase">{t('hot.label')} · {hot}</div>}
     </>
   );
 }

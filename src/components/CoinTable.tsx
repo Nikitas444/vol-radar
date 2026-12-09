@@ -4,6 +4,7 @@ import { TF_LABEL, TIMEFRAMES } from '../lib/constants';
 import { changeClass, formatCompact, formatPct, formatPrice, formatRatio } from '../lib/format';
 import { isHot, volRatio } from '../lib/metrics';
 import { CoinLogo } from './SearchBox';
+import { useI18n } from '../i18n';
 import { cx, Icon } from './ui';
 
 type SortKey = 'rank' | 'price' | Timeframe | 'marketCap' | 'volume' | 'ratio';
@@ -36,6 +37,7 @@ const value = (c: Coin, k: SortKey): number => {
 };
 
 export function CoinTable({ coins, tf, query, watchlist, onToggleStar, onSelect, insetTop }: Props) {
+  const { t } = useI18n();
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'rank', desc: false });
 
   const rows = useMemo(() => {
@@ -67,14 +69,14 @@ export function CoinTable({ coins, tf, query, watchlist, onToggleStar, onSelect,
         <table className="w-full text-[13px] tabular-nums">
           <thead className="sticky top-0 z-10 bg-[#0d1220]/95 text-left text-[11px] tracking-wide uppercase backdrop-blur">
             <tr>
-              <th className="w-8 px-1 sm:px-2" aria-label="Watchlist" />
+              <th className="w-8 px-1 sm:px-2" aria-label={t('table.watch')} />
               {th('rank', '#', 'w-10 hidden sm:table-cell')}
-              <th className="px-2 py-2.5 font-semibold text-slate-500">Coin</th>
-              {th('price', 'Price', 'text-right')}
-              {TIMEFRAMES.map((t) => th(t, TF_LABEL[t], cx('text-right', t !== tf && t !== '24h' && 'hidden sm:table-cell')))}
-              {th('marketCap', 'MCap', 'text-right hidden md:table-cell')}
-              {th('volume', 'Vol 24h', 'text-right hidden lg:table-cell')}
-              {th('ratio', 'Vol/MCap', 'text-right hidden md:table-cell')}
+              <th className="px-2 py-2.5 font-semibold text-slate-500">{t('table.coin')}</th>
+              {th('price', t('table.price'), 'text-right')}
+              {TIMEFRAMES.map((k) => th(k, TF_LABEL[k], cx('text-right', k !== tf && k !== '24h' && 'hidden sm:table-cell')))}
+              {th('marketCap', t('table.mcap'), 'text-right hidden md:table-cell')}
+              {th('volume', t('table.vol'), 'text-right hidden lg:table-cell')}
+              {th('ratio', t('table.ratio'), 'text-right hidden md:table-cell')}
             </tr>
           </thead>
           <tbody>
@@ -86,7 +88,7 @@ export function CoinTable({ coins, tf, query, watchlist, onToggleStar, onSelect,
                   <td className="px-1 sm:px-2">
                     <button
                       type="button"
-                      aria-label={starred ? `Remove ${c.symbol} from watchlist` : `Add ${c.symbol} to watchlist`}
+                      aria-label={starred ? t('watch.removeSym', { s: c.symbol }) : t('watch.addSym', { s: c.symbol })}
                       onClick={(e) => {
                         e.stopPropagation();
                         onToggleStar(c.symbol);
@@ -102,16 +104,16 @@ export function CoinTable({ coins, tf, query, watchlist, onToggleStar, onSelect,
                       <CoinLogo coin={c} size={22} />
                       <span className="font-semibold text-white">{c.symbol}</span>
                       <span className="hidden max-w-36 truncate text-slate-500 lg:inline">{c.name}</span>
-                      {isHot(c) && <Icon.Flame width={12} height={12} className="text-hot" aria-label="Hot" />}
+                      {isHot(c) && <Icon.Flame width={12} height={12} className="text-hot" aria-label={t('hot.label')} />}
                     </div>
                   </td>
                   <td className="px-2 text-right text-slate-200">{formatPrice(c.price)}</td>
-                  {TIMEFRAMES.map((t) => (
+                  {TIMEFRAMES.map((k) => (
                     <td
-                      key={t}
-                      className={cx('px-2 text-right font-semibold', changeClass(c.change[t]), t !== tf && t !== '24h' && 'hidden sm:table-cell')}
+                      key={k}
+                      className={cx('px-2 text-right font-semibold', changeClass(c.change[k]), k !== tf && k !== '24h' && 'hidden sm:table-cell')}
                     >
-                      {formatPct(c.change[t])}
+                      {formatPct(c.change[k])}
                     </td>
                   ))}
                   <td className="hidden px-2 text-right text-slate-300 md:table-cell">{formatCompact(c.marketCap)}</td>
@@ -124,7 +126,7 @@ export function CoinTable({ coins, tf, query, watchlist, onToggleStar, onSelect,
             })}
           </tbody>
         </table>
-        {rows.length === 0 && <div className="p-8 text-center text-sm text-slate-500">No coins to show.</div>}
+        {rows.length === 0 && <div className="p-8 text-center text-sm text-slate-500">{t('table.empty')}</div>}
       </div>
     </div>
   );

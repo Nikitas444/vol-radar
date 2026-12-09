@@ -14,11 +14,17 @@ interface SegmentedProps<T extends string> {
   size?: 'sm' | 'md';
   className?: string;
   ariaLabel: string;
+  /** phones: stretch to share the row with siblings and tighten paddings instead of overflowing */
+  fill?: boolean;
 }
 
-export function Segmented<T extends string>({ value, options, onChange, size = 'md', className, ariaLabel }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ value, options, onChange, size = 'md', className, ariaLabel, fill }: SegmentedProps<T>) {
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className={cx('glass-inset flex shrink-0 rounded-xl p-0.5', className)}>
+    <div
+      role="radiogroup"
+      aria-label={ariaLabel}
+      className={cx('glass-inset flex shrink-0 rounded-xl p-0.5', fill && 'max-sm:min-w-0 max-sm:flex-auto max-sm:shrink', className)}
+    >
       {options.map((o) => {
         const active = o.value === value;
         const tone = o.tone ?? 'neutral';
@@ -32,7 +38,8 @@ export function Segmented<T extends string>({ value, options, onChange, size = '
             onClick={() => onChange(o.value)}
             className={cx(
               'rounded-[9px] font-semibold whitespace-nowrap transition-colors',
-              size === 'sm' ? 'h-9 min-w-10 px-2.5 text-xs sm:h-8 sm:min-w-0' : 'h-10 px-2.5 text-[13px] sm:h-9 sm:px-3',
+              fill && 'max-sm:min-w-0 max-sm:flex-auto max-sm:px-1.5',
+              size === 'sm' ? 'h-9 min-w-10 px-2.5 text-xs sm:h-8 sm:min-w-0' : 'h-10 px-2 text-[13px] max-[379px]:px-1.5 max-[379px]:text-[12px] sm:h-9 sm:px-3',
               active
                 ? tone === 'down'
                   ? 'bg-down text-[#101010]'
@@ -171,6 +178,22 @@ export const Icon = {
     <svg {...base(p)}>
       <rect x="9" y="9" width="12" height="12" rx="2" />
       <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+    </svg>
+  ),
+  Globe: (p: IconProps) => (
+    <svg {...base(p)}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" />
+    </svg>
+  ),
+  ChevronDown: (p: IconProps) => (
+    <svg {...base(p)}>
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  ),
+  Check: (p: IconProps) => (
+    <svg {...base(p)}>
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
     </svg>
   ),
   Flame: (p: IconProps) => (
