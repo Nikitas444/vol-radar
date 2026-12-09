@@ -1,6 +1,7 @@
 import type { DataProvider, DataSource } from '../types/market';
 import { timeAgo } from '../lib/format';
 import { useNow } from '../hooks/useNow';
+import { useEffect, useState } from 'react';
 import { useI18n, type Key } from '../i18n';
 import { cx, Icon } from './ui';
 
@@ -26,6 +27,17 @@ export function FreshnessBadge(p: Props) {
   const { t } = useI18n();
   const providerLabel = (d: DataProvider) => (d === 'coingecko' ? 'CoinGecko' : d === 'coinpaprika' ? 'CoinPaprika' : t('provider.mock'));
   const now = useNow(1000);
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener('online', up);
+    window.addEventListener('offline', down);
+    return () => {
+      window.removeEventListener('online', up);
+      window.removeEventListener('offline', down);
+    };
+  }, []);
   const cooldown = Math.max(0, Math.ceil((p.cooldownUntil - now) / 1000));
   const age = p.updatedAt ? now - p.updatedAt : null;
   const stale = age !== null && age > 3 * 60_000;
@@ -49,6 +61,7 @@ export function FreshnessBadge(p: Props) {
         <div className="text-[10px] font-semibold tracking-wider text-slate-500">
           {style ? t(style.label) : '—'}
           {p.provider && p.provider !== 'mock' && ` · ${providerLabel(p.provider)}`}
+          {!online && <span className="text-amber-300"> · {t('fresh.noNet')}</span>}
         </div>
       </div>
       <button

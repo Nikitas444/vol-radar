@@ -21,6 +21,7 @@ import { CoinPanel } from './components/CoinPanel';
 import { fetchCoinsByIds } from './lib/api';
 import { ShareDialog } from './components/ShareDialog';
 import { FreshnessBadge } from './components/FreshnessBadge';
+import { PwaPrompts } from './components/PwaPrompts';
 
 interface Settings {
   view: ViewMode;
@@ -91,6 +92,17 @@ export default function App() {
   tabsRef.current = tabs;
   const { period: tf, size: metric, content, color } = tab;
   const patch = useCallback((p: Partial<Settings>) => setSettings((s) => ({ ...s, ...p })), [setSettings]);
+
+  // deep links (PWA shortcuts): ?view=physics|quadrant|table, ?preset=<id>
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const v = q.get('view');
+    const pr = q.get('preset');
+    const next: Partial<Settings> = {};
+    if (v === 'physics' || v === 'quadrant' || v === 'table') next.view = v;
+    if (pr && (PRESET_IDS as string[]).includes(pr)) next.preset = pr as PresetId;
+    if (Object.keys(next).length) patch(next);
+  }, [patch]);
 
   // presets work inside the selected rank page (like cryptobubbles.net); the watchlist spans every loaded page
   const pageCoins = data?.coins ?? EMPTY_COINS;
@@ -332,6 +344,7 @@ export default function App() {
         />
       )}
       {shareOpen && <ShareDialog buildInput={buildSnapshotInput} onClose={closeShare} />}
+      <PwaPrompts />
     </div>
   );
 }
