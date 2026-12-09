@@ -6,7 +6,9 @@
  *   /ru/ …       the other twelve languages    /ru/guide/ …
  */
 import { DICTS, HTML_LANG, isRtl, LANG_NAME, LANGS, type Key, type Lang } from '../src/i18n';
+import qrcode from 'qrcode-generator';
 import { GUIDE } from './copy';
+import { WALLETS } from './support';
 
 export const SITE_URL = 'https://vol-radar.vercel.app';
 export const DEFAULT_LANG: Lang = 'en';
@@ -31,12 +33,12 @@ const OG_LOCALE: Record<Lang, string> = {
 /** `lang="…"` plus `dir="rtl"` for Arabic */
 const htmlAttrs = (lang: Lang): string => `lang="${HTML_LANG[lang]}"${isRtl(lang) ? ' dir="rtl"' : ''}`;
 
-export type PageKind = 'home' | 'guide';
+export type PageKind = 'home' | 'guide' | 'support';
 
 /** site-relative path of a page, always with a trailing slash */
 export function pagePath(kind: PageKind, lang: Lang): string {
   const prefix = lang === DEFAULT_LANG ? '/' : `/${lang}/`;
-  return kind === 'home' ? prefix : `${prefix}guide/`;
+  return kind === 'home' ? prefix : `${prefix}${kind}/`;
 }
 
 export const pageUrl = (kind: PageKind, lang: Lang): string => SITE_URL + pagePath(kind, lang);
@@ -278,6 +280,88 @@ ${g.faq.map((q) => `            <h3>${f(q.q)}</h3>\n            <p>${f(q.a)}</p>
 }
 
 // ---------------------------------------------------------------------------
+// support page: donation addresses with a copy button and a QR code, built without client libraries
+
+/** QR code as an inline SVG path, dark modules on white (inverted codes trip up some wallet scanners) */
+export function qrSvg(text: string, label: string): string {
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  const n = qr.getModuleCount();
+  const quiet = 2;
+  let d = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) d += `M${x + quiet} ${y + quiet}h1v1h-1z`;
+  const size = n + quiet * 2;
+  return `<svg class="qr" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(label)}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#111"/></svg>`;
+}
+
+const SUPPORT_CSS =
+  GUIDE_CSS +
+  '.wrap{max-width:52rem}h1{margin-bottom:6px}.note{color:#94a3b8;font-size:14px;margin:0 0 22px}' +
+  '.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));gap:12px;padding:0;margin:0;list-style:none}' +
+  '.card{display:flex;gap:14px;align-items:center;padding:12px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)}' +
+  '.qr{flex:none;width:104px;height:104px;border-radius:8px}.info{min-width:0;flex:1;display:flex;flex-direction:column;gap:8px}' +
+  '.net{display:flex;align-items:center;gap:8px;font-weight:700;color:#fff;font-size:15px}.net i{width:9px;height:9px;border-radius:50%;flex:none}' +
+  '.net span{color:#94a3b8;font-weight:600}' +
+  // addresses are always left to right, also on the Arabic page
+  'code{direction:ltr;unicode-bidi:isolate;text-align:start;display:block;font:500 12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#e2e8f0;word-break:break-all}' +
+  '.copy{align-self:flex-start;display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#e2e8f0;font:600 13px system-ui,sans-serif;cursor:pointer}' +
+  '.copy:hover{border-color:rgba(255,255,255,.25)}.copy.done{border-color:#4dab73;color:#6fd49a}' +
+  '@media (max-width:420px){.qr{width:88px;height:88px}.card{gap:12px}}';
+
+/** copies the address; falls back to selecting it where the clipboard API is missing (http, old WebViews) */
+const COPY_JS = `document.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if(!b)return;var a=b.getAttribute('data-copy'),l=b.textContent;function ok(){b.textContent=b.getAttribute('data-done');b.classList.add('done');setTimeout(function(){b.textContent=l;b.classList.remove('done')},1600)}function sel(){var c=b.parentNode.querySelector('code'),r=document.createRange();r.selectNodeContents(c);var s=getSelection();s.removeAllRanges();s.addRange(r)}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(a).then(ok,sel);else sel()});`;
+
+export function renderSupport(lang: Lang): string {
+  const d = DICTS[lang];
+  const home = pagePath('home', lang);
+  const title = `${d['support.title']} — Vol Radar`;
+  const cards = WALLETS.map(
+    (w) => `<li class="card">
+          ${qrSvg(w.address, `QR · ${w.token} ${w.network}`)}
+          <div class="info">
+            <div class="net"><i style="background:${w.color}"></i>${w.token} <span>${esc(w.network)}</span></div>
+            <code>${esc(w.address)}</code>
+            <button type="button" class="copy" data-copy="${esc(w.address)}" data-done="${esc(d['support.copied'])} ✓">${esc(d['share.copy'])}</button>
+          </div>
+        </li>`,
+  ).join('\n        ');
+  return `<!doctype html>
+<html ${htmlAttrs(lang)}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111111" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>${esc(title)}</title>
+    <!-- a page of wallet addresses is no search result: kept out of the index and the sitemap -->
+    <meta name="robots" content="noindex, follow" />
+    <link rel="canonical" href="${pageUrl('support', lang)}" />
+    <style>${SUPPORT_CSS}</style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <a class="brand" href="${home}"><img src="/favicon.svg" alt="" width="28" height="28" /><span>VOL<b>·</b>RADAR</span></a>
+        <nav class="langs" aria-label="${esc(d['lang.label'])}">${langNav('support', lang)}</nav>
+      </header>
+      <main>
+        <h1>${esc(d['support.title'])}</h1>
+        <p class="note">${esc(d['support.note'])}</p>
+        <ul class="cards">
+        ${cards}
+        </ul>
+        <p><a class="cta" href="${home}">${esc(GUIDE[lang].cta)}</a></p>
+      </main>
+    </div>
+    <script>${COPY_JS}</script>
+  </body>
+</html>
+`;
+}
+
+// ---------------------------------------------------------------------------
 // sitemap.xml and robots.txt
 
 export function renderSitemap(lastmod: string): string {
@@ -354,6 +438,7 @@ export function buildSeoFiles(indexHtml: string, lastmod: string, manifest?: Web
     }
     files[`${dir}index.html`] = home;
     files[`${dir}guide/index.html`] = renderGuide(lang);
+    files[`${dir}support/index.html`] = renderSupport(lang);
   }
   files['sitemap.xml'] = renderSitemap(lastmod);
   files['robots.txt'] = renderRobots();

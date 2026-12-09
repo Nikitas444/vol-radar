@@ -175,6 +175,10 @@ export const tr: Dict = {
   'share.failed': 'Görüntü oluşturulamadı',
   'share.snapTitle': 'Vol Radar görüntüsü',
 
+  'support.title': 'Bağış',
+  'support.copied': 'Kopyalandı',
+  'support.note': 'Yalnızca kartta belirtilen ağda USDT gönderin.',
+
   'snap.subtitle': '{preset} · {tf} · boyut: {metric}',
   'snap.topGainers': 'EN ÇOK YÜKSELENLER · {tf}',
   'snap.mood': 'Duygu {i} · {label} · MCap ağırlıklı {v}',

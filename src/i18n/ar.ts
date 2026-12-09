@@ -176,6 +176,10 @@ export const ar: Dict = {
   'share.failed': 'تعذّر إنشاء الصورة',
   'share.snapTitle': 'لقطة Vol Radar',
 
+  'support.title': 'تبرّع',
+  'support.copied': 'تم النسخ',
+  'support.note': 'أرسل USDT فقط عبر الشبكة المذكورة في البطاقة.',
+
   'snap.subtitle': '{preset} · {tf} · الحجم حسب {metric}',
   'snap.topGainers': 'الأكثر ارتفاعًا · {tf}',
   'snap.mood': 'المزاج {i} · {label} · مرجّح {v}',

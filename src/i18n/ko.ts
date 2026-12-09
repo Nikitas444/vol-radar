@@ -175,6 +175,10 @@ export const ko: Dict = {
   'share.failed': '이미지를 만들지 못했습니다',
   'share.snapTitle': 'Vol Radar 스냅샷',
 
+  'support.title': '후원',
+  'support.copied': '복사됨',
+  'support.note': '카드에 표시된 네트워크로 USDT만 보내 주세요.',
+
   'snap.subtitle': '{preset} · {tf} · 크기: {metric}',
   'snap.topGainers': '상승률 상위 · {tf}',
   'snap.mood': '심리 {i} · {label} · 시총 가중 {v}',

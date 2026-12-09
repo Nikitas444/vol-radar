@@ -175,6 +175,10 @@ export const ja: Dict = {
   'share.failed': '画像を作成できませんでした',
   'share.snapTitle': 'Vol Radar スナップショット',
 
+  'support.title': '寄付',
+  'support.copied': 'コピーしました',
+  'support.note': 'カードに記載のネットワークで USDT のみを送ってください。',
+
   'snap.subtitle': '{preset} · {tf} · サイズ：{metric}',
   'snap.topGainers': '値上がり上位 · {tf}',
   'snap.mood': '市場心理 {i} · {label} · 時価総額加重 {v}',

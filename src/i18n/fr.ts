@@ -175,6 +175,10 @@ export const fr: Dict = {
   'share.failed': 'Échec de la génération',
   'share.snapTitle': 'Capture Vol Radar',
 
+  'support.title': 'Faire un don',
+  'support.copied': 'Copié',
+  'support.note': 'N’envoyez que de l’USDT, sur le réseau indiqué sur la carte.',
+
   'snap.subtitle': '{preset} · {tf} · taille : {metric}',
   'snap.topGainers': 'PLUS FORTES HAUSSES · {tf}',
   'snap.mood': 'Humeur {i} · {label} · pondéré {v}',

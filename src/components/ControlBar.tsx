@@ -4,7 +4,7 @@ import type { TabConfig } from '../lib/tabs';
 import { TabBar } from './TabBar';
 import { ALL_RANGE, PAGES, pageRange, type Page } from '../lib/constants';
 import { PRESET_IDS, presetLabel, type PresetId } from '../lib/presets';
-import { useI18n } from '../i18n';
+import { sitePath, useI18n } from '../i18n';
 import { cx, Icon, IconButton } from './ui';
 import { anchorFor, Popover, PopoverOption } from './Popover';
 
@@ -98,8 +98,12 @@ function ChipContent({ id, count, active }: { id: PresetId; count: number; activ
  * a single dropdown showing the active preset. An invisible copy of the full row is
  * measured, so the decision doesn't flip back and forth.
  */
+/** square «?» link to the donation page (a static page per language) */
+const SUPPORT_CLASS =
+  'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-sm font-bold text-slate-400 transition-colors hover:border-white/20 hover:text-white sm:h-8 sm:w-8';
+
 function PresetRow(p: PresetRowProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const rowRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -132,6 +136,12 @@ function PresetRow(p: PresetRowProps) {
     </label>
   );
 
+  const support = (
+    <a href={sitePath(lang, 'support')} aria-label={t('support.title')} title={t('support.title')} className={SUPPORT_CLASS}>
+      ?
+    </a>
+  );
+
   return (
     <div ref={rowRef} className="relative flex min-w-0 flex-1 items-center gap-1.5">
       {/* full-width copy used only for measuring */}
@@ -141,6 +151,7 @@ function PresetRow(p: PresetRowProps) {
             <ChipContent id={id} count={p.counts[id]} active={false} />
           </span>
         ))}
+        <span className={SUPPORT_CLASS} />
         <span className="ms-1 inline-flex shrink-0 items-center gap-1.5 px-1 text-xs font-medium whitespace-nowrap">
           <span className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
           {t('stables.hide')}
@@ -164,6 +175,7 @@ function PresetRow(p: PresetRowProps) {
             <ChipContent id={p.preset} count={p.counts[p.preset]} active />
             <Icon.ChevronDown width={14} height={14} className={cx('transition-transform', open && 'rotate-180')} />
           </button>
+          {support}
           <div className="flex-1" />
           {stables}
           {open && (
@@ -198,6 +210,7 @@ function PresetRow(p: PresetRowProps) {
               </button>
             );
           })}
+          {support}
           {stables}
         </>
       )}

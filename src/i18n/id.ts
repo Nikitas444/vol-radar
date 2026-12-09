@@ -175,6 +175,10 @@ export const id: Dict = {
   'share.failed': 'Gagal membuat gambar',
   'share.snapTitle': 'Snapshot Vol Radar',
 
+  'support.title': 'Donasi',
+  'support.copied': 'Disalin',
+  'support.note': 'Kirim hanya USDT di jaringan yang tertera pada kartu.',
+
   'snap.subtitle': '{preset} · {tf} · ukuran: {metric}',
   'snap.topGainers': 'KENAIKAN TERATAS · {tf}',
   'snap.mood': 'Sentimen {i} · {label} · dibobot MCap {v}',

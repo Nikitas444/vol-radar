@@ -337,3 +337,28 @@ test('trending: the hint can drop the filter, and a failing trending API breaks 
   expect(errors.every((e) => e.includes('502'))).toBe(true);
   errors.length = 0;
 });
+
+test('support: the «?» next to the filters opens the donation page; an address is copied in one tap', async ({ page, context }) => {
+  await mockApi(page);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/ru/?view=table');
+  const link = page.getByRole('link', { name: 'Донат' });
+  await expect(link).toHaveText('?');
+  // it sits between the filter (chips or the dropdown) and «Без стейблкоинов»
+  const stables = page.getByRole('checkbox', { name: 'Без стейблкоинов' });
+  expect((await link.boundingBox())!.x).toBeLessThan((await stables.boundingBox())!.x);
+  await link.click();
+
+  await expect(page).toHaveURL(/\/ru\/support\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Донат');
+  const cards = page.locator('li.card');
+  await expect(cards).toHaveCount(7);
+  await expect(page.getByRole('img', { name: /QR · USDT/ })).toHaveCount(7);
+  const tron = cards.filter({ hasText: 'TRON' });
+  await tron.getByRole('button', { name: 'Копировать' }).click();
+  await expect(tron.getByRole('button')).toHaveText('Скопировано ✓');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('TR4sGCxAGPDoBVpv79MjuexiRJGH4Aokjm');
+  // and back into the app
+  await page.getByRole('link', { name: 'Открыть радар' }).click();
+  await expect(page).toHaveURL(/\/ru\/$/);
+});

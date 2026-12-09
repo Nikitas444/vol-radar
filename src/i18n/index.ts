@@ -77,6 +77,9 @@ export function pathLang(pathname: string): Lang | null {
   return isLang(seg) && seg !== 'en' ? seg : null;
 }
 
+/** path of a page of the site in a language: sitePath('ru', 'support') → /ru/support/ */
+export const sitePath = (l: Lang, page = ''): string => (l === 'en' ? '/' : `/${l}/`) + (page ? `${page}/` : '');
+
 /** language page (/ru/) → ?lang= → saved choice → browser languages → English */
 function detect(): Lang {
   if (typeof window === 'undefined') return 'en';
@@ -126,7 +129,7 @@ export function setLang(l: Lang): void {
   }
   // on a language page the address follows the choice, so a reload or a shared link keeps it
   if (pathLang(window.location.pathname)) {
-    window.history.replaceState(window.history.state, '', (l === 'en' ? '/' : `/${l}/`) + window.location.search + window.location.hash);
+    window.history.replaceState(window.history.state, '', sitePath(l) + window.location.search + window.location.hash);
   }
   applyDocument();
   listeners.forEach((fn) => fn());

@@ -121,7 +121,8 @@ export default defineConfig({
         globIgnores: ['**/og.png'],
         navigateFallback: '/index.html',
         // sitemap.xml / robots.txt opened in a tab must not get the app shell
-        navigateFallbackDenylist: [/^\/api\//, /^\/_vercel\//, /\.(xml|txt)$/],
+        // the guide and support pages are static pages of their own, not routes of the app
+        navigateFallbackDenylist: [/^\/api\//, /^\/_vercel\//, /\.(xml|txt)$/, /^\/([a-z]{2}\/)?(guide|support)\/?$/],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {

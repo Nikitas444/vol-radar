@@ -175,6 +175,10 @@ export const de: Dict = {
   'share.failed': 'Erstellen fehlgeschlagen',
   'share.snapTitle': 'Vol Radar Snapshot',
 
+  'support.title': 'Spenden',
+  'support.copied': 'Kopiert',
+  'support.note': 'Nur USDT im auf der Karte angegebenen Netzwerk senden.',
+
   'snap.subtitle': '{preset} · {tf} · Größe: {metric}',
   'snap.topGainers': 'TOP-GEWINNER · {tf}',
   'snap.mood': 'Stimmung {i} · {label} · gewichtet {v}',

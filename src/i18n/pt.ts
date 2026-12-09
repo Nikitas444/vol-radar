@@ -175,6 +175,10 @@ export const pt: Dict = {
   'share.failed': 'Falha ao gerar a imagem',
   'share.snapTitle': 'Imagem do Vol Radar',
 
+  'support.title': 'Doar',
+  'support.copied': 'Copiado',
+  'support.note': 'Envie apenas USDT na rede indicada no cartão.',
+
   'snap.subtitle': '{preset} · {tf} · tamanho: {metric}',
   'snap.topGainers': 'MAIORES ALTAS · {tf}',
   'snap.mood': 'Humor {i} · {label} · ponderado {v}',

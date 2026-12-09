@@ -195,7 +195,7 @@ describe('sitemap and robots', () => {
 
   it('the build emits every file', () => {
     const files = Object.keys(buildSeoFiles(template, '2026-12-09')).sort();
-    expect(files).toHaveLength(LANGS.length * 2 + 2);
+    expect(files).toHaveLength(LANGS.length * 3 + 2);
     expect(files).toEqual(expect.arrayContaining(['index.html', 'guide/index.html', 'ru/index.html', 'ru/guide/index.html', 'sitemap.xml', 'robots.txt']));
   });
 });

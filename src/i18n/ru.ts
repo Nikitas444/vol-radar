@@ -175,6 +175,10 @@ export const ru: Dict = {
   'share.failed': 'Не удалось отрисовать снимок',
   'share.snapTitle': 'Снимок Vol Radar',
 
+  'support.title': 'Донат',
+  'support.copied': 'Скопировано',
+  'support.note': 'Отправляйте только USDT в сети, указанной на карточке.',
+
   'snap.subtitle': '{preset} · {tf} · размер: {metric}',
   'snap.topGainers': 'ЛИДЕРЫ РОСТА · {tf}',
   'snap.mood': 'Настроение {i} · {label} · взвеш. {v}',

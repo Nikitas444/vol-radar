@@ -175,6 +175,10 @@ export const hi: Dict = {
   'share.failed': 'इमेज नहीं बन सकी',
   'share.snapTitle': 'Vol Radar स्नैपशॉट',
 
+  'support.title': 'दान करें',
+  'support.copied': 'कॉपी हो गया',
+  'support.note': 'केवल कार्ड पर दिखाए गए नेटवर्क पर USDT भेजें।',
+
   'snap.subtitle': '{preset} · {tf} · आकार: {metric}',
   'snap.topGainers': 'टॉप गेनर्स · {tf}',
   'snap.mood': 'मूड {i} · {label} · MCap-भारित {v}',

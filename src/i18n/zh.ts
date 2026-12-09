@@ -175,6 +175,10 @@ export const zh: Dict = {
   'share.failed': '图片生成失败',
   'share.snapTitle': 'Vol Radar 快照',
 
+  'support.title': '捐赠',
+  'support.copied': '已复制',
+  'support.note': '请仅通过卡片上标明的网络发送 USDT。',
+
   'snap.subtitle': '{preset} · {tf} · 大小：{metric}',
   'snap.topGainers': '涨幅领先 · {tf}',
   'snap.mood': '情绪 {i} · {label} · 市值加权 {v}',

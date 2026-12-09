@@ -174,6 +174,10 @@ export const en = {
   'share.failed': 'Rendering failed',
   'share.snapTitle': 'Vol Radar snapshot',
 
+  'support.title': 'Donate',
+  'support.copied': 'Copied',
+  'support.note': 'Send only USDT on the network shown on the card.',
+
   'snap.subtitle': '{preset} · {tf} · sized by {metric}',
   'snap.topGainers': 'TOP GAINERS · {tf}',
   'snap.mood': 'Mood {i} · {label} · MCap-weighted {v}',
