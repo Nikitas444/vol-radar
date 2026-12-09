@@ -84,6 +84,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // the link-preview picture is for crawlers only: keep it out of the offline cache
+        globIgnores: ['**/og.png'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/_vercel\//],
         cleanupOutdatedCaches: true,
