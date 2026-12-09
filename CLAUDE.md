@@ -44,6 +44,14 @@ Vite 8, React 19, TypeScript, Tailwind CSS v4, HTML5 Canvas, Vercel Serverless F
 - UI: `App.tsx`, `Header.tsx`, `ControlBar.tsx`, `SearchBox.tsx`, `CoinPanel.tsx` + `PriceChart.tsx`, `CoinTable.tsx`, `ShareDialog.tsx`, `PwaPrompts.tsx`, `Popover.tsx` (dropdown on desktop, bottom sheet on phones).
 - i18n: `src/i18n/*.ts`. `en.ts` is the type reference; every key must exist in all six languages (en es pt fr de ru).
 
+## SEO (`seo/`, built by the `seoPages` plugin in `vite.config.ts`)
+
+- Language pages: `/` is English (and `x-default`), `/es/ /pt/ /fr/ /de/ /ru/` are static copies of `index.html` with their own title, description, canonical, hreflang cluster, Open Graph and JSON-LD (`seo/pages.ts`). The app takes its language from such a path first (`pathLang` in `src/i18n/index.ts`), then `?lang=`, the saved choice, the browser.
+- `index.html` keeps two marker pairs, `seo:head` and `seo:shell`; the build fills them. The shell inside `#root` is the product in words for crawlers without JavaScript; it fades in only after 1.5 s, so visitors never see it flash.
+- Guide: `/guide/`, `/ru/guide/` … — plain HTML without JavaScript, text in `seo/copy.ts` (`{{key}}` inserts the interface translation). FAQ there is mirrored into `FAQPage` JSON-LD.
+- `sitemap.xml` and `robots.txt` are generated too (`/api/` is closed to crawlers: every crawl would spend upstream quota). The site address is `SITE_URL` in `seo/pages.ts`; `public/og.png` (1200×630) is the link-preview picture.
+- New page or language → add it in `seo/pages.ts` (`buildSeoFiles`, sitemap) and extend `tests/unit/seo.test.ts`.
+
 ## API (`api/`, listed in `vercel.json` → `functions`)
 
 - `markets.ts` — `?page=1..3` (100 coins each) or `?ids=a,b`. Chain: CoinGecko → warm in-memory copy → CoinPaprika → mock. Short periods (15m/30m/6h/12h) come from CoinPaprika `/tickers` (one call for all coins, matched by ticker + price, 4-min cache), with Binance rolling-window tickers (`data-api.binance.vision`) as backup. Coins without data keep `null` (shown as «—»).

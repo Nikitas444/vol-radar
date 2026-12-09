@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { buildSeoFiles, langFromPath, renderHome } from './seo/pages';
 
 /**
  * Serves `/api/*` during `vite dev` with the very same modules that run as Vercel Serverless
@@ -44,6 +45,33 @@ function devApi(): Plugin {
   };
 }
 
+/**
+ * Search-engine pages (seo/pages.ts): a home page per language (/, /ru/ …), guide pages,
+ * sitemap.xml and robots.txt. In `vite dev` only the home page is localised, by request path.
+ */
+function seoPages(): Plugin {
+  let dev = false;
+  return {
+    name: 'vol-radar:seo-pages',
+    enforce: 'post',
+    configResolved(config) {
+      dev = config.command === 'serve';
+    },
+    transformIndexHtml(html, ctx) {
+      return dev ? renderHome(html, langFromPath(ctx.originalUrl ?? '/')) : html;
+    },
+    generateBundle(_, bundle) {
+      const index = bundle['index.html'];
+      if (!index || index.type !== 'asset') return;
+      const files = buildSeoFiles(String(index.source), new Date().toISOString().slice(0, 10));
+      index.source = files['index.html'];
+      for (const [fileName, source] of Object.entries(files)) {
+        if (fileName !== 'index.html') this.emitFile({ type: 'asset', fileName, source });
+      }
+    },
+  };
+}
+
 const IMAGE_HOSTS = /^https:\/\/(coin-images\.coingecko\.com|assets\.coingecko\.com|static\.coinpaprika\.com)\//;
 
 export default defineConfig({
@@ -54,6 +82,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     devApi(),
+    seoPages(),
     VitePWA({
       // the app asks before reloading into a new version (see UpdatePrompt)
       registerType: 'prompt',
@@ -87,7 +116,8 @@ export default defineConfig({
         // the link-preview picture is for crawlers only: keep it out of the offline cache
         globIgnores: ['**/og.png'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/_vercel\//],
+        // sitemap.xml / robots.txt opened in a tab must not get the app shell
+        navigateFallbackDenylist: [/^\/api\//, /^\/_vercel\//, /\.(xml|txt)$/],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {

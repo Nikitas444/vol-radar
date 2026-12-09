@@ -136,3 +136,38 @@ test('zoom: pinch / wheel zooms in and pauses, Resume or Fit zooms back out', as
   await expect(fit).toBeHidden();
   await expect(page.getByRole('button', { name: 'Freeze' }).first()).toBeVisible();
 });
+
+test('language pages: /ru/ opens in Russian whatever the browser says, switching language moves the address', async ({ page, request }) => {
+  await page.goto('/ru/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  await expect(page).toHaveTitle(/криптопузыри/);
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /\/ru\/$/);
+  await expect(page.locator('link[rel=alternate][hreflang]')).toHaveCount(7);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/криптопузыри/);
+  await expect(page.getByRole('tab').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Язык' }).click();
+  await page.getByRole('option', { name: 'Deutsch' }).click();
+  await expect(page).toHaveURL(/\/de\/$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+
+  // what a crawler without JavaScript gets: the product in words and links onward
+  const raw = await (await request.get('/ru/')).text();
+  expect(raw).toContain('<h1>');
+  expect(raw).toContain('href="/ru/guide/"');
+});
+
+test('guide page is plain HTML with a way into the app; sitemap and robots are served', async ({ page, request }) => {
+  await page.goto('/de/guide/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  expect(await page.locator('script[src]').count()).toBe(0);
+  await page.getByRole('link', { name: 'Radar öffnen' }).first().click();
+  await expect(page).toHaveURL(/\/de\/$/);
+  await expect(page.getByRole('tab').first()).toBeVisible();
+
+  const sitemap = await request.get('/sitemap.xml');
+  expect(sitemap.ok()).toBe(true);
+  expect(await sitemap.text()).toContain('/ru/guide/');
+  expect(await (await request.get('/robots.txt')).text()).toContain('Disallow: /api/');
+});

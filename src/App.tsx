@@ -166,6 +166,8 @@ export default function App() {
   return (
     <div className="relative h-dvh w-full overflow-hidden">
       <div aria-hidden className="bg-aurora pointer-events-none absolute inset-0" />
+      {/* the page is a canvas: this is its only heading for screen readers and search engines */}
+      <h1 className="sr-only">{t('app.title')}</h1>
 
       <BubbleCanvas
         engineRef={engineRef}

@@ -36,9 +36,21 @@ const STORAGE_KEY = 'vol-radar:lang';
 
 const isLang = (v: unknown): v is Lang => typeof v === 'string' && (LANGS as readonly string[]).includes(v);
 
-/** ?lang= → saved choice → browser languages → English */
+/**
+ * Language pages for search engines: /es/ /pt/ /fr/ /de/ /ru/ (English lives at /).
+ * Returns the language such a path names, or null on / and on any other path.
+ */
+export function pathLang(pathname: string): Lang | null {
+  const seg = pathname.split('/')[1]?.toLowerCase();
+  return isLang(seg) && seg !== 'en' ? seg : null;
+}
+
+/** language page (/ru/) → ?lang= → saved choice → browser languages → English */
 function detect(): Lang {
   if (typeof window === 'undefined') return 'en';
+  // a visitor who opened /ru/ from search must get the page they were promised
+  const fromPath = pathLang(window.location.pathname);
+  if (fromPath) return fromPath;
   try {
     const q = new URLSearchParams(window.location.search).get('lang')?.toLowerCase().slice(0, 2);
     if (isLang(q)) {
@@ -78,6 +90,10 @@ export function setLang(l: Lang): void {
     window.localStorage.setItem(STORAGE_KEY, l);
   } catch {
     /* ignore */
+  }
+  // on a language page the address follows the choice, so a reload or a shared link keeps it
+  if (pathLang(window.location.pathname)) {
+    window.history.replaceState(window.history.state, '', (l === 'en' ? '/' : `/${l}/`) + window.location.search + window.location.hash);
   }
   applyDocument();
   listeners.forEach((fn) => fn());
