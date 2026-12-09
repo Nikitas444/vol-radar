@@ -5,6 +5,7 @@ import { isHot } from '../lib/metrics';
 import { NEON, rgba } from './colors';
 import { CANVAS_FONT, drawBubble, type RingKind } from './drawBubble';
 import { images } from './imageCache';
+import { approach, clampCamera, IDENTITY, isZoomed, panBy, pinch, toWorld, wheelFactor, zoomAt, type Camera } from './camera';
 import {
   buildQuadrantScale,
   computeRadii,
@@ -34,6 +35,8 @@ export interface EngineCallbacks {
   onSelect: (coin: Coin) => void;
   /** x/y in CSS pixels relative to the canvas */
   onHover: (coin: Coin | null, x: number, y: number) => void;
+  /** the view got zoomed in (true) or back to the whole field (false) */
+  onZoom?: (zoomed: boolean) => void;
 }
 
 export interface SnapshotItem {
@@ -83,6 +86,25 @@ interface DragState {
   vy: number;
 }
 
+/** a press on empty space: pans the zoomed view, a quick tap counts towards a double tap */
+interface PanState {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  lastX: number;
+  lastY: number;
+  moved: boolean;
+}
+
+interface PinchState {
+  start: Camera;
+  mid: { x: number; y: number };
+  dist: number;
+}
+
+/** double tap on empty space: zoom in this much (or back out when already zoomed) */
+const TAP_ZOOM = 2.5;
+
 /** cruising speed of a small bubble, px per 60 fps frame (~30 px/s) */
 const DRIFT_SPEED = 0.5;
 /** max release speed of a thrown bubble, px per frame */
@@ -127,6 +149,16 @@ export class BubbleEngine {
   private drag: DragState | null = null;
   private hoverId: string | null = null;
 
+  /** zoom: `cam` is drawn, `camTarget` is where it eases to (wheel, reset); gestures move both at once */
+  private cam: Camera = IDENTITY;
+  private camTarget: Camera = IDENTITY;
+  private zoomed = false;
+  /** screen positions of fingers currently on the canvas */
+  private touches = new Map<number, { x: number; y: number }>();
+  private pinchState: PinchState | null = null;
+  private pan: PanState | null = null;
+  private lastTap = { t: 0, x: 0, y: 0 };
+
   private raf = 0;
   private last = 0;
   private time = 0;
@@ -149,6 +181,8 @@ export class BubbleEngine {
     canvas.addEventListener('pointerup', this.onUp);
     canvas.addEventListener('pointercancel', this.onUp);
     canvas.addEventListener('pointerleave', this.onLeave);
+    canvas.addEventListener('wheel', this.onWheel, { passive: false });
+    canvas.addEventListener('dblclick', this.onDblClick);
 
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -162,6 +196,8 @@ export class BubbleEngine {
     c.removeEventListener('pointerup', this.onUp);
     c.removeEventListener('pointercancel', this.onUp);
     c.removeEventListener('pointerleave', this.onLeave);
+    c.removeEventListener('wheel', this.onWheel);
+    c.removeEventListener('dblclick', this.onDblClick);
   }
 
   // -------------------------------------------------------------------------
@@ -188,7 +224,10 @@ export class BubbleEngine {
     this.opts = { ...prev, ...next };
     if (next.mode !== undefined && next.mode !== prev.mode) {
       this.layoutDirty = true;
+      this.resetZoom();
     }
+    // resuming the animation returns to the whole field
+    if (next.frozen === false && prev.frozen) this.resetZoom();
     if ((next.tf !== undefined && next.tf !== prev.tf) || (next.metric !== undefined && next.metric !== prev.metric)) {
       this.layoutDirty = true;
     }
@@ -199,6 +238,21 @@ export class BubbleEngine {
     if (top === this.insets.top && bottom === this.insets.bottom) return;
     this.insets = { top, bottom };
     this.layoutDirty = true;
+  }
+
+  /** smoothly back to the whole field */
+  resetZoom(): void {
+    this.setCamTarget(IDENTITY);
+  }
+
+  private setCamTarget(c: Camera, immediate = false): void {
+    this.camTarget = c;
+    if (immediate) this.cam = c;
+    const z = isZoomed(c);
+    if (z !== this.zoomed) {
+      this.zoomed = z;
+      this.cb.onZoom?.(z);
+    }
   }
 
   /** Current on-screen layout (world coords), used to seed the snapshot packing. */
@@ -297,6 +351,7 @@ export class BubbleEngine {
     this.last = t;
     this.time = t;
     if (this.layoutDirty) this.relayout();
+    if (this.cam !== this.camTarget) this.cam = approach(this.cam, this.camTarget, dt);
     this.step(dt);
     this.render();
   };
@@ -432,6 +487,9 @@ export class BubbleEngine {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.width, this.height);
     ctx.save();
+    const cam = this.cam;
+    ctx.setTransform(this.dpr * cam.scale, 0, 0, this.dpr * cam.scale, this.dpr * cam.x, this.dpr * cam.y);
+    const px = 1 / cam.scale;
 
     const isQ = this.opts.mode === 'quadrant';
     this.quadAlpha += ((isQ ? 1 : 0) - this.quadAlpha) * 0.08;
@@ -442,10 +500,11 @@ export class BubbleEngine {
 
     const { highlight, selectedId, watchlist, tf, content, color } = this.opts;
     const hasHl = !!highlight && highlight.size > 0;
-    const vx0 = 0;
-    const vy0 = 0;
-    const vx1 = this.width;
-    const vy1 = this.height;
+    // visible part of the world
+    const vx0 = -cam.x * px;
+    const vy0 = -cam.y * px;
+    const vx1 = (this.width - cam.x) * px;
+    const vy1 = (this.height - cam.y) * px;
     const minTextR = 9;
     const draggedId = this.drag?.moved ? this.drag.id : null;
     const deferred: [BubbleNode, RingKind][] = [];
@@ -467,6 +526,7 @@ export class BubbleEngine {
         starred: watchlist.has(n.coin.symbol),
         img: n.coin.image ? images.get(n.coin.image) : null,
         minTextR,
+        px,
       });
     };
 
@@ -491,7 +551,7 @@ export class BubbleEngine {
     const s = this.qScale;
     if (!p || !s) return;
     const { ctx } = this;
-    const z = 1;
+    const z = this.cam.scale;
     const narrow = this.width < 640;
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -636,6 +696,7 @@ export class BubbleEngine {
         n.x += dx;
         n.y += dy;
       }
+      this.setCamTarget(clampCamera(this.camTarget, w, h), true);
     }
     this.layoutDirty = true;
   }
@@ -644,6 +705,41 @@ export class BubbleEngine {
     const r = this.canvas.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
+
+  private world(p: { x: number; y: number }): { x: number; y: number } {
+    return toWorld(this.cam, p.x, p.y);
+  }
+
+  /** bubble under a screen point; finger slack stays the same number of screen pixels at any zoom */
+  private hitAt(p: { x: number; y: number }, slack = 0): BubbleNode | null {
+    const w = this.world(p);
+    return this.hitTest(w.x, w.y, slack / this.cam.scale);
+  }
+
+  private twoFingers(): { mid: { x: number; y: number }; dist: number } | null {
+    const pts = [...this.touches.values()];
+    if (pts.length < 2) return null;
+    const [a, b] = pts;
+    return { mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, dist: Math.hypot(a.x - b.x, a.y - b.y) };
+  }
+
+  /** tap / click on empty space twice → zoom in there, or back out when already zoomed */
+  private toggleZoomAt(p: { x: number; y: number }): void {
+    if (this.zoomed) this.resetZoom();
+    else this.setCamTarget(zoomAt(this.camTarget, TAP_ZOOM, p.x, p.y, this.width, this.height));
+  }
+
+  private onWheel = (e: WheelEvent): void => {
+    if (!this.opts.active) return;
+    e.preventDefault(); // also stops ctrl+wheel / trackpad pinch from zooming the whole page
+    const p = this.local(e);
+    this.setCamTarget(zoomAt(this.camTarget, wheelFactor(e.deltaY, e.deltaMode, e.ctrlKey), p.x, p.y, this.width, this.height));
+  };
+
+  private onDblClick = (e: MouseEvent): void => {
+    const p = this.local(e);
+    if (!this.hitAt(p)) this.toggleZoomAt(p);
+  };
 
   /**
    * Exact hit first (top-most bubble). For fingers, small bubbles get an enlarged target:
@@ -682,19 +778,37 @@ export class BubbleEngine {
 
   private onDown = (e: PointerEvent): void => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (this.drag) return; // one bubble at a time
     const p = this.local(e);
+    if (e.pointerType !== 'mouse') {
+      this.touches.set(e.pointerId, p);
+      const two = this.twoFingers();
+      if (two) {
+        // second finger: whatever the first one was doing becomes a pinch
+        this.drag = null;
+        this.pan = null;
+        this.cb.onHover(null, 0, 0);
+        this.canvas.setPointerCapture(e.pointerId);
+        this.setCamTarget(this.cam, true);
+        this.pinchState = { start: this.cam, mid: two.mid, dist: two.dist };
+        return;
+      }
+    }
+    if (this.drag || this.pan || this.pinchState) return; // one gesture at a time
     // ~44px finger target (Apple HIG): up to 16px of tolerance around small bubbles
-    const hit = this.hitTest(p.x, p.y, e.pointerType === 'mouse' ? 0 : 16);
-    if (!hit) return;
+    const hit = this.hitAt(p, e.pointerType === 'mouse' ? 0 : 16);
     this.canvas.setPointerCapture(e.pointerId);
+    if (!hit) {
+      this.pan = { pointerId: e.pointerId, startX: p.x, startY: p.y, lastX: p.x, lastY: p.y, moved: false };
+      return;
+    }
+    const w = this.world(p);
     this.drag = {
       id: hit.coin.id,
       pointerId: e.pointerId,
       startX: p.x,
       startY: p.y,
-      offX: hit.x - p.x,
-      offY: hit.y - p.y,
+      offX: hit.x - w.x,
+      offY: hit.y - w.y,
       moved: false,
       lastX: p.x,
       lastY: p.y,
@@ -706,6 +820,24 @@ export class BubbleEngine {
 
   private onMove = (e: PointerEvent): void => {
     const p = this.local(e);
+    if (this.touches.has(e.pointerId)) this.touches.set(e.pointerId, p);
+    const pz = this.pinchState;
+    if (pz) {
+      const two = this.twoFingers();
+      if (two) this.setCamTarget(pinch(pz.start, pz.mid, pz.dist, two.mid, two.dist, this.width, this.height), true);
+      return;
+    }
+    const pan = this.pan;
+    if (pan && e.pointerId === pan.pointerId) {
+      if (!pan.moved && Math.hypot(p.x - pan.startX, p.y - pan.startY) > (e.pointerType === 'mouse' ? 4 : 8)) pan.moved = true;
+      if (pan.moved && this.zoomed) {
+        this.setCamTarget(panBy(this.camTarget, p.x - pan.lastX, p.y - pan.lastY, this.width, this.height), true);
+        this.canvas.style.cursor = 'grabbing';
+      }
+      pan.lastX = p.x;
+      pan.lastY = p.y;
+      return;
+    }
     const d = this.drag;
     if (d && e.pointerId === d.pointerId) {
       if (!d.moved && Math.hypot(p.x - d.startX, p.y - d.startY) > (e.pointerType === 'mouse' ? 4 : 8)) {
@@ -717,22 +849,48 @@ export class BubbleEngine {
         const n = this.nodes.get(d.id);
         const now = performance.now();
         const frames = Math.max(0.5, (now - d.lastT) / 16.667);
-        d.vx = d.vx * 0.5 + ((p.x - d.lastX) / frames) * 0.5;
-        d.vy = d.vy * 0.5 + ((p.y - d.lastY) / frames) * 0.5;
+        // velocity in world units, so a throw feels the same at any zoom
+        const k = 0.5 / this.cam.scale;
+        d.vx = d.vx * 0.5 + ((p.x - d.lastX) / frames) * k;
+        d.vy = d.vy * 0.5 + ((p.y - d.lastY) / frames) * k;
         d.lastX = p.x;
         d.lastY = p.y;
         d.lastT = now;
         if (n?.alive) {
-          n.x = p.x + d.offX;
-          n.y = p.y + d.offY;
+          const w = this.world(p);
+          n.x = w.x + d.offX;
+          n.y = w.y + d.offY;
         }
       }
       return;
     }
-    if (e.pointerType === 'mouse') this.setHover(this.hitTest(p.x, p.y), p);
+    if (e.pointerType === 'mouse') this.setHover(this.hitAt(p), p);
   };
 
   private onUp = (e: PointerEvent): void => {
+    this.touches.delete(e.pointerId);
+    if (this.pinchState) {
+      // the remaining finger does nothing until it is lifted too
+      if (this.touches.size === 0) this.pinchState = null;
+      return;
+    }
+    const pan = this.pan;
+    if (pan && e.pointerId === pan.pointerId) {
+      this.pan = null;
+      this.canvas.style.cursor = 'default';
+      // touch double tap; mouse uses the native dblclick
+      if (!pan.moved && e.type === 'pointerup' && e.pointerType !== 'mouse') {
+        const now = performance.now();
+        const lt = this.lastTap;
+        if (now - lt.t < 320 && Math.hypot(pan.startX - lt.x, pan.startY - lt.y) < 40) {
+          this.lastTap = { t: 0, x: 0, y: 0 };
+          this.toggleZoomAt({ x: pan.startX, y: pan.startY });
+        } else {
+          this.lastTap = { t: now, x: pan.startX, y: pan.startY };
+        }
+      }
+      return;
+    }
     const d = this.drag;
     if (!d || e.pointerId !== d.pointerId) return;
     this.drag = null;
@@ -752,14 +910,14 @@ export class BubbleEngine {
     if (e.pointerType === 'mouse') {
       const p = this.local(e);
       this.hoverId = null;
-      this.setHover(this.hitTest(p.x, p.y), p);
+      this.setHover(this.hitAt(p), p);
     } else {
       this.cb.onHover(null, 0, 0);
     }
   };
 
   private onLeave = (e: PointerEvent): void => {
-    if (e.pointerType !== 'mouse' || this.drag) return;
+    if (e.pointerType !== 'mouse' || this.drag || this.pan) return;
     this.setHover(null, this.local(e));
   };
 }

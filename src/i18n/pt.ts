@@ -93,6 +93,8 @@ export const pt: Dict = {
 
   freeze: 'Pausar',
   resume: 'Retomar',
+  'zoom.reset': 'Ajustar',
+  'zoom.hint': 'Zoom: pinça, roda do mouse ou toque duplo',
 
   'preset.aria': 'Seleção de moedas',
   'preset.top100': 'Todas',

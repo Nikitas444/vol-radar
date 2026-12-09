@@ -93,6 +93,8 @@ export const fr: Dict = {
 
   freeze: 'Figer',
   resume: 'Reprendre',
+  'zoom.reset': 'Ajuster',
+  'zoom.hint': 'Zoom : pincer, molette ou double appui',
 
   'preset.aria': 'Sélection de cryptos',
   'preset.top100': 'Toutes',

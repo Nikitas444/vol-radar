@@ -92,6 +92,8 @@ export const en = {
 
   freeze: 'Freeze',
   resume: 'Resume',
+  'zoom.reset': 'Fit',
+  'zoom.hint': 'Zoom: pinch, scroll wheel or double-tap',
 
   'preset.aria': 'Coin set',
   'preset.top100': 'All',

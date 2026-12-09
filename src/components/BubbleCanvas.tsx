@@ -24,6 +24,8 @@ interface Props {
   insetTop: number;
   insetBottom: number;
   onSelect: (coin: Coin) => void;
+  /** zoomed in (pinch / wheel / double tap) or back to the whole field */
+  onZoom: (zoomed: boolean) => void;
 }
 
 export function BubbleCanvas(p: Props) {
@@ -32,17 +34,20 @@ export function BubbleCanvas(p: Props) {
   const tipRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<Coin | null>(null);
   const onSelectRef = useRef(p.onSelect);
+  const onZoomRef = useRef(p.onZoom);
   const { engineRef } = p;
 
   useEffect(() => {
     onSelectRef.current = p.onSelect;
-  }, [p.onSelect]);
+    onZoomRef.current = p.onZoom;
+  }, [p.onSelect, p.onZoom]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const engine = new BubbleEngine(canvas, {
       onSelect: (c) => onSelectRef.current(c),
+      onZoom: (z) => onZoomRef.current(z),
       onHover: (c, x, y) => {
         setHover((prev) => (prev?.id === c?.id ? prev : c));
         const tip = tipRef.current;

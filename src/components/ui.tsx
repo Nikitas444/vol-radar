@@ -126,6 +126,11 @@ export const Icon = {
       <path d="m9 3 3 3 3-3M9 21l3-3 3 3" />
     </svg>
   ),
+  ZoomOut: (p: IconProps) => (
+    <svg {...base(p)}>
+      <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+    </svg>
+  ),
   Play: (p: IconProps) => (
     <svg {...base(p)}>
       <path d="M7 4v16l13-8z" />

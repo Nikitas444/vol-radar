@@ -93,6 +93,8 @@ export const de: Dict = {
 
   freeze: 'Anhalten',
   resume: 'Weiter',
+  'zoom.reset': 'Einpassen',
+  'zoom.hint': 'Zoom: zwei Finger, Mausrad oder Doppeltippen',
 
   'preset.aria': 'Coin-Auswahl',
   'preset.top100': 'Alle',

@@ -32,6 +32,7 @@ export default function App() {
   const [settings, setSettings] = useLocalStorage<Settings>('vol-radar:settings', DEFAULT_SETTINGS, sanitizeSettings);
   const { data, shownPage, known, error, loading, refresh, cooldownUntil } = useMarkets(settings.page);
   const [frozen, setFrozen] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [shareOpen, setShareOpen] = useState(false);
@@ -129,6 +130,11 @@ export default function App() {
   }, [view]);
 
   const onSelect = useCallback((c: Coin) => setSelectedId(c.id), []);
+  // zooming in pauses the field (moving bubbles can't be read up close); Resume zooms back out
+  const onZoom = useCallback((z: boolean) => {
+    setZoomed(z);
+    if (z) setFrozen(true);
+  }, []);
   const closeDrawer = useCallback(() => setSelectedId(null), []);
   const closeShare = useCallback(() => setShareOpen(false), []);
 
@@ -177,6 +183,7 @@ export default function App() {
         insetTop={insetTop}
         insetBottom={insetBottom}
         onSelect={onSelect}
+        onZoom={onZoom}
       />
 
       {view === 'table' && (
@@ -273,6 +280,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setFrozen((f) => !f)}
+              title={t('zoom.hint')}
               aria-pressed={frozen}
               aria-label={frozen ? t('resume') : t('freeze')}
               className={cx(
@@ -282,6 +290,19 @@ export default function App() {
             >
               {frozen ? <Icon.Play /> : <Icon.Pause />}
               {frozen ? t('resume') : t('freeze')}
+            </button>
+          )}
+          {view !== 'table' && zoomed && (
+            <button
+              type="button"
+              onClick={() => engineRef.current?.resetZoom()}
+              title={t('zoom.hint')}
+              aria-label={t('zoom.reset')}
+              className="glass pointer-events-auto inline-flex h-12 w-12 shrink-0 items-center justify-center gap-2 rounded-2xl text-sm font-semibold whitespace-nowrap text-slate-200 sm:h-9 sm:w-auto sm:rounded-lg sm:px-3 sm:text-xs"
+            >
+              <Icon.ZoomOut />
+              {/* phones: icon only, the bottom row is already full */}
+              <span className="hidden sm:inline">{t('zoom.reset')}</span>
             </button>
           )}
           <Legend tf={tf} color={color} />

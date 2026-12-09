@@ -36,7 +36,7 @@ Vite 8, React 19, TypeScript, Tailwind CSS v4, HTML5 Canvas, Vercel Serverless F
 
 ## Map
 
-- `src/canvas/engine.ts` — `BubbleEngine` class: its own `requestAnimationFrame` loop, physics, hit-testing, pointer events (tap, drag). No zoom or camera pan. Driven from React by `src/components/BubbleCanvas.tsx` via `setOptions`; positions never go through React state.
+- `src/canvas/engine.ts` — `BubbleEngine` class: its own `requestAnimationFrame` loop, physics, hit-testing, pointer events (tap, drag), zoom camera (`src/canvas/camera.ts`: pinch, wheel / trackpad, double tap; zooming pauses the field, Resume or «Fit» zooms back out). Bubbles live in world coords; screen ↔ world via the camera. Driven from React by `src/components/BubbleCanvas.tsx` via `setOptions`; positions never go through React state.
 - `src/canvas/drawBubble.ts` (bubble look, text, colour modes), `colors.ts`, `layout.ts` (`computeRadii`, matrix scales), `imageCache.ts` (logos; `crossOrigin` only for CORS hosts via `supportsCors`), `snapshot.ts` (PNG for Share).
 - Views: Bubbles (`physics`), Matrix (`quadrant`: X = % change over the tab's period, symlog; Y = Vol/MCap turnover, log), Table.
 - Tabs: `src/lib/tabs.ts` + `src/components/TabBar.tsx`. Each tab sets period (15M 30M 1H 6H 12H 24H 7D 14D 30D 1Y), bubble size, text and colour. Stored in localStorage `vol-radar:settings`; old `tf`/`metric` settings migrate in `sanitizeSettings` (`src/lib/settings.ts`).

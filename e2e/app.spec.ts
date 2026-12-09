@@ -94,3 +94,45 @@ test('PWA manifest is linked and complete', async ({ page, request }) => {
   expect(manifest.icons.map((i: { purpose: string }) => i.purpose)).toContain('maskable');
   for (const icon of manifest.icons) expect((await request.get(icon.src)).ok()).toBe(true);
 });
+
+test('zoom: pinch / wheel zooms in and pauses, Resume or Fit zooms back out', async ({ page, isMobile }) => {
+  await page.goto('/?lang=en');
+  await expect(page.getByRole('tab').first()).toBeVisible();
+  const box = (await page.locator('canvas').boundingBox())!;
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const fit = page.getByRole('button', { name: 'Fit' });
+
+  /** two fingers spreading apart (phones) or the scroll wheel (desktop) */
+  const zoomIn = async () => {
+    if (isMobile) {
+      const cdp = await page.context().newCDPSession(page);
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', d: number) =>
+        cdp.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: type === 'touchEnd' ? [] : [{ x: cx - d, y: cy, id: 1 }, { x: cx + d, y: cy, id: 2 }],
+        });
+      await touch('touchStart', 30);
+      for (const d of [50, 80, 110, 140]) await touch('touchMove', d);
+      await touch('touchEnd', 0);
+    } else {
+      await page.mouse.move(cx, cy);
+      await page.mouse.wheel(0, -400);
+    }
+  };
+
+  await expect(fit).toBeHidden();
+  await zoomIn();
+  await expect(fit).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Resume' }).first()).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeHidden(); // a pinch is not a tap on a bubble
+
+  await fit.click();
+  await expect(fit).toBeHidden();
+
+  await zoomIn();
+  await expect(fit).toBeVisible();
+  await page.getByRole('button', { name: 'Resume' }).first().click();
+  await expect(fit).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Freeze' }).first()).toBeVisible();
+});

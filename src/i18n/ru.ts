@@ -93,6 +93,8 @@ export const ru: Dict = {
 
   freeze: 'Пауза',
   resume: 'Пуск',
+  'zoom.reset': 'Весь вид',
+  'zoom.hint': 'Увеличение: двумя пальцами, колёсиком или двойным тапом',
 
   'preset.aria': 'Подборка монет',
   'preset.top100': 'Все',
