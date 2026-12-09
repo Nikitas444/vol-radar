@@ -277,7 +277,8 @@ test('trending: filter in search order, flame badges, and a hint that offers the
   await expect(page.locator('canvas')).toBeVisible();
   await page.getByRole('radio', { name: 'Matrix' }).click();
   await page.getByRole('button', { name: 'Share' }).click();
-  await expect(page.getByRole('img', { name: 'Market snapshot preview' })).toBeVisible();
+  // the picture waits up to 3 s for logos before it is drawn
+  await expect(page.getByRole('img', { name: 'Market snapshot preview' })).toBeVisible({ timeout: 15_000 });
 });
 
 test('trending: the hint can drop the filter, and a failing trending API breaks nothing', async ({ page }) => {
