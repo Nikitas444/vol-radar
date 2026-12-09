@@ -122,16 +122,17 @@ describe('donation addresses', () => {
     expect(valid.bitcoin('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5')).toBe(false);
   });
 
-  it('USDT on seven networks, USDC and ETH on Ethereum, and Bitcoin: every address passes the checksum of its network', () => {
+  it('USDT on seven networks, USDC and ETH on Ethereum, Bitcoin and SOL: every address passes the checksum of its network', () => {
     const nets = (token: string) => WALLETS.filter((w) => w.token === token).map((w) => w.network);
     expect(nets('USDT')).toEqual(['TRON', 'BNB Chain', 'Ethereum', 'Solana', 'TON', 'Arbitrum', 'Aptos']);
     expect(nets('USDC')).toEqual(['Ethereum']);
     expect(nets('ETH')).toEqual(['Ethereum']);
     expect(nets('BTC')).toEqual(['Bitcoin']);
-    expect(WALLETS).toHaveLength(10);
+    expect(nets('SOL')).toEqual(['Solana']);
+    expect(WALLETS).toHaveLength(11);
     for (const w of WALLETS) expect(valid[KIND[w.network]](w.address), `${w.token} ${w.network}: ${w.address}`).toBe(true);
     // the page opens on USDT, TRON
-    expect(walletsByToken().map((g) => g.token)).toEqual(['USDT', 'USDC', 'BTC', 'ETH']);
+    expect(walletsByToken().map((g) => g.token)).toEqual(['USDT', 'USDC', 'BTC', 'ETH', 'SOL']);
   });
 
   it('the exact addresses the owner gave', () => {
@@ -147,6 +148,7 @@ describe('donation addresses', () => {
       'USDC Ethereum': evm,
       'ETH Ethereum': evm,
       'BTC Bitcoin': 'bc1q4ezj3s4dgdcdtc6g34cqg2xfper37cq30ayx8v',
+      'SOL Solana': 'EqPFH1D5nLoVSZg8LL95HBgrfAen4ENHt81Asb3kjmgb',
     });
   });
 });
@@ -161,8 +163,8 @@ describe('support page', () => {
       }
       expect(html.match(/<section class="card /g)).toHaveLength(WALLETS.length);
       expect(html.match(/<svg class="qr"/g)).toHaveLength(WALLETS.length);
-      // four coins; only USDT has a choice of networks
-      expect(html.match(/<input type="radio" name="tok"/g)).toHaveLength(4);
+      // five coins; only USDT has a choice of networks
+      expect(html.match(/<input type="radio" name="tok"/g)).toHaveLength(5);
       expect(html.match(/<input type="radio" name="net0"/g)).toHaveLength(7);
       expect(html.match(/<input type="radio" name="net/g)).toHaveLength(7);
       expect(html).toContain('<input type="radio" name="tok" id="tok0" checked />');

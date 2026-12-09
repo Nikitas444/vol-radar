@@ -333,8 +333,8 @@ const SUPPORT_CSS =
   '.pay{padding:14px;border-radius:20px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)}' +
   // coin, then network: radio buttons, so the switch works from the keyboard and without JavaScript
   '.pay input[type=radio]{position:absolute;opacity:0;pointer-events:none}.pay label{cursor:pointer;user-select:none;white-space:nowrap}' +
-  // coins: one segmented control, four equal parts, never wraps
-  '.toks{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:14px;background:rgba(0,0,0,.35)}' +
+  // coins: one segmented control of equal parts, never wraps
+  `.toks{display:grid;grid-template-columns:repeat(${walletsByToken().length},1fr);gap:4px;padding:4px;border-radius:14px;background:rgba(0,0,0,.35)}` +
   '.toks label{display:flex;align-items:center;justify-content:center;gap:7px;height:42px;border-radius:10px;color:#94a3b8;font-weight:700;font-size:15px}' +
   '.toks label:hover{color:#fff}.toks i{width:9px;height:9px;border-radius:50%;flex:none}' +
   // networks: full rows without a stray last chip — three wide and four narrow on a phone, one row on a computer
@@ -370,7 +370,7 @@ const SUPPORT_CSS =
   '@media (min-width:561px) and (min-height:720px){main{margin-top:5vh}}' +
   // phones: a code on the same screen cannot be scanned — it waits behind a button, and opens under it
   '@media (max-width:560px){.card{flex-direction:column;align-items:stretch;gap:14px}.qr{display:none;align-self:center;width:210px;height:210px}.card.showqr .qr{display:block}' +
-  '.qrbtn{display:inline-flex}.card.showqr .qrbtn{display:none}.copy{flex:1;min-width:0}.qrbtn{padding:0 16px}}';
+  '.qrbtn{display:inline-flex}.card.showqr .qrbtn{display:none}.copy{flex:1;min-width:0}.qrbtn{padding:0 16px}.toks label{gap:5px;font-size:13.5px}.toks i{width:7px;height:7px}}';
 
 /** copy (falls back to selecting the address where the clipboard API is missing), thanks, QR on phones */
 const SUPPORT_JS =

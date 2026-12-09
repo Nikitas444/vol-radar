@@ -2,7 +2,7 @@
  * Donation addresses on the /support/ page. Money sent to a mistyped address is gone:
  * tests/unit/support.test.ts checks every checksum, so an edit here must keep them valid.
  */
-export type Token = 'USDT' | 'USDC' | 'ETH' | 'BTC';
+export type Token = 'USDT' | 'USDC' | 'BTC' | 'ETH' | 'SOL';
 
 export interface Wallet {
   token: Token;
@@ -13,6 +13,7 @@ export interface Wallet {
 }
 
 const EVM = '0xA781c237aFA49Dc14EC60FB10baF9b41AdB280D5';
+const SOLANA = 'EqPFH1D5nLoVSZg8LL95HBgrfAen4ENHt81Asb3kjmgb';
 
 /**
  * The page asks for the coin first, then for the network where a coin has several. Order matters:
@@ -23,16 +24,17 @@ export const WALLETS: Wallet[] = [
   { token: 'USDT', network: 'TRON', address: 'TR4sGCxAGPDoBVpv79MjuexiRJGH4Aokjm', color: '#ff060a' },
   { token: 'USDT', network: 'BNB Chain', address: EVM, color: '#f0b90b' },
   { token: 'USDT', network: 'Ethereum', address: EVM, color: '#8a92b2' },
-  { token: 'USDT', network: 'Solana', address: 'EqPFH1D5nLoVSZg8LL95HBgrfAen4ENHt81Asb3kjmgb', color: '#9945ff' },
+  { token: 'USDT', network: 'Solana', address: SOLANA, color: '#9945ff' },
   { token: 'USDT', network: 'TON', address: 'UQALc6MozDxPAPxgGIVVxasj0JQlDMiVsThpnduSFFyQ_ZQY', color: '#0098ea' },
   { token: 'USDT', network: 'Arbitrum', address: EVM, color: '#28a0f0' },
   { token: 'USDT', network: 'Aptos', address: '0x18efcd0be19b10560223d28f41e91094307336f9581b4c5bb3b0f8e29986f9d3', color: '#06f7f7' },
   { token: 'USDC', network: 'Ethereum', address: EVM, color: '#8a92b2' },
   { token: 'BTC', network: 'Bitcoin', address: 'bc1q4ezj3s4dgdcdtc6g34cqg2xfper37cq30ayx8v', color: '#f7931a' },
   { token: 'ETH', network: 'Ethereum', address: EVM, color: '#8a92b2' },
+  { token: 'SOL', network: 'Solana', address: SOLANA, color: '#9945ff' },
 ];
 
-export const TOKEN_COLOR: Record<Token, string> = { USDT: '#26a17b', USDC: '#2775ca', ETH: '#627eea', BTC: '#f7931a' };
+export const TOKEN_COLOR: Record<Token, string> = { USDT: '#26a17b', USDC: '#2775ca', ETH: '#627eea', BTC: '#f7931a', SOL: '#9945ff' };
 
 /** coins in page order, each with its wallets */
 export function walletsByToken(): { token: Token; wallets: Wallet[] }[] {
