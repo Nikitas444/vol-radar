@@ -1,5 +1,10 @@
-export type Timeframe = '1h' | '24h' | '7d' | '30d';
-export type SizeMetric = 'marketCap' | 'volume' | 'change';
+export type Timeframe = '15m' | '30m' | '1h' | '6h' | '12h' | '24h' | '7d' | '14d' | '30d' | '1y';
+/** what a bubble's area represents */
+export type SizeMetric = 'marketCap' | 'volume' | 'change' | 'turnover' | 'rank';
+/** second line of text inside a bubble */
+export type ContentMetric = 'change' | 'price' | 'marketCap' | 'volume' | 'turnover' | 'rank' | 'name';
+/** bubble colouring */
+export type ColorMode = 'change' | 'turnover' | 'neutral';
 export type ViewMode = 'physics' | 'quadrant' | 'table';
 export type CanvasMode = Exclude<ViewMode, 'table'>;
 
@@ -20,6 +25,7 @@ export interface Coin {
   price: number;
   marketCap: number;
   volume24h: number;
+  /** % price change; null when no source has data for that period */
   change: Record<Timeframe, number | null>;
   /** 7d price series, oldest → newest */
   sparkline: number[];

@@ -1,4 +1,4 @@
-import type { Coin, Sentiment, SizeMetric, Timeframe } from '../types/market';
+import type { Coin, Sentiment, ColorMode, ContentMetric, SizeMetric, Timeframe } from '../types/market';
 import { TF_LABEL } from '../lib/constants';
 import { getLocale, t } from '../i18n';
 import { formatPct, formatPrice } from '../lib/format';
@@ -21,6 +21,8 @@ export interface SnapshotInput {
   items: SnapshotItem[];
   tf: Timeframe;
   metric: SizeMetric;
+  content: ContentMetric;
+  color: ColorMode;
   sentiment: Sentiment | null;
   presetLabel: string;
   updatedAt: number;
@@ -76,6 +78,8 @@ async function render(input: SnapshotInput, withImages: boolean): Promise<Blob> 
       r: n.r,
       coin: n.coin,
       tf,
+      content: input.content,
+      color: input.color,
       time: 0,
       phase: Math.PI / 2,
       hot: isHot(n.coin),

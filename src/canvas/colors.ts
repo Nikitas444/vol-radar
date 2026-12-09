@@ -12,7 +12,18 @@ export const NEON: RGB = [245, 197, 66];
 export const HIGHLIGHT: RGB = [250, 204, 21];
 
 /** % change that maps to full colour saturation, per timeframe */
-export const TF_SCALE: Record<Timeframe, number> = { '1h': 1.5, '24h': 5, '7d': 12, '30d': 25 };
+export const TF_SCALE: Record<Timeframe, number> = {
+  '15m': 0.6,
+  '30m': 0.9,
+  '1h': 1.5,
+  '6h': 3,
+  '12h': 4,
+  '24h': 5,
+  '7d': 12,
+  '14d': 18,
+  '30d': 25,
+  '1y': 80,
+};
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -26,6 +37,15 @@ export function changeColor(change: number | null, tf: Timeframe): RGB {
   const s = Math.pow(Math.abs(t), 0.45);
   return mix(NEUTRAL, t >= 0 ? UP : DOWN, s);
 }
+
+const TURNOVER: RGB = [255, 176, 32];
+
+/** turnover colouring: dim grey for quiet coins → amber for anomalous Vol/MCap (≥ 50%) */
+export function turnoverColor(ratio: number): RGB {
+  return mix(NEUTRAL, TURNOVER, Math.pow(clamp(ratio / 0.5, 0, 1), 0.6));
+}
+
+export const NEUTRAL_RGB: RGB = [120, 120, 120];
 
 export const rgba = (c: RGB, a: number): string =>
   `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`;

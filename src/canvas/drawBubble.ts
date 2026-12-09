@@ -1,6 +1,6 @@
-import type { Coin, Timeframe } from '../types/market';
-import { formatPct } from '../lib/format';
-import { changeColor, hashColor, HIGHLIGHT, NEON, rgba } from './colors';
+import type { ColorMode, Coin, ContentMetric, Timeframe } from '../types/market';
+import { formatCompact, formatPct, formatPrice, formatRatio } from '../lib/format';
+import { changeColor, hashColor, HIGHLIGHT, NEON, NEUTRAL_RGB, rgba, turnoverColor, type RGB } from './colors';
 
 export const CANVAS_FONT = '"Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 
@@ -12,6 +12,8 @@ export interface BubbleDraw {
   r: number;
   coin: Coin;
   tf: Timeframe;
+  content: ContentMetric;
+  color: ColorMode;
   /** ms timestamp — drives pulse animations */
   time: number;
   phase: number;
@@ -59,7 +61,7 @@ export function drawBubble(ctx: CanvasRenderingContext2D, b: BubbleDraw): void {
   const { x, y, r, coin } = b;
   if (r <= 0.5 || b.alpha <= 0.01) return;
   const change = coin.change[b.tf];
-  const col = changeColor(change, b.tf);
+  const col = bubbleColor(coin, change, b);
 
   ctx.save();
   ctx.globalAlpha = b.alpha;
@@ -123,10 +125,35 @@ export function drawBubble(ctx: CanvasRenderingContext2D, b: BubbleDraw): void {
   ctx.restore();
 }
 
+export function bubbleColor(coin: Coin, change: number | null, b: { tf: Timeframe; color: ColorMode }): RGB {
+  if (b.color === 'neutral') return NEUTRAL_RGB;
+  if (b.color === 'turnover') return turnoverColor(coin.marketCap > 0 ? coin.volume24h / coin.marketCap : 0);
+  return changeColor(change, b.tf);
+}
+
+export function contentText(coin: Coin, change: number | null, content: ContentMetric): string {
+  switch (content) {
+    case 'change':
+      return change === null ? '—' : formatPct(change);
+    case 'price':
+      return formatPrice(coin.price);
+    case 'marketCap':
+      return formatCompact(coin.marketCap);
+    case 'volume':
+      return formatCompact(coin.volume24h);
+    case 'turnover':
+      return formatRatio(coin.marketCap > 0 ? coin.volume24h / coin.marketCap : 0);
+    case 'rank':
+      return `#${coin.rank}`;
+    case 'name':
+      return coin.name.length > 14 ? `${coin.name.slice(0, 13)}…` : coin.name;
+  }
+}
+
 function drawContent(ctx: CanvasRenderingContext2D, b: BubbleDraw, change: number | null): void {
   const { x, y, r, coin } = b;
   const sym = coin.symbol;
-  const pct = formatPct(change);
+  const pct = contentText(coin, change, b.content);
   const symFs = Math.min(r * 0.42, (r * 1.5) / Math.max(2.2, sym.length * 0.64));
   const pctFs = Math.min(symFs * 0.74, r * 0.3);
   const withLogo = r >= 26;
@@ -151,7 +178,7 @@ function drawContent(ctx: CanvasRenderingContext2D, b: BubbleDraw, change: numbe
   if (withPct) {
     ctx.fillStyle = 'rgba(255,255,255,0.92)';
     ctx.font = `400 ${pctFs}px ${CANVAS_FONT}`;
-    ctx.fillText(pct, x, cursor + pctFs / 2);
+    ctx.fillText(pct, x, cursor + pctFs / 2, r * 1.7);
   }
 
   if (b.starred && r >= 14) {

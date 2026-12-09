@@ -1,8 +1,23 @@
 import type { Timeframe } from '../types/market';
 
-export const TIMEFRAMES: Timeframe[] = ['1h', '24h', '7d', '30d'];
+export const TIMEFRAMES: Timeframe[] = ['15m', '30m', '1h', '6h', '12h', '24h', '7d', '14d', '30d', '1y'];
+/** classic columns (table, coin panel tiles) */
+export const CORE_TFS: Timeframe[] = ['1h', '24h', '7d', '30d'];
+/** short periods come from CoinPaprika / Binance (not CoinGecko) and may be missing for some coins */
+export const SHORT_TFS: Timeframe[] = ['15m', '30m', '6h', '12h'];
 
-export const TF_LABEL: Record<Timeframe, string> = { '1h': '1H', '24h': '24H', '7d': '7D', '30d': '30D' };
+export const TF_LABEL: Record<Timeframe, string> = {
+  '15m': '15M',
+  '30m': '30M',
+  '1h': '1H',
+  '6h': '6H',
+  '12h': '12H',
+  '24h': '24H',
+  '7d': '7D',
+  '14d': '14D',
+  '30d': '30D',
+  '1y': '1Y',
+};
 
 /** Vol/MCap turnover considered anomalous */
 export const HOT_RATIO = 0.25;

@@ -1,4 +1,4 @@
-import type { CanvasMode, Coin, SizeMetric, Timeframe } from '../types/market';
+import type { CanvasMode, Coin, ColorMode, ContentMetric, SizeMetric, Timeframe } from '../types/market';
 import { TF_LABEL } from '../lib/constants';
 import { t } from '../i18n';
 import { isHot } from '../lib/metrics';
@@ -20,6 +20,8 @@ export interface EngineOptions {
   mode: CanvasMode;
   tf: Timeframe;
   metric: SizeMetric;
+  content: ContentMetric;
+  color: ColorMode;
   frozen: boolean;
   /** false pauses rendering entirely (e.g. while the table view is shown) */
   active: boolean;
@@ -104,6 +106,8 @@ export class BubbleEngine {
     mode: 'physics',
     tf: '24h',
     metric: 'marketCap',
+    content: 'change',
+    color: 'change',
     frozen: false,
     active: true,
     highlight: null,
@@ -436,7 +440,7 @@ export class BubbleEngine {
     const order = [...this.nodes.values()].sort((a, b) => b.r - a.r);
     this.drawOrder = order;
 
-    const { highlight, selectedId, watchlist, tf } = this.opts;
+    const { highlight, selectedId, watchlist, tf, content, color } = this.opts;
     const hasHl = !!highlight && highlight.size > 0;
     const vx0 = 0;
     const vy0 = 0;
@@ -453,6 +457,8 @@ export class BubbleEngine {
         r: n.r,
         coin: n.coin,
         tf,
+        content,
+        color,
         time: this.time,
         phase: n.phase,
         hot: isHot(n.coin),

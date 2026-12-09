@@ -21,7 +21,9 @@ import type {
 
 export const PAGE_SIZE = 100;
 export const MAX_PAGE = 3;
-const TIMEFRAMES: Timeframe[] = ['1h', '24h', '7d', '30d'];
+const TIMEFRAMES: Timeframe[] = ['15m', '30m', '1h', '6h', '12h', '24h', '7d', '14d', '30d', '1y'];
+const SHORT: Timeframe[] = ['15m', '30m', '6h', '12h'];
+export const CG_CHANGES = 'price_change_percentage=1h%2C24h%2C7d%2C14d%2C30d%2C1y';
 const SPARK_POINTS = 84;
 /** deeper pages change less and get less traffic — refresh them less often to spare the free upstream */
 const memoryFreshMs = (page: number) => (page === 1 ? 45_000 : 150_000);
@@ -30,7 +32,7 @@ const UPSTREAM_TIMEOUT_MS = 6_000;
 
 const cgUrl = (page: number) =>
   'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc' +
-  `&per_page=${PAGE_SIZE}&page=${page}&sparkline=true&price_change_percentage=1h%2C24h%2C7d%2C30d`;
+  `&per_page=${PAGE_SIZE}&page=${page}&sparkline=true&${CG_CHANGES}`;
 const PAPRIKA_URL = 'https://api.coinpaprika.com/v1/tickers?quotes=USD';
 
 const STABLES = new Set([
@@ -127,9 +129,9 @@ export async function fetchJsonCached(url: string, ttlMs: number): Promise<unkno
  */
 function isPeggedLike(symbol: string, change: Record<Timeframe, number | null>): boolean {
   if (STABLES.has(symbol)) return true;
-  const limits: Record<Timeframe, number> = { '1h': 0.3, '24h': 0.6, '7d': 1.5, '30d': 2.5 };
+  const limits: Partial<Record<Timeframe, number>> = { '1h': 0.3, '24h': 0.6, '7d': 1.5, '30d': 2.5 };
   if (change['7d'] === null && change['30d'] === null) return false;
-  return TIMEFRAMES.every((tf) => change[tf] === null || Math.abs(change[tf] as number) <= limits[tf]);
+  return (Object.keys(limits) as Timeframe[]).every((tf) => change[tf] === null || Math.abs(change[tf] as number) <= (limits[tf] as number));
 }
 
 // ---------------------------------------------------------------------------
@@ -147,7 +149,9 @@ interface CgCoin {
   price_change_percentage_1h_in_currency?: unknown;
   price_change_percentage_24h_in_currency?: unknown;
   price_change_percentage_7d_in_currency?: unknown;
+  price_change_percentage_14d_in_currency?: unknown;
   price_change_percentage_30d_in_currency?: unknown;
+  price_change_percentage_1y_in_currency?: unknown;
   sparkline_in_7d?: { price?: unknown } | null;
 }
 
@@ -159,11 +163,17 @@ export function normalizeCoinGecko(raw: unknown, page: number): Coin[] {
     const marketCap = num(item.market_cap);
     if (typeof item.id !== 'string' || typeof item.symbol !== 'string' || !price || !marketCap) continue;
     const symbol = item.symbol.toUpperCase();
-    const change = {
+    const change: Record<Timeframe, number | null> = {
+      '15m': null,
+      '30m': null,
       '1h': num(item.price_change_percentage_1h_in_currency),
+      '6h': null,
+      '12h': null,
       '24h': num(item.price_change_percentage_24h_in_currency),
       '7d': num(item.price_change_percentage_7d_in_currency),
+      '14d': num(item.price_change_percentage_14d_in_currency),
       '30d': num(item.price_change_percentage_30d_in_currency),
+      '1y': num(item.price_change_percentage_1y_in_currency),
     };
     const sparkSrc: unknown = item.sparkline_in_7d?.price;
     const rawSpark = Array.isArray(sparkSrc)
@@ -199,10 +209,15 @@ interface PaprikaTicker {
       price?: unknown;
       volume_24h?: unknown;
       market_cap?: unknown;
+      percent_change_15m?: unknown;
+      percent_change_30m?: unknown;
       percent_change_1h?: unknown;
+      percent_change_6h?: unknown;
+      percent_change_12h?: unknown;
       percent_change_24h?: unknown;
       percent_change_7d?: unknown;
       percent_change_30d?: unknown;
+      percent_change_1y?: unknown;
     };
   };
 }
@@ -220,11 +235,17 @@ function normalizePaprika(raw: unknown, page: number): Coin[] {
     const marketCap = num(q?.market_cap);
     if (typeof t.id !== 'string' || typeof t.symbol !== 'string' || !price || !marketCap) continue;
     const symbol = t.symbol.toUpperCase();
-    const change = {
+    const change: Record<Timeframe, number | null> = {
+      '15m': num(q?.percent_change_15m),
+      '30m': num(q?.percent_change_30m),
       '1h': num(q?.percent_change_1h),
+      '6h': num(q?.percent_change_6h),
+      '12h': num(q?.percent_change_12h),
       '24h': num(q?.percent_change_24h),
       '7d': num(q?.percent_change_7d),
+      '14d': null,
       '30d': num(q?.percent_change_30d),
+      '1y': num(q?.percent_change_1y),
     };
     coins.push({
       id: t.id,
@@ -322,12 +343,135 @@ function generateMock(now: number, page: number): Coin[] {
       price,
       marketCap,
       volume24h: marketCap * baseRatio * spike,
-      change: { '1h': c1, '24h': c24, '7d': c7, '30d': c30 },
+      change: {
+        '15m': c1 * 0.3 + gauss(drift) * 0.1,
+        '30m': c1 * 0.55 + gauss(drift) * 0.15,
+        '1h': c1,
+        '6h': c24 * 0.3 + c1,
+        '12h': c24 * 0.55,
+        '24h': c24,
+        '7d': c7,
+        '14d': (c7 + c30) / 2,
+        '30d': c30,
+        '1y': stable ? gauss(r) * 0.3 : c30 * 2.5 + gauss(r) * 40,
+      },
       sparkline: synthSparkline(`${id}:${day}`, price, c7, stable ? 0.0005 : 0.01),
       sparklineSynthetic: true,
       isStable: stable,
     } satisfies Coin;
   });
+}
+
+// ---------------------------------------------------------------------------
+// short periods (15m / 30m / 6h / 12h): CoinGecko's free API has none of them.
+// Primary: CoinPaprika /tickers (all coins in one call, market-wide price). Backup: Binance
+// rolling-window tickers (data-api.binance.vision, no key) for coins listed there.
+
+type ShortChange = Partial<Record<Timeframe, number | null>>;
+interface PaprikaShort {
+  price: number;
+  rank: number;
+  ch: ShortChange;
+}
+
+let paprikaIndex: { at: number; map: Map<string, PaprikaShort[]> } | null = null;
+const PAPRIKA_TTL_MS = 4 * 60_000;
+
+async function getPaprikaIndex(): Promise<Map<string, PaprikaShort[]>> {
+  if (paprikaIndex && Date.now() - paprikaIndex.at < PAPRIKA_TTL_MS) return paprikaIndex.map;
+  try {
+    const raw = await fetchJson(PAPRIKA_URL);
+    if (!Array.isArray(raw)) throw new Error('CoinPaprika: unexpected payload');
+    const map = new Map<string, PaprikaShort[]>();
+    for (const t of raw as PaprikaTicker[]) {
+      const q = t.quotes?.USD;
+      const price = num(q?.price);
+      if (typeof t.symbol !== 'string' || !price || typeof t.rank !== 'number' || t.rank <= 0) continue;
+      const sym = t.symbol.toUpperCase();
+      const entry: PaprikaShort = {
+        price,
+        rank: t.rank,
+        ch: { '15m': num(q?.percent_change_15m), '30m': num(q?.percent_change_30m), '6h': num(q?.percent_change_6h), '12h': num(q?.percent_change_12h) },
+      };
+      const list = map.get(sym);
+      if (list) list.push(entry);
+      else map.set(sym, [entry]);
+    }
+    paprikaIndex = { at: Date.now(), map };
+    return map;
+  } catch (err) {
+    if (paprikaIndex && Date.now() - paprikaIndex.at < 30 * 60_000) return paprikaIndex.map;
+    throw err;
+  }
+}
+
+const near = (a: number, b: number, tol: number) => Math.abs(a / b - 1) <= tol;
+
+let binanceSymbols: { at: number; set: Set<string> } | null = null;
+const BINANCE = 'https://data-api.binance.vision/api/v3';
+
+async function binanceShort(coins: Coin[]): Promise<Map<string, ShortChange>> {
+  if (!binanceSymbols || Date.now() - binanceSymbols.at > 3_600_000) {
+    const all = (await fetchJson(`${BINANCE}/ticker/price`)) as { symbol?: unknown }[];
+    binanceSymbols = { at: Date.now(), set: new Set(all.map((x) => String(x.symbol))) };
+  }
+  const listed = coins.filter((c) => !c.isStable && binanceSymbols!.set.has(`${c.symbol}USDT`));
+  const out = new Map<string, ShortChange>();
+  const windows: [Timeframe, string][] = [['15m', '15m'], ['30m', '30m'], ['6h', '6h'], ['12h', '12h']];
+  for (let i = 0; i < listed.length; i += 100) {
+    const chunk = listed.slice(i, i + 100);
+    const symbols = encodeURIComponent(JSON.stringify(chunk.map((c) => `${c.symbol}USDT`)));
+    const results = await Promise.all(
+      windows.map(([, w]) =>
+        fetchJsonCached(`${BINANCE}/ticker?type=MINI&windowSize=${w}&symbols=${symbols}`, 60_000).catch(() => []),
+      ),
+    );
+    results.forEach((rows, wi) => {
+      if (!Array.isArray(rows)) return;
+      for (const row of rows as { symbol?: string; openPrice?: string; lastPrice?: string }[]) {
+        const coin = chunk.find((c) => `${c.symbol}USDT` === row.symbol);
+        const open = Number(row.openPrice);
+        const last = Number(row.lastPrice);
+        // guard against ticker collisions: Binance price must match the market price
+        if (!coin || !(open > 0) || !(last > 0) || !near(last, coin.price, 0.05)) continue;
+        const ch = out.get(coin.id) ?? {};
+        ch[windows[wi][0]] = (last / open - 1) * 100;
+        out.set(coin.id, ch);
+      }
+    });
+  }
+  return out;
+}
+
+/** fills 15m / 30m / 6h / 12h in place; never throws */
+export async function enrichShort(coins: Coin[]): Promise<void> {
+  const todo = coins.filter((c) => SHORT.some((tf) => c.change[tf] === null));
+  if (!todo.length) return;
+  let missing = todo;
+  try {
+    const idx = await getPaprikaIndex();
+    missing = [];
+    for (const c of todo) {
+      // same ticker, price within 3%; ties broken by the closest rank
+      const best = (idx.get(c.symbol) ?? [])
+        .filter((e) => near(e.price, c.price, 0.03))
+        .sort((a, b) => Math.abs(a.rank - c.rank) - Math.abs(b.rank - c.rank))[0];
+      if (best) for (const tf of SHORT) if (c.change[tf] === null) c.change[tf] = best.ch[tf] ?? null;
+      if (SHORT.some((tf) => c.change[tf] === null)) missing.push(c);
+    }
+  } catch {
+    /* CoinPaprika down / out of quota — Binance below */
+  }
+  if (!missing.length) return;
+  try {
+    const bn = await binanceShort(missing);
+    for (const c of missing) {
+      const ch = bn.get(c.id);
+      if (ch) for (const tf of SHORT) if (c.change[tf] === null) c.change[tf] = ch[tf] ?? null;
+    }
+  } catch {
+    /* no short-period data this round */
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -379,8 +523,10 @@ export async function buildCoinsByIds(ids: string[]): Promise<Coin[]> {
   if (!ids.length) return [];
   const url =
     'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&sparkline=true' +
-    `&price_change_percentage=1h%2C24h%2C7d%2C30d&per_page=${ids.length}&ids=${ids.join('%2C')}`;
-  return normalizeCoinGecko(await fetchJsonCached(url, 60_000), 1);
+    `&${CG_CHANGES}&per_page=${ids.length}&ids=${ids.join('%2C')}`;
+  const coins = normalizeCoinGecko(await fetchJsonCached(url, 60_000), 1);
+  await enrichShort(coins);
+  return coins;
 }
 
 export function parsePage(v: unknown): number {
@@ -410,6 +556,7 @@ export async function buildMarketsPayload(page = 1): Promise<MarketsResponse> {
   try {
     const coins = normalizeCoinGecko(await fetchJson(cgUrl(page)), page);
     if (coins.length < 20) throw new Error(`CoinGecko returned only ${coins.length} coins`);
+    await enrichShort(coins);
     const payload = makePayload(coins, 'live', 'coingecko', now);
     memory.set(page, { payload, storedAt: now });
     return payload;

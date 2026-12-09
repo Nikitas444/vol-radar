@@ -19,6 +19,11 @@ export function sizeWeight(coin: Coin, metric: SizeMetric, tf: Timeframe): numbe
       return Math.sqrt(Math.max(coin.volume24h, 1));
     case 'change':
       return Math.pow(Math.abs(coin.change[tf] ?? 0) + 0.35, 1.1);
+    case 'turnover':
+      // Vol/MCap: anomalous trading activity gets the big bubbles
+      return Math.sqrt(coin.marketCap > 0 ? coin.volume24h / coin.marketCap : 0) + 0.04;
+    case 'rank':
+      return 1 / Math.pow(Math.max(1, coin.rank), 0.75);
   }
 }
 

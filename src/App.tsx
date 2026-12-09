@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Coin, SizeMetric, Timeframe, ViewMode } from './types/market';
+import type { ColorMode, Coin, Timeframe, ViewMode } from './types/market';
 import type { BubbleEngine } from './canvas/engine';
 import type { SnapshotFormat, SnapshotInput } from './canvas/snapshot';
-import { PAGES, pageRange, REFRESH_INTERVAL_MS, TF_LABEL, TIMEFRAMES, type Page } from './lib/constants';
+import { PAGES, pageRange, REFRESH_INTERVAL_MS, TF_LABEL, type Page } from './lib/constants';
+import { DEFAULT_TABS, sanitizeTabs, type TabConfig } from './lib/tabs';
 import { applyPreset, PRESET_IDS, presetLabel, type PresetId } from './lib/presets';
 import { useI18n } from './i18n';
 import { searchCoins } from './lib/metrics';
@@ -23,22 +24,34 @@ import { FreshnessBadge } from './components/FreshnessBadge';
 
 interface Settings {
   view: ViewMode;
-  tf: Timeframe;
-  metric: SizeMetric;
+  /** configurable view tabs (period · size · text · colour) */
+  tabs: TabConfig[];
+  activeTab: string;
   preset: PresetId;
   hideStables: boolean;
   page: Page;
 }
 
-const DEFAULT_SETTINGS: Settings = { view: 'physics', tf: '24h', metric: 'marketCap', preset: 'top100', hideStables: true, page: 1 };
+const DEFAULT_SETTINGS: Settings = {
+  view: 'physics',
+  tabs: DEFAULT_TABS,
+  activeTab: 'd-24h',
+  preset: 'top100',
+  hideStables: true,
+  page: 1,
+};
 
 function sanitizeSettings(raw: unknown): Settings {
-  const o = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof Settings, unknown>>;
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof Settings | 'tf' | 'metric', unknown>>;
+  // `tf` / `metric` are the pre-tabs settings: migrated onto the default tabs
+  const tabs = sanitizeTabs(o.tabs, o.metric);
+  const legacy = typeof o.tf === 'string' ? `d-${o.tf}` : null;
+  const activeTab = [o.activeTab, legacy].find((id) => tabs.some((t) => t.id === id)) as string | undefined;
   const pick = <T,>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
   return {
     view: pick(o.view, ['physics', 'quadrant', 'table'] as const, DEFAULT_SETTINGS.view),
-    tf: pick(o.tf, TIMEFRAMES, DEFAULT_SETTINGS.tf),
-    metric: pick(o.metric, ['marketCap', 'volume', 'change'] as const, DEFAULT_SETTINGS.metric),
+    tabs,
+    activeTab: activeTab ?? (tabs.find((t) => t.period === '24h') ?? tabs[0]).id,
     preset: pick(o.preset, PRESET_IDS, DEFAULT_SETTINGS.preset),
     hideStables: typeof o.hideStables === 'boolean' ? o.hideStables : DEFAULT_SETTINGS.hideStables,
     page: pick(o.page, PAGES, DEFAULT_SETTINGS.page),
@@ -72,7 +85,11 @@ export default function App() {
   const topRef = useRef<HTMLDivElement>(null);
   const topH = useElementHeight(topRef);
 
-  const { view, tf, metric, preset, hideStables, page } = settings;
+  const { view, tabs, activeTab, preset, hideStables, page } = settings;
+  const tab = tabs.find((x) => x.id === activeTab) ?? tabs[0];
+  const tabsRef = useRef(tabs);
+  tabsRef.current = tabs;
+  const { period: tf, size: metric, content, color } = tab;
   const patch = useCallback((p: Partial<Settings>) => setSettings((s) => ({ ...s, ...p })), [setSettings]);
 
   // presets work inside the selected rank page (like cryptobubbles.net); the watchlist spans every loaded page
@@ -119,6 +136,12 @@ export default function App() {
       }
       const target = e.target as HTMLElement | null;
       const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+      // 1–9: switch view tabs
+      if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key)) {
+        const next = tabsRef.current[Number(e.key) - 1];
+        if (next) patch({ activeTab: next.id });
+        return;
+      }
       if (e.code === 'Space' && !typing && view !== 'table' && !e.repeat) {
         e.preventDefault();
         setFrozen((f) => !f);
@@ -142,13 +165,15 @@ export default function App() {
         items: items.length ? items : visible.map((coin) => ({ coin, x: Math.random(), y: Math.random() })),
         tf,
         metric,
+        content,
+        color,
         sentiment: data?.sentiment ?? null,
         presetLabel: preset === 'watchlist' ? presetLabel(preset) : preset === 'top100' ? pageRange(shownPage) : `${pageRange(shownPage)} · ${presetLabel(preset)}`,
         updatedAt: data?.updatedAt ?? Date.now(),
         watermark: window.location.host || 'vol-radar',
       };
     },
-    [visible, tf, metric, data, preset, shownPage],
+    [visible, tf, metric, content, color, data, preset, shownPage],
   );
 
   const insetTop = topH + 4;
@@ -166,6 +191,8 @@ export default function App() {
         active={view !== 'table'}
         tf={tf}
         metric={metric}
+        content={content}
+        color={color}
         frozen={frozen}
         highlight={highlight}
         selectedId={selectedId}
@@ -244,10 +271,10 @@ export default function App() {
         />
         <ControlBar
           view={view}
-          tf={tf}
-          onTf={(t) => patch({ tf: t })}
-          metric={metric}
-          onMetric={(m) => patch({ metric: m })}
+          tabs={tabs}
+          activeTab={tab.id}
+          onActiveTab={(id) => patch({ activeTab: id })}
+          onTabs={(next, active) => patch(active ? { tabs: next, activeTab: active } : { tabs: next })}
           preset={preset}
           onPreset={(p) => patch({ preset: p })}
           counts={counts}
@@ -280,7 +307,7 @@ export default function App() {
               {frozen ? t('resume') : t('freeze')}
             </button>
           )}
-          <Legend tf={tf} />
+          <Legend tf={tf} color={color} />
         </div>
         <FreshnessBadge
           updatedAt={data?.updatedAt ?? null}
@@ -309,17 +336,26 @@ export default function App() {
   );
 }
 
-function Legend({ tf }: { tf: Timeframe }) {
+function Legend({ tf, color }: { tf: Timeframe; color: ColorMode }) {
   const { t } = useI18n();
   const s = TF_SCALE[tf];
   return (
     <div className="glass-soft pointer-events-auto hidden h-8 items-center gap-3 rounded-lg px-2.5 text-[11px] font-semibold text-slate-500 tabular-nums sm:flex">
+      {color === 'turnover' && (
+        <span className="flex items-center gap-1.5" title={t('stat.ratioHint')}>
+          0%
+          <span className="h-1.5 w-20 rounded-full bg-gradient-to-r from-[#585858] to-[#ffb020]" />
+          50%+ <span className="text-slate-600">{t('metric.short.turnover')}</span>
+        </span>
+      )}
+      {color === 'change' && (
       <span className="flex items-center gap-1.5">
         −{s}%
         <span className="h-1.5 w-20 rounded-full bg-gradient-to-r from-[#e60000] via-[#555555] to-[#00eb00]" />+{s}%
         <span className="text-slate-600">{TF_LABEL[tf]}</span>
       </span>
-      <span className="h-4 w-px bg-white/10" />
+      )}
+      {color !== 'neutral' && <span className="h-4 w-px bg-white/10" />}
       <span className="flex items-center gap-1.5" title={t('legend.hot.hint')}>
         <span className="h-2.5 w-2.5 rounded-full shadow-[0_0_8px_2px_rgba(245,197,66,0.7)] ring-1 ring-hot" /> {t('legend.hot')}
       </span>

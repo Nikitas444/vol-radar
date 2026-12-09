@@ -152,6 +152,31 @@ export const Icon = {
       <path d="M12 5v14M5 12h14" />
     </svg>
   ),
+  Pencil: (p: IconProps) => (
+    <svg {...base(p)}>
+      <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  ),
+  Trash: (p: IconProps) => (
+    <svg {...base(p)}>
+      <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+    </svg>
+  ),
+  Reset: (p: IconProps) => (
+    <svg {...base(p)}>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />
+    </svg>
+  ),
+  ArrowLeft: (p: IconProps) => (
+    <svg {...base(p)}>
+      <path d="M15 18l-6-6 6-6" />
+    </svg>
+  ),
+  ArrowRight: (p: IconProps) => (
+    <svg {...base(p)}>
+      <path d="M9 18l6-6-6-6" />
+    </svg>
+  ),
   Minus: (p: IconProps) => (
     <svg {...base(p)}>
       <path d="M5 12h14" />

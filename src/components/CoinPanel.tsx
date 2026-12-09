@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Coin, Timeframe } from '../types/market';
-import { TF_LABEL, TIMEFRAMES } from '../lib/constants';
+import { TF_LABEL } from '../lib/constants';
 import { changeClass, formatCompact, formatPct, formatPrice, formatRatio } from '../lib/format';
 import { hotReason, volRatio } from '../lib/metrics';
 import { fetchChart, type ChartDays, type PricePoint } from '../lib/api';
@@ -23,7 +23,19 @@ const RANGES: { days: ChartDays; label: string }[] = [
   { days: 30, label: '30D' },
   { days: 365, label: '1Y' },
 ];
-const TF_DAYS: Record<Timeframe, ChartDays> = { '1h': 1, '24h': 1, '7d': 7, '30d': 30 };
+const TF_DAYS: Record<Timeframe, ChartDays> = {
+  '15m': 1,
+  '30m': 1,
+  '1h': 1,
+  '6h': 1,
+  '12h': 1,
+  '24h': 1,
+  '7d': 7,
+  '14d': 30,
+  '30d': 30,
+  '1y': 365,
+};
+const TILE_TFS: Timeframe[] = ['15m', '1h', '24h', '7d', '30d', '1y'];
 
 /** 7d sparkline as chart points — used when no real history is available (mock / fallback provider) */
 function sparkPoints(coin: Coin): PricePoint[] {
@@ -197,8 +209,8 @@ export function CoinPanel({ coin, tf, starred, onToggleStar, onClose }: Props) {
 
           {/* details */}
           <aside className="order-2 flex flex-col gap-3 p-4 pt-2 md:order-1 md:overflow-y-auto md:border-r md:border-[#222] md:pt-4">
-            <div className="grid grid-cols-4 gap-1.5">
-              {TIMEFRAMES.map((k) => (
+            <div className="grid grid-cols-3 gap-1.5">
+              {(TILE_TFS.includes(tf) ? TILE_TFS : [...TILE_TFS.slice(0, 5), tf]).map((k) => (
                 <button
                   key={k}
                   type="button"

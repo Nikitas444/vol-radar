@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Coin, Timeframe } from '../types/market';
-import { TF_LABEL, TIMEFRAMES } from '../lib/constants';
+import { TF_LABEL, CORE_TFS } from '../lib/constants';
 import { changeClass, formatCompact, formatPct, formatPrice, formatRatio } from '../lib/format';
 import { isHot, volRatio } from '../lib/metrics';
 import { CoinLogo } from './SearchBox';
@@ -73,7 +73,7 @@ export function CoinTable({ coins, tf, query, watchlist, onToggleStar, onSelect,
               {th('rank', '#', 'w-10 hidden sm:table-cell')}
               <th className="px-2 py-2.5 font-semibold text-slate-500">{t('table.coin')}</th>
               {th('price', t('table.price'), 'text-right')}
-              {TIMEFRAMES.map((k) => th(k, TF_LABEL[k], cx('text-right', k !== tf && k !== '24h' && 'hidden sm:table-cell')))}
+              {(CORE_TFS.includes(tf) ? CORE_TFS : [tf, ...CORE_TFS]).map((k) => th(k, TF_LABEL[k], cx('text-right', k !== tf && k !== '24h' && 'hidden sm:table-cell')))}
               {th('marketCap', t('table.mcap'), 'text-right hidden md:table-cell')}
               {th('volume', t('table.vol'), 'text-right hidden lg:table-cell')}
               {th('ratio', t('table.ratio'), 'text-right hidden md:table-cell')}
@@ -108,7 +108,7 @@ export function CoinTable({ coins, tf, query, watchlist, onToggleStar, onSelect,
                     </div>
                   </td>
                   <td className="px-2 text-right text-slate-200">{formatPrice(c.price)}</td>
-                  {TIMEFRAMES.map((k) => (
+                  {(CORE_TFS.includes(tf) ? CORE_TFS : [tf, ...CORE_TFS]).map((k) => (
                     <td
                       key={k}
                       className={cx('px-2 text-right font-semibold', changeClass(c.change[k]), k !== tf && k !== '24h' && 'hidden sm:table-cell')}

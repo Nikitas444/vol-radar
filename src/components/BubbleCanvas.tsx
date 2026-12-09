@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { CanvasMode, Coin, SizeMetric, Timeframe } from '../types/market';
+import type { CanvasMode, Coin, ColorMode, ContentMetric, SizeMetric, Timeframe } from '../types/market';
 import { BubbleEngine } from '../canvas/engine';
 import { TF_LABEL } from '../lib/constants';
 import { changeClass, formatCompact, formatPct, formatPrice, formatRatio } from '../lib/format';
@@ -15,6 +15,8 @@ interface Props {
   active: boolean;
   tf: Timeframe;
   metric: SizeMetric;
+  content: ContentMetric;
+  color: ColorMode;
   frozen: boolean;
   highlight: ReadonlySet<string> | null;
   selectedId: string | null;
@@ -71,12 +73,14 @@ export function BubbleCanvas(p: Props) {
       active: p.active,
       tf: p.tf,
       metric: p.metric,
+      content: p.content,
+      color: p.color,
       frozen: p.frozen,
       highlight: p.highlight,
       selectedId: p.selectedId,
       watchlist: p.watchlist,
     });
-  }, [engineRef, p.mode, p.active, p.tf, p.metric, p.frozen, p.highlight, p.selectedId, p.watchlist]);
+  }, [engineRef, p.mode, p.active, p.tf, p.metric, p.content, p.color, p.frozen, p.highlight, p.selectedId, p.watchlist]);
 
   useEffect(() => {
     engineRef.current?.setInsets(p.insetTop, p.insetBottom);

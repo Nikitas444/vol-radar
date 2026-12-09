@@ -5,7 +5,7 @@
  *   the index has no match. CDN-cached per query for 10 min.
  */
 import type { Coin } from '../src/types/market';
-import { buildCoinsByIds, fetchJsonCached, normalizeCoinGecko } from './markets.js';
+import { buildCoinsByIds, CG_CHANGES, fetchJsonCached, normalizeCoinGecko } from './markets.js';
 
 const LIMIT = 8;
 const INDEX_PAGES = 4; // × 250 = top 1000
@@ -21,7 +21,7 @@ export async function buildIndex(): Promise<Coin[]> {
     Array.from({ length: INDEX_PAGES }, (_, i) =>
       fetchJsonCached(
         'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250' +
-          `&page=${i + 1}&sparkline=false&price_change_percentage=1h%2C24h%2C7d%2C30d`,
+          `&page=${i + 1}&sparkline=false&${CG_CHANGES}`,
         300_000,
       ),
     ),

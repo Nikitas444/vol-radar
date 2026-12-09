@@ -1,18 +1,19 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import type { Sentiment, SizeMetric, Timeframe, ViewMode } from '../types/market';
-import { PAGES, pageRange, TF_LABEL, TIMEFRAMES, type Page } from '../lib/constants';
+import type { Sentiment, ViewMode } from '../types/market';
+import type { TabConfig } from '../lib/tabs';
+import { TabBar } from './TabBar';
+import { PAGES, pageRange, type Page } from '../lib/constants';
 import { PRESET_IDS, presetLabel, type PresetId } from '../lib/presets';
-import { formatPct } from '../lib/format';
 import { useI18n } from '../i18n';
-import { cx, Icon, IconButton, Segmented } from './ui';
+import { cx, Icon, IconButton } from './ui';
 import { anchorFor, Popover, PopoverOption } from './Popover';
 
 interface Props {
   view: ViewMode;
-  tf: Timeframe;
-  onTf: (tf: Timeframe) => void;
-  metric: SizeMetric;
-  onMetric: (m: SizeMetric) => void;
+  tabs: TabConfig[];
+  activeTab: string;
+  onActiveTab: (id: string) => void;
+  onTabs: (tabs: TabConfig[], active?: string) => void;
   preset: PresetId;
   onPreset: (p: PresetId) => void;
   counts: Record<PresetId, number>;
@@ -25,7 +26,6 @@ interface Props {
   onPage: (p: Page) => void;
 }
 
-const METRICS: SizeMetric[] = ['marketCap', 'volume', 'change'];
 export function ControlBar(p: Props) {
   const { t } = useI18n();
   const canvasView = p.view !== 'table';
@@ -33,31 +33,7 @@ export function ControlBar(p: Props) {
     <div className="bar pointer-events-auto flex flex-col gap-2 px-2 py-2 md:px-3 lg:flex-row lg:items-center">
       {/* left group never shrinks on desktop (long Freeze labels in de/fr); presets scroll instead */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar lg:shrink-0">
-        <Segmented
-          ariaLabel={t('tf.aria')}
-          size="sm"
-          fill
-          value={p.tf}
-          onChange={p.onTf}
-          options={TIMEFRAMES.map((tf) => {
-            const wc = p.sentiment?.weightedChange[tf];
-            return {
-              value: tf,
-              label: TF_LABEL[tf],
-              tone: wc === undefined ? 'neutral' : wc >= 0 ? 'up' : 'down',
-              title: wc === undefined ? undefined : t('tf.hint', { tf: TF_LABEL[tf], v: formatPct(wc, 2) }),
-            };
-          })}
-        />
-        <Segmented
-          ariaLabel={t('metric.aria')}
-          size="sm"
-          fill
-          value={p.metric}
-          onChange={p.onMetric}
-          options={METRICS.map((m) => ({ value: m, label: t(`metric.short.${m}`), title: t('metric.hint', { m: t(`metric.${m}`) }) }))}
-          className={cx(!canvasView && 'pointer-events-none opacity-40')}
-        />
+        <TabBar tabs={p.tabs} active={p.activeTab} onActive={p.onActiveTab} onTabs={p.onTabs} sentiment={p.sentiment} />
         {canvasView && (
           <span className="hidden sm:contents">
           <IconButton

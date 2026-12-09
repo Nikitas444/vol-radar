@@ -22,21 +22,23 @@ interface PopoverProps {
   children: ReactNode;
   /** dropdown width class on desktop */
   widthClass?: string;
+  /** don't close on resize (forms: the phone keyboard resizes the viewport) */
+  keepOnResize?: boolean;
 }
 
 /** Rendered in a portal: the panels' backdrop-filter would otherwise trap `position: fixed`. */
-export function Popover({ anchor, title, onClose, children, widthClass = 'w-48' }: PopoverProps) {
+export function Popover({ anchor, title, onClose, children, widthClass = 'w-48', keepOnResize }: PopoverProps) {
   const { t } = useI18n();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
-    window.addEventListener('resize', onClose);
+    if (!keepOnResize) window.addEventListener('resize', onClose);
     return () => {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', onClose);
     };
-  }, [onClose]);
+  }, [onClose, keepOnResize]);
 
   return createPortal(
     <div className="fixed inset-0 z-[60]">
