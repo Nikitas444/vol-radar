@@ -76,7 +76,7 @@ interface PresetRowProps {
 
 const chipClass = (id: PresetId, active: boolean) =>
   cx(
-    'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:h-8',
+    'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:h-8 lg:px-2',
     active
       ? 'border-up bg-up text-[#101010]'
       : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/20 hover:text-white',
