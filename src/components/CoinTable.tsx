@@ -14,7 +14,7 @@ interface Props {
   tf: Timeframe;
   query: string;
   watchlist: ReadonlySet<string>;
-  onToggleStar: (symbol: string) => void;
+  onToggleStar: (coin: Coin) => void;
   onSelect: (c: Coin) => void;
   insetTop: number;
 }
@@ -91,7 +91,7 @@ export function CoinTable({ coins, tf, query, watchlist, onToggleStar, onSelect,
                       aria-label={starred ? t('watch.removeSym', { s: c.symbol }) : t('watch.addSym', { s: c.symbol })}
                       onClick={(e) => {
                         e.stopPropagation();
-                        onToggleStar(c.symbol);
+                        onToggleStar(c);
                       }}
                       className={cx('p-2.5 sm:p-1.5', starred ? 'text-amber-300' : 'text-slate-600 hover:text-slate-300')}
                     >

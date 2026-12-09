@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Coin, SizeMetric, Timeframe, ViewMode } from './types/market';
 import type { BubbleEngine } from './canvas/engine';
 import type { SnapshotFormat, SnapshotInput } from './canvas/snapshot';
-import { PAGES, pageRange, TF_LABEL, TIMEFRAMES, type Page } from './lib/constants';
+import { PAGES, pageRange, REFRESH_INTERVAL_MS, TF_LABEL, TIMEFRAMES, type Page } from './lib/constants';
 import { applyPreset, PRESET_IDS, presetLabel, type PresetId } from './lib/presets';
 import { useI18n } from './i18n';
 import { searchCoins } from './lib/metrics';
@@ -16,7 +16,8 @@ import { cx, Icon } from './components/ui';
 import { ControlBar } from './components/ControlBar';
 import { BubbleCanvas } from './components/BubbleCanvas';
 import { CoinTable } from './components/CoinTable';
-import { CoinDrawer } from './components/CoinDrawer';
+import { CoinPanel } from './components/CoinPanel';
+import { fetchCoinsByIds } from './lib/api';
 import { ShareDialog } from './components/ShareDialog';
 import { FreshnessBadge } from './components/FreshnessBadge';
 
@@ -48,13 +49,23 @@ const EMPTY_COINS: Coin[] = [];
 
 export default function App() {
   const { t } = useI18n();
-  const { watchlist, toggle } = useWatchlist();
+  const { watchlist, watchIds, toggle } = useWatchlist();
   const [settings, setSettings] = useLocalStorage<Settings>('vol-radar:settings', DEFAULT_SETTINGS, sanitizeSettings);
   const { data, shownPage, known, error, loading, refresh, cooldownUntil } = useMarkets(settings.page);
   const [frozen, setFrozen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [shareOpen, setShareOpen] = useState(false);
+  /** coins outside the loaded rank pages: search picks and starred coins ranked beyond 300 */
+  const [extra, setExtra] = useState<Record<string, Coin>>({});
+  const addExtra = useCallback((coins: Coin[]) => {
+    if (coins.length) setExtra((prev) => ({ ...prev, ...Object.fromEntries(coins.map((c) => [c.id, c])) }));
+  }, []);
+  const allKnown = useMemo(() => {
+    const ids = new Set(known.map((c) => c.id));
+    const more = Object.values(extra).filter((c) => !ids.has(c.id));
+    return more.length ? [...known, ...more].sort((a, b) => a.rank - b.rank) : known;
+  }, [known, extra]);
 
   const engineRef = useRef<BubbleEngine | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -66,7 +77,24 @@ export default function App() {
 
   // presets work inside the selected rank page (like cryptobubbles.net); the watchlist spans every loaded page
   const pageCoins = data?.coins ?? EMPTY_COINS;
-  const source = useCallback((id: PresetId) => (id === 'watchlist' ? known : pageCoins), [known, pageCoins]);
+  const source = useCallback((id: PresetId) => (id === 'watchlist' ? allKnown : pageCoins), [allKnown, pageCoins]);
+
+  // starred coins that are not on a loaded page are fetched by id while the watchlist is shown
+  const missingWatchIds = useMemo(() => {
+    const loaded = new Set(known.map((c) => c.symbol));
+    return [...watchlist].filter((sym) => !loaded.has(sym) && watchIds[sym]).map((sym) => watchIds[sym]).sort().join(',');
+  }, [watchlist, watchIds, known]);
+  useEffect(() => {
+    if (preset !== 'watchlist' || !missingWatchIds) return;
+    const ac = new AbortController();
+    const load = () => fetchCoinsByIds(missingWatchIds.split(','), ac.signal).then(addExtra).catch(() => {});
+    void load();
+    const timer = window.setInterval(() => document.visibilityState === 'visible' && void load(), REFRESH_INTERVAL_MS * 2);
+    return () => {
+      ac.abort();
+      window.clearInterval(timer);
+    };
+  }, [preset, missingWatchIds, addExtra]);
   const ctx = useMemo(() => ({ tf, watchlist, hideStables }), [tf, watchlist, hideStables]);
   const visible = useMemo(() => applyPreset(source(preset), preset, ctx), [source, preset, ctx]);
   const counts = useMemo(
@@ -77,7 +105,7 @@ export default function App() {
     if (!query.trim()) return null;
     return new Set(searchCoins(visible, query, 50).map((c) => c.id));
   }, [visible, query]);
-  const selected = useMemo(() => known.find((c) => c.id === selectedId) ?? null, [known, selectedId]);
+  const selected = useMemo(() => allKnown.find((c) => c.id === selectedId) ?? null, [allKnown, selectedId]);
 
   // keyboard shortcuts: Ctrl/⌘+K search, Space freeze
   useEffect(() => {
@@ -195,10 +223,15 @@ export default function App() {
         <Header
           view={view}
           onView={(v) => patch({ view: v })}
-          coins={known}
+          coins={allKnown}
           query={query}
           onQuery={setQuery}
           onPick={(c) => {
+            if (!known.some((k) => k.id === c.id)) {
+              // found by market-wide search: keep it around and refresh its price
+              addExtra([c]);
+              if (c.geckoId) fetchCoinsByIds([c.geckoId]).then(addExtra).catch(() => {});
+            }
             setSelectedId(c.id);
             setQuery(c.symbol);
           }}
@@ -261,11 +294,12 @@ export default function App() {
       </div>
 
       {selected && (
-        <CoinDrawer
+        <CoinPanel
+          key={selected.id}
           coin={selected}
           tf={tf}
           starred={watchlist.has(selected.symbol)}
-          onToggleStar={() => toggle(selected.symbol)}
+          onToggleStar={() => toggle(selected)}
           onClose={closeDrawer}
         />
       )}

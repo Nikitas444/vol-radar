@@ -92,13 +92,33 @@ function synthSparkline(seed: string, end: number, change7d: number | null, vol 
   });
 }
 
-async function fetchJson(url: string): Promise<unknown> {
+export async function fetchJson(url: string): Promise<unknown> {
   const headers: Record<string, string> = { accept: 'application/json', 'user-agent': 'vol-radar/1.0' };
   const demoKey = process.env.COINGECKO_DEMO_KEY;
   if (demoKey && url.includes('coingecko.com')) headers['x-cg-demo-api-key'] = demoKey;
   const res = await fetch(url, { headers, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`${new URL(url).host} responded ${res.status}`);
   return res.json();
+}
+
+const jsonCache = new Map<string, { at: number; data: unknown }>();
+
+/**
+ * fetchJson with a per-instance memory cache: fresh for `ttlMs`, and on upstream failure (e.g. 429
+ * from the free CoinGecko tier) the last good copy is served for up to 30 minutes.
+ */
+export async function fetchJsonCached(url: string, ttlMs: number): Promise<unknown> {
+  const hit = jsonCache.get(url);
+  if (hit && Date.now() - hit.at < ttlMs) return hit.data;
+  try {
+    const data = await fetchJson(url);
+    jsonCache.set(url, { at: Date.now(), data });
+    if (jsonCache.size > 300) jsonCache.delete(jsonCache.keys().next().value as string);
+    return data;
+  } catch (err) {
+    if (hit && Date.now() - hit.at < 30 * 60_000) return hit.data;
+    throw err;
+  }
 }
 
 /**
@@ -131,7 +151,7 @@ interface CgCoin {
   sparkline_in_7d?: { price?: unknown } | null;
 }
 
-function normalizeCoinGecko(raw: unknown, page: number): Coin[] {
+export function normalizeCoinGecko(raw: unknown, page: number): Coin[] {
   if (!Array.isArray(raw)) throw new Error('CoinGecko: unexpected payload');
   const coins: Coin[] = [];
   for (const item of raw as CgCoin[]) {
@@ -344,6 +364,25 @@ export function computeSentiment(coins: Coin[]): Sentiment {
 
 const memory = new Map<number, { payload: MarketsResponse; storedAt: number }>();
 
+/** `?ids=a,b,c` — specific CoinGecko ids (watchlist / search picks beyond the loaded pages) */
+export function parseIds(v: unknown): string[] {
+  const raw = Array.isArray(v) ? v[0] : v;
+  if (typeof raw !== 'string') return [];
+  const ids = raw
+    .split(',')
+    .map((x) => x.trim().toLowerCase())
+    .filter((x) => /^[a-z0-9][a-z0-9-]{0,80}$/.test(x));
+  return [...new Set(ids)].sort().slice(0, 50);
+}
+
+export async function buildCoinsByIds(ids: string[]): Promise<Coin[]> {
+  if (!ids.length) return [];
+  const url =
+    'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&sparkline=true' +
+    `&price_change_percentage=1h%2C24h%2C7d%2C30d&per_page=${ids.length}&ids=${ids.join('%2C')}`;
+  return normalizeCoinGecko(await fetchJsonCached(url, 60_000), 1);
+}
+
 export function parsePage(v: unknown): number {
   const n = Number(Array.isArray(v) ? v[0] : v);
   return Number.isInteger(n) && n >= 1 && n <= MAX_PAGE ? n : 1;
@@ -416,6 +455,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return;
   }
   try {
+    const ids = parseIds(req.query?.ids);
+    if (ids.length) {
+      const coins = await buildCoinsByIds(ids);
+      res.setHeader('Cache-Control', 'public, s-maxage=90, stale-while-revalidate=300');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.status(200).json({ coins, updatedAt: Date.now() });
+      return;
+    }
     const page = parsePage(req.query?.page);
     const payload = await buildMarketsPayload(page);
     const healthy = payload.source === 'live' || payload.source === 'cached';
