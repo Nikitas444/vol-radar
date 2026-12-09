@@ -59,8 +59,9 @@ const LOCALE: Record<Lang, string> = {
   id: 'id-ID',
   ja: 'ja-JP',
   ko: 'ko-KR',
-  // Western digits, as on crypto exchanges in Arabic: tickers and prices read the same everywhere
-  ar: 'ar-SA-u-nu-latn',
+  // Western digits, as on crypto exchanges in Arabic: tickers and prices read the same everywhere;
+  // the Gregorian calendar is pinned, older browsers default to the Hijri one for Saudi Arabia
+  ar: 'ar-SA-u-ca-gregory-nu-latn',
 };
 
 export const DICTS: Record<Lang, Dict> = { en, es, pt, fr, de, ru, hi, tr, zh, id, ja, ko, ar };

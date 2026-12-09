@@ -117,8 +117,9 @@ export default defineConfig({
       manifest: MANIFEST,
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        // the link-preview picture is for crawlers only: keep it out of the offline cache
-        globIgnores: ['**/og.png'],
+        // the link-preview picture is for crawlers only; the donation pages (QR codes, 13 languages)
+        // are opened rarely and online: neither belongs in what every visitor downloads for offline use
+        globIgnores: ['**/og.png', '**/support/index.html'],
         navigateFallback: '/index.html',
         // sitemap.xml / robots.txt opened in a tab must not get the app shell
         // the guide and support pages are static pages of their own, not routes of the app

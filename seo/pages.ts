@@ -289,8 +289,17 @@ export function qrSvg(text: string, label: string): string {
   qr.make();
   const n = qr.getModuleCount();
   const quiet = 2;
+  // one rectangle per horizontal run of dark modules: a third of the markup of one per module
   let d = '';
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) d += `M${x + quiet} ${y + quiet}h1v1h-1z`;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      if (!qr.isDark(y, x)) continue;
+      let len = 1;
+      while (x + len < n && qr.isDark(y, x + len)) len++;
+      d += `M${x + quiet} ${y + quiet}h${len}v1h-${len}z`;
+      x += len;
+    }
+  }
   const size = n + quiet * 2;
   return `<svg class="qr" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(label)}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#111"/></svg>`;
 }
