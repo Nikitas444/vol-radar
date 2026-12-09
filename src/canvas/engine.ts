@@ -615,8 +615,14 @@ export class BubbleEngine {
     ctx.lineTo(p.x + p.w, yMid);
     ctx.stroke();
 
-    // hot threshold
-    if (yHot > p.y && yHot < p.y + p.h) {
+    // hot threshold. The «accumulation / volume anomaly» caption names the zone above this line,
+    // so it rides on the line (see below) and the line's own label goes under it.
+    const fs = clamp(p.w / 46, 10, 17);
+    const padIn = 12;
+    const hotVisible = yHot > p.y && yHot < p.y + p.h;
+    // is there room for the caption between the corner captions and the line? If not it goes under the line's label
+    const topOnLine = hotVisible && yHot - 5 - fs > p.y + padIn + fs + 4;
+    if (hotVisible) {
       ctx.setLineDash([6 / z, 6 / z]);
       ctx.strokeStyle = rgba(NEON, 0.45);
       ctx.beginPath();
@@ -626,23 +632,14 @@ export class BubbleEngine {
       ctx.setLineDash([]);
       ctx.fillStyle = rgba(NEON, 0.75);
       ctx.textAlign = 'left';
-      ctx.textBaseline = 'bottom';
+      ctx.textBaseline = 'top';
       ctx.font = `600 ${narrow ? 9 : 10}px ${CANVAS_FONT}`;
-      // above the line, unless that is where the quadrant captions are (the line near the top on a busy day)
-      const captionsBottom = p.y + 12 + clamp(p.w / 46, 10, 17) * 2.9;
-      if (yHot - 14 < captionsBottom) {
-        ctx.textBaseline = 'top';
-        ctx.fillText(t('quad.hot'), p.x + 6, yHot + 4);
-      } else {
-        ctx.fillText(t('quad.hot'), p.x + 6, yHot - 3);
-      }
+      ctx.fillText(t('quad.hot'), p.x + 6, yHot + 4);
     }
 
     // quadrant captions
-    const fs = clamp(p.w / 46, 10, 17);
     ctx.font = `600 ${fs}px ${CANVAS_FONT}`;
     ctx.fillStyle = 'rgba(255,255,255,0.16)';
-    const padIn = 12;
     // long translations (de/fr) are squeezed rather than allowed to collide in the middle
     const half = Math.max(40, (p.w / 2) - padIn * 2);
     ctx.textBaseline = 'top';
@@ -655,9 +652,15 @@ export class BubbleEngine {
     ctx.textAlign = 'left';
     ctx.fillText(t('quad.bl'), p.x + padIn, p.y + p.h - padIn, half);
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
     ctx.fillStyle = rgba(NEON, 0.22);
-    ctx.fillText(t('quad.top'), x0, p.y + padIn + fs * 1.8, p.w - padIn * 2);
+    if (topOnLine) {
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(t('quad.top'), x0, yHot - 5, p.w - padIn * 2);
+    } else {
+      // line near the top: under its label; line off the scale: the old place under the corner captions
+      ctx.textBaseline = 'top';
+      ctx.fillText(t('quad.top'), x0, hotVisible ? yHot + 20 : p.y + padIn + fs * 1.8, p.w - padIn * 2);
+    }
 
     // axis titles
     ctx.fillStyle = 'rgba(203,213,225,0.5)';
