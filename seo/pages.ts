@@ -304,8 +304,28 @@ export function qrSvg(text: string, label: string): string {
   return `<svg class="qr" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(label)}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#111"/></svg>`;
 }
 
+/** language dropdown that looks like the app's one; a <details>, so it opens without JavaScript */
+function langMenu(kind: PageKind, lang: Lang): string {
+  const items = LANGS.map((l) => {
+    const inner = `<b>${l}</b><span lang="${HTML_LANG[l]}" dir="${isRtl(l) ? 'rtl' : 'ltr'}">${esc(LANG_NAME[l])}</span>`;
+    return l === lang
+      ? `<a class="on" aria-current="page" href="${pagePath(kind, l)}">${inner}</a>`
+      : `<a href="${pagePath(kind, l)}" hreflang="${HTML_LANG[l]}">${inner}</a>`;
+  }).join('');
+  const label = `${DICTS[lang]['lang.label']}: ${LANG_NAME[lang]}`;
+  return `<details class="lang"><summary aria-label="${esc(label)}" title="${esc(DICTS[lang]['lang.label'])}">${lang}</summary><nav aria-label="${esc(DICTS[lang]['lang.label'])}">${items}</nav></details>`;
+}
+
+const LANG_MENU_CSS =
+  '.lang{position:relative}.lang summary{list-style:none;display:inline-flex;align-items:center;justify-content:center;height:38px;min-width:40px;padding:0 10px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#cbd5e1;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;user-select:none}' +
+  '.lang summary::-webkit-details-marker{display:none}.lang summary:hover{background:rgba(255,255,255,.08);color:#fff}.lang[open] summary{background:#4dab73;border-color:#4dab73;color:#101010}' +
+  '.lang nav{position:absolute;z-index:5;top:44px;inset-inline-end:0;width:13.5rem;max-height:70vh;overflow:auto;padding:6px;border-radius:14px;background:#1c1c1c;border:1px solid rgba(255,255,255,.1);box-shadow:0 16px 40px rgba(0,0,0,.5)}' +
+  '.lang nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:#e2e8f0;text-decoration:none;font-size:14px}.lang nav a:hover{background:rgba(255,255,255,.06)}' +
+  '.lang nav b{width:22px;font-size:11px;text-transform:uppercase;color:#64748b}.lang nav a.on{background:rgba(77,171,115,.14);color:#fff}.lang nav a.on b{color:#4dab73}';
+
 const SUPPORT_CSS =
   GUIDE_CSS +
+  LANG_MENU_CSS +
   '.wrap{max-width:40rem}h1{margin-bottom:10px}.joke{font-size:20px;line-height:1.4;color:#fff;font-weight:600;margin:0 0 8px}.why{color:#94a3b8;margin:0 0 26px}' +
   // network switch: radio buttons, so it works from the keyboard and without JavaScript
   '.pay input[type=radio]{position:absolute;opacity:0;pointer-events:none}' +
@@ -328,14 +348,15 @@ const SUPPORT_CSS =
   '.copy{border:0;background:#4dab73;color:#101010;min-width:9.5rem}.copy:hover{background:#5fc088}' +
   '.qrbtn{display:none;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#e2e8f0}' +
   '.note{color:#94a3b8;font-size:13.5px;margin:14px 2px 0}.thanks{color:#6fd49a;font-weight:700;margin:14px 2px -6px}' +
-  '.back{margin-top:30px}' +
+  // back to the radar, top corner at the start of the line; the arrow turns around on right-to-left pages
+  'header{flex-wrap:nowrap}.brand{margin-inline-end:auto}.backbtn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#cbd5e1}.backbtn:hover{background:rgba(255,255,255,.08);color:#fff}[dir=rtl] .backbtn svg{transform:scaleX(-1)}' +
   // phones: a code on the same screen cannot be scanned — it waits behind a button
   '@media (max-width:560px){.card{flex-direction:column;align-items:stretch}.qr{display:none;align-self:center;width:200px;height:200px}.card.showqr .qr{display:block}' +
   '.qrbtn{display:inline-flex}.card.showqr .qrbtn{display:none}.copy{flex:1}}';
 
 /** copy (falls back to selecting the address where the clipboard API is missing), thanks, QR on phones */
 const SUPPORT_JS =
-  `document.addEventListener('click',function(e){var q=e.target.closest('.qrbtn');if(q){q.closest('.card').classList.add('showqr');return}` +
+  `document.addEventListener('click',function(e){var m=document.querySelector('.lang');if(m.open&&!m.contains(e.target))m.open=false;var q=e.target.closest('.qrbtn');if(q){q.closest('.card').classList.add('showqr');return}` +
   `var b=e.target.closest('[data-copy]');if(!b)return;var a=b.getAttribute('data-copy'),l=b.getAttribute('data-label');` +
   `function ok(){b.textContent=b.getAttribute('data-done');document.querySelector('.thanks').hidden=false;setTimeout(function(){b.textContent=l},1800)}` +
   `function sel(){var c=b.closest('.card').querySelector('code'),r=document.createRange();r.selectNodeContents(c);var s=getSelection();s.removeAllRanges();s.addRange(r)}` +
@@ -386,8 +407,9 @@ export function renderSupport(lang: Lang): string {
   <body>
     <div class="wrap">
       <header>
+        <a class="backbtn" href="${home}" aria-label="${esc(GUIDE[lang].cta)}" title="${esc(GUIDE[lang].cta)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
         <a class="brand" href="${home}"><img src="/favicon.svg" alt="" width="28" height="28" /><span>VOL<b>·</b>RADAR</span></a>
-        <nav class="langs" aria-label="${esc(d['lang.label'])}">${langNav('support', lang)}</nav>
+        ${langMenu('support', lang)}
       </header>
       <main>
         <h1>${esc(d['support.title'])}</h1>
@@ -400,7 +422,6 @@ export function renderSupport(lang: Lang): string {
         </div>
         <p class="thanks" role="status" hidden>${esc(d['support.thanks'])}</p>
         <p class="note">${esc(d['support.note'])}</p>
-        <p class="back"><a href="${home}">${isRtl(lang) ? '→' : '←'} ${esc(GUIDE[lang].cta)}</a></p>
       </main>
     </div>
     <script>${SUPPORT_JS}</script>

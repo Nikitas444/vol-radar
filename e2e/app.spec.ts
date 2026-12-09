@@ -374,6 +374,15 @@ test('support: the heart next to the filters opens the donation page; an address
     await card.getByRole('button', { name: 'Показать QR' }).click();
   }
   await expect(qr).toBeVisible();
+  // languages sit in a dropdown, as in the app
+  const langs = page.locator('details.lang');
+  await expect(langs.getByRole('link', { name: 'Deutsch' })).toBeHidden();
+  await langs.locator('summary').click();
+  await expect(langs.getByRole('link')).toHaveCount(13);
+  await langs.getByRole('link', { name: 'Deutsch' }).click();
+  await expect(page).toHaveURL(/\/de\/support\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Spenden');
+  await page.goBack();
   // and back into the app
   await page.getByRole('link', { name: /Открыть радар/ }).click();
   await expect(page).toHaveURL(/\/ru\/$/);
