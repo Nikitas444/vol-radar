@@ -113,12 +113,13 @@ export function drawHotGlow(ctx: CanvasRenderingContext2D, x: number, y: number,
 
 export function drawRing(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, ring: RingKind, time: number, px = 1): void {
   if (ring === 'none') return;
+  // hover / selected: a thin line of the same width on every bubble; search matches: a thicker pulsing one
   const pulse = 0.5 + 0.5 * Math.sin(time * 0.006);
-  const lw = Math.max(1.5 * px, r * 0.05) * (ring === 'highlight' ? 1 + pulse * 0.6 : 1);
+  const lw = ring === 'highlight' ? Math.max(1.5 * px, r * 0.05) * (1 + pulse * 0.6) : (ring === 'selected' ? 2 : 1.25) * px;
   ctx.beginPath();
-  ctx.arc(x, y, r + lw * 0.5 + 1.5 * px, 0, Math.PI * 2);
+  ctx.arc(x, y, r + lw * 0.5, 0, Math.PI * 2);
   ctx.lineWidth = lw;
-  ctx.strokeStyle = ring === 'selected' ? '#ffffff' : ring === 'highlight' ? rgba(HIGHLIGHT, 0.95) : 'rgba(255,255,255,0.65)';
+  ctx.strokeStyle = ring === 'selected' ? '#ffffff' : ring === 'highlight' ? rgba(HIGHLIGHT, 0.95) : 'rgba(225,228,232,0.95)';
   ctx.stroke();
 }
 
@@ -128,33 +129,19 @@ export function drawBubbleFace(ctx: CanvasRenderingContext2D, b: BubbleFace): vo
   const change = coin.change[b.tf];
   const col = bubbleColor(coin, change, b);
 
-  // soft outer halo (cryptobubbles-style rim glow)
-  const halo = r + Math.max(2.5 * px, r * 0.09);
-  const hg = ctx.createRadialGradient(x, y, r * 0.96, x, y, halo);
-  hg.addColorStop(0, rgba(col, 0.3));
-  hg.addColorStop(1, rgba(col, 0));
-  ctx.fillStyle = hg;
-  ctx.beginPath();
-  ctx.arc(x, y, halo, 0, Math.PI * 2);
-  ctx.fill();
-
-  // body (profile sampled from cryptobubbles.net): even dark tint inside (#0F280F / #280F0F),
-  // colour ramps up steeply only in the outer ~12% of the radius into a vivid rim
+  // one smooth gradient, as on cryptobubbles.net: dark tint inside, the colour gathers over the outer
+  // 20% of the radius and is full at the very edge. No outline and no outer halo: they read as a hard line
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(17,17,17,0.96)';
   ctx.fill();
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, rgba(col, 0.08));
-  g.addColorStop(0.78, rgba(col, 0.13));
-  g.addColorStop(0.88, rgba(col, 0.24));
-  g.addColorStop(0.95, rgba(col, 0.5));
-  g.addColorStop(1, rgba(col, 0.9));
+  g.addColorStop(0, rgba(col, 0.05));
+  g.addColorStop(0.8, rgba(col, 0.1));
+  g.addColorStop(0.9, rgba(col, 0.4));
+  g.addColorStop(1, rgba(col, 1));
   ctx.fillStyle = g;
   ctx.fill();
-  ctx.lineWidth = Math.max(1.5 * px, r * 0.045);
-  ctx.strokeStyle = rgba(col, 1);
-  ctx.stroke();
 
   if (r / px >= b.minTextR) drawContent(ctx, b, change, px);
   if (b.festive) drawFestive(ctx, b.festive, x, y, r);
