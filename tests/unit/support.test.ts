@@ -185,11 +185,11 @@ describe('support page', () => {
       expect(html).not.toContain('EVM');
       expect(html).toContain('<meta name="robots" content="noindex, follow" />');
       // a pasted link shows the picture and the joke
-      expect(html).toContain('<meta property="og:image" content="https://vol-radar.vercel.app/og.png" />');
+      expect(html).toContain('<meta property="og:image" content="https://vol-radar.vercel.app/og.jpg" />');
       expect(html).toContain(`<meta property="og:description" content="${DICTS[l]['support.joke']}" />`);
     }
     expect(renderSupport('ar')).toContain('<html lang="ar" dir="rtl">');
-    expect(renderSitemap('2026-12-09')).not.toContain('/support/');
+    expect(renderSitemap()).not.toContain('/support/');
   });
 
   it('QR codes are dark on white and differ per address', () => {
@@ -199,7 +199,7 @@ describe('support page', () => {
   });
 
   it('the build emits a support page per language', () => {
-    const files = buildSeoFiles('<html lang="en"><head><!-- seo:head --><!-- /seo:head --></head><body><!-- seo:shell --><!-- /seo:shell --></body></html>', '2026-12-09');
+    const files = buildSeoFiles('<html lang="en"><head><!-- seo:head --><!-- /seo:head --></head><body><!-- seo:shell --><!-- /seo:shell --></body></html>');
     for (const l of LANGS) expect(files[l === 'en' ? 'support/index.html' : `${l}/support/index.html`], l).toBeDefined();
   });
 });

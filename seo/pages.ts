@@ -5,15 +5,17 @@
  *   /            English (also x-default)      /guide/
  *   /ru/ …       the other twelve languages    /ru/guide/ …
  */
-import { DICTS, HTML_LANG, isRtl, LANG_NAME, LANGS, type Key, type Lang } from '../src/i18n';
+import { DICTS, HTML_LANG, isRtl, LANG_NAME, LANGS, LOCALE, type Key, type Lang } from '../src/i18n';
 import qrcode from 'qrcode-generator';
+import { QUANTUM, QUANTUM_CHECKED, quantumEta, type QuantumInfo } from '../src/lib/quantum';
 import { GUIDE } from './copy';
+import { QUANTUM_COPY } from './quantum-copy';
 import { TOKEN_COLOR, walletsByToken } from './support';
 
 export const SITE_URL = 'https://vol-radar.vercel.app';
 export const DEFAULT_LANG: Lang = 'en';
 
-const OG_IMAGE = `${SITE_URL}/og.png`;
+const OG_IMAGE = `${SITE_URL}/og.jpg`;
 const OG_LOCALE: Record<Lang, string> = {
   en: 'en_US',
   es: 'es_ES',
@@ -33,7 +35,15 @@ const OG_LOCALE: Record<Lang, string> = {
 /** `lang="…"` plus `dir="rtl"` for Arabic */
 const htmlAttrs = (lang: Lang): string => `lang="${HTML_LANG[lang]}"${isRtl(lang) ? ' dir="rtl"' : ''}`;
 
-export type PageKind = 'home' | 'guide' | 'support';
+/** each kind but home is also its folder in the address */
+export type PageKind = 'home' | 'guide' | 'quantum-resistant-coins' | 'support';
+
+/** pages for search engines, with the day their text last changed: move it together with the text, search engines stop trusting a date that moves on its own */
+export const INDEXED: { kind: PageKind; changed: string }[] = [
+  { kind: 'home', changed: '2026-12-25' },
+  { kind: 'guide', changed: '2026-12-25' },
+  { kind: 'quantum-resistant-coins', changed: QUANTUM_CHECKED },
+];
 
 /** site-relative path of a page, always with a trailing slash */
 export function pagePath(kind: PageKind, lang: Lang): string {
@@ -79,7 +89,7 @@ function socialTags(kind: PageKind, lang: Lang, title: string, description: stri
     `<meta property="og:title" content="${esc(title)}" />`,
     `<meta property="og:description" content="${esc(description)}" />`,
     `<meta property="og:image" content="${OG_IMAGE}" />`,
-    `<meta property="og:image:type" content="image/png" />`,
+    `<meta property="og:image:type" content="image/jpeg" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
     `<meta property="og:image:alt" content="${esc(DICTS[lang]['app.title'])}" />`,
@@ -121,19 +131,20 @@ function homeSchema(lang: Lang): unknown {
   };
 }
 
-function guideSchema(lang: Lang): unknown {
-  const g = GUIDE[lang];
-  const url = pageUrl('guide', lang);
+/** article, its questions and the way to it: the same for the guide and the quantum page */
+function articleSchema(kind: PageKind, lang: Lang, h1: string, description: string, faq: { q: string; a: string }[]): unknown {
+  const url = pageUrl(kind, lang);
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'Article',
         '@id': `${url}#article`,
-        headline: g.h1,
-        description: g.description,
+        headline: h1,
+        description,
         inLanguage: HTML_LANG[lang],
         image: OG_IMAGE,
+        dateModified: INDEXED.find((x) => x.kind === kind)?.changed,
         mainEntityOfPage: url,
         author: { '@type': 'Organization', name: 'Vol Radar', url: `${SITE_URL}/` },
         publisher: { '@type': 'Organization', name: 'Vol Radar', url: `${SITE_URL}/`, logo: { '@type': 'ImageObject', url: `${SITE_URL}/pwa-512.png` } },
@@ -143,17 +154,13 @@ function guideSchema(lang: Lang): unknown {
         '@type': 'FAQPage',
         '@id': `${url}#faq`,
         inLanguage: HTML_LANG[lang],
-        mainEntity: g.faq.map((f) => ({
-          '@type': 'Question',
-          name: fill(f.q, lang),
-          acceptedAnswer: { '@type': 'Answer', text: fill(f.a, lang) },
-        })),
+        mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
       },
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Vol Radar', item: pageUrl('home', lang) },
-          { '@type': 'ListItem', position: 2, name: g.h1, item: url },
+          { '@type': 'ListItem', position: 2, name: h1, item: url },
         ],
       },
     ],
@@ -185,7 +192,7 @@ function homeShell(lang: Lang): string {
         <p class="seo-brand">VOL<b>·</b>RADAR</p>
         <h1>${esc(d['app.title'])}</h1>
         <p>${esc(d['app.description'])}</p>
-        <p><a href="${pagePath('guide', lang)}">${esc(GUIDE[lang].guideLink)}</a></p>
+        <p><a href="${pagePath('guide', lang)}">${esc(d['guide.link'])}</a> · <a href="${pagePath('quantum-resistant-coins', lang)}">${esc(d['quantum.page'])}</a></p>
         <nav aria-label="${esc(d['lang.label'])}">${langNav('home', lang)}</nav>
       </main>`;
 }
@@ -234,10 +241,9 @@ const GUIDE_CSS =
   'figure{margin:28px 0}figure img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid rgba(255,255,255,.08)}' +
   'footer{margin-top:44px;padding-top:18px;border-top:1px solid rgba(255,255,255,.08);font-size:13px;color:#64748b}';
 
-export function renderGuide(lang: Lang): string {
-  const g = GUIDE[lang];
-  const f = (s: string) => esc(fill(s, lang));
-  const home = pagePath('home', lang);
+/** frame of a plain text page: head, brand, languages, footer */
+function articlePage(o: { kind: PageKind; lang: Lang; title: string; description: string; h1: string; faq: { q: string; a: string }[]; body: string; css?: string }): string {
+  const { kind, lang } = o;
   return `<!doctype html>
 <html ${htmlAttrs(lang)}>
   <head>
@@ -246,37 +252,98 @@ export function renderGuide(lang: Lang): string {
     <meta name="theme-color" content="#111111" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <title>${esc(g.title)}</title>
-    <meta name="description" content="${esc(g.description)}" />
-    ${socialTags('guide', lang, g.title, g.description)}
-    ${jsonLd(guideSchema(lang))}
-    <style>${GUIDE_CSS}</style>
+    <title>${esc(o.title)}</title>
+    <meta name="description" content="${esc(o.description)}" />
+    ${socialTags(kind, lang, o.title, o.description)}
+    ${jsonLd(articleSchema(kind, lang, o.h1, o.description, o.faq))}
+    <style>${GUIDE_CSS}${o.css ?? ''}</style>
   </head>
   <body>
     <div class="wrap">
       <header>
-        <a class="brand" href="${home}"><img src="/favicon.svg" alt="" width="28" height="28" /><span>VOL<b>·</b>RADAR</span></a>
-        <nav class="langs" aria-label="${esc(DICTS[lang]['lang.label'])}">${langNav('guide', lang)}</nav>
+        <a class="brand" href="${pagePath('home', lang)}"><img src="/favicon.svg" alt="" width="28" height="28" /><span>VOL<b>·</b>RADAR</span></a>
+        <nav class="langs" aria-label="${esc(DICTS[lang]['lang.label'])}">${langNav(kind, lang)}</nav>
       </header>
       <main>
         <article>
-          <h1>${esc(g.h1)}</h1>
-          <p class="lead">${f(g.lead)}</p>
-          <p><a class="cta" href="${home}">${esc(g.cta)}</a></p>
-          <figure><img src="/og.png" width="1200" height="630" alt="${esc(DICTS[lang]['app.title'])}" /></figure>
-${g.sections.map((s) => `          <section>\n            <h2>${f(s.h)}</h2>\n${s.p.map((p) => `            <p>${f(p)}</p>`).join('\n')}\n          </section>`).join('\n')}
-          <section>
-            <h2>${esc(g.faqTitle)}</h2>
-${g.faq.map((q) => `            <h3>${f(q.q)}</h3>\n            <p>${f(q.a)}</p>`).join('\n')}
-          </section>
-          <p><a class="cta" href="${home}">${esc(g.cta)}</a></p>
+          <h1>${esc(o.h1)}</h1>
+${o.body}
         </article>
       </main>
-      <footer>${esc(g.disclaimer)}</footer>
+      <footer>${esc(GUIDE[lang].disclaimer)}</footer>
     </div>
   </body>
 </html>
 `;
+}
+
+const faqHtml = (lang: Lang, faq: { q: string; a: string }[]): string => `          <section>
+            <h2>${esc(GUIDE[lang].faqTitle)}</h2>
+${faq.map((q) => `            <h3>${esc(q.q)}</h3>\n            <p>${esc(q.a)}</p>`).join('\n')}
+          </section>`;
+
+export function renderGuide(lang: Lang): string {
+  const g = GUIDE[lang];
+  const f = (s: string) => esc(fill(s, lang));
+  const home = pagePath('home', lang);
+  const faq = g.faq.map((x) => ({ q: fill(x.q, lang), a: fill(x.a, lang) }));
+  const body = `          <p class="lead">${f(g.lead)}</p>
+          <p><a class="cta" href="${home}">${esc(g.cta)}</a></p>
+          <figure><img src="/og.jpg" width="1200" height="630" alt="${esc(DICTS[lang]['app.title'])}" /></figure>
+${g.sections.map((s) => `          <section>\n            <h2>${f(s.h)}</h2>\n${s.p.map((x) => `            <p>${f(x)}</p>`).join('\n')}\n          </section>`).join('\n')}
+          <p><a href="${pagePath('quantum-resistant-coins', lang)}">${esc(DICTS[lang]['quantum.page'])}</a></p>
+${faqHtml(lang, faq)}
+          <p><a class="cta" href="${home}">${esc(g.cta)}</a></p>`;
+  return articlePage({ kind: 'guide', lang, title: g.title, description: g.description, h1: g.h1, faq, body });
+}
+
+// ---------------------------------------------------------------------------
+// quantum-resistant coins: the list of src/lib/quantum.ts in words, for people who search for it
+
+const TABLE_CSS =
+  '.scroll{overflow-x:auto;margin:0 0 14px}table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.4}' +
+  'th,td{padding:10px 12px 10px 0;padding-inline:0 12px;text-align:start;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}' +
+  'thead th{color:#94a3b8;font-size:13px;font-weight:600}tbody th{color:#fff;font-weight:700}tbody th span{display:block;color:#94a3b8;font-size:13px;font-weight:400}' +
+  '.checked{color:#94a3b8;font-size:14px}@media (max-width:480px){table{font-size:14px}th,td{padding-inline-end:8px}}';
+
+/** «17 December 2026», or «July 2026» when only the month is known */
+export function longDate(iso: string, lang: Lang): string {
+  const day = iso.length > 7;
+  return new Date(day ? iso : `${iso}-01`).toLocaleDateString(LOCALE[lang], { year: 'numeric', month: 'long', day: day ? 'numeric' : undefined, timeZone: 'UTC' });
+}
+
+export function renderQuantum(lang: Lang, now = Date.now()): string {
+  const d = DICTS[lang];
+  const c = QUANTUM_COPY[lang];
+  const coins = Object.values(QUANTUM);
+  const live = coins.filter((q) => q.stage === 'live');
+  const f = (s: string) => fill(s.replace('{{live}}', live.map((q) => `${q.name === q.symbol ? '' : `${q.name} `}${q.name === q.symbol ? q.symbol : `(${q.symbol})`}`).join(lang === 'zh' || lang === 'ja' ? '、' : lang === 'ar' ? '، ' : ', ')), lang);
+  const faq = c.faq.map((x) => ({ q: f(x.q), a: f(x.a) }));
+  const table = (list: QuantumInfo[], last: string, cell: (q: QuantumInfo) => string) => `            <div class="scroll"><table>
+              <thead><tr><th scope="col">${esc(d['table.coin'])}</th><th scope="col">${esc(c.signature)}</th><th scope="col">${esc(last)}</th><th scope="col">${esc(d['quantum.source'])}</th></tr></thead>
+              <tbody>
+${list
+  .map(
+    (q) =>
+      `                <tr><th scope="row"><bdi>${esc(q.name)}</bdi>${q.name === q.symbol ? '' : `<span>${q.symbol}</span>`}</th><td><bdi>${esc(q.scheme)}</bdi></td><td>${esc(cell(q))}</td><td><a href="${esc(q.source)}" rel="noopener"><bdi>${esc(new URL(q.source).hostname.replace(/^www\./, ''))}</bdi></a></td></tr>`,
+  )
+  .join('\n')}
+              </tbody>
+            </table></div>`;
+  const section = (h: string, inner: string) => `          <section>\n            <h2>${esc(h)}</h2>\n${inner}\n          </section>`;
+  const paras = (p: string[]) => p.map((x) => `            <p>${esc(f(x))}</p>`).join('\n');
+  const cta = `          <p><a class="cta" href="${pagePath('home', lang)}?preset=quantum">${esc(c.cta)}</a></p>`;
+  const body = `          <p class="lead">${esc(c.lead)}</p>
+          <p class="checked">${esc(d['quantum.checked'].replace('{d}', longDate(QUANTUM_CHECKED, lang)))}</p>
+${cta}
+${section(d['quantum.live'], `            <p>${esc(d['quantum.live.hint'].replace(/^./u, (x) => x.toLocaleUpperCase(HTML_LANG[lang])))}</p>\n${table(live, c.since, (q) => (q.since ? longDate(q.since, lang) : '—') + (q.native ? ` · ${d['quantum.native']}` : ''))}`)}
+${section(d['quantum.testing'], `            <p>${esc(d['quantum.testing.hint'].replace(/^./u, (x) => x.toLocaleUpperCase(HTML_LANG[lang])))}</p>\n${table(coins.filter((q) => q.stage === 'testing'), c.plan, (q) => quantumEta(q, now) ?? '—')}`)}
+${section(c.why.h, paras(c.why.p))}
+${section(c.limits.h, paras(c.limits.p))}
+${faqHtml(lang, faq)}
+${cta}
+          <p><a href="${pagePath('guide', lang)}">${esc(d['guide.link'])}</a></p>`;
+  return articlePage({ kind: 'quantum-resistant-coins', lang, title: c.title, description: c.description, h1: c.h1, faq, body, css: TABLE_CSS });
 }
 
 // ---------------------------------------------------------------------------
@@ -501,12 +568,11 @@ export function renderSupport(lang: Lang): string {
 // ---------------------------------------------------------------------------
 // sitemap.xml and robots.txt
 
-export function renderSitemap(lastmod: string): string {
-  const kinds: PageKind[] = ['home', 'guide'];
-  const urls = kinds.flatMap((kind) =>
+export function renderSitemap(): string {
+  const urls = INDEXED.flatMap(({ kind, changed }) =>
     LANGS.map(
       (lang) =>
-        `  <url>\n    <loc>${pageUrl(kind, lang)}</loc>\n    <lastmod>${lastmod}</lastmod>\n` +
+        `  <url>\n    <loc>${pageUrl(kind, lang)}</loc>\n    <lastmod>${changed}</lastmod>\n` +
         LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${HTML_LANG[l]}" href="${pageUrl(kind, l)}" />\n`).join('') +
         `    <xhtml:link rel="alternate" hreflang="x-default" href="${pageUrl(kind, DEFAULT_LANG)}" />\n  </url>`,
     ),
@@ -564,7 +630,7 @@ export function localManifest(base: WebManifest, lang: Lang): WebManifest {
 }
 
 /** every generated file by its path inside dist (the English home page is index.html itself) */
-export function buildSeoFiles(indexHtml: string, lastmod: string, manifest?: WebManifest): Record<string, string> {
+export function buildSeoFiles(indexHtml: string, manifest?: WebManifest): Record<string, string> {
   const files: Record<string, string> = {};
   for (const lang of LANGS) {
     const dir = lang === DEFAULT_LANG ? '' : `${lang}/`;
@@ -575,9 +641,10 @@ export function buildSeoFiles(indexHtml: string, lastmod: string, manifest?: Web
     }
     files[`${dir}index.html`] = home;
     files[`${dir}guide/index.html`] = renderGuide(lang);
+    files[`${dir}quantum-resistant-coins/index.html`] = renderQuantum(lang);
     files[`${dir}support/index.html`] = renderSupport(lang);
   }
-  files['sitemap.xml'] = renderSitemap(lastmod);
+  files['sitemap.xml'] = renderSitemap();
   files['robots.txt'] = renderRobots();
   return files;
 }

@@ -1,7 +1,7 @@
 import type { Dict } from './en';
 
 export const ko: Dict = {
-  'app.title': 'Vol Radar — 암호화폐 버블 차트와 거래량 이상 신호',
+  'app.title': '실시간 암호화폐 버블 차트와 거래량 이상 신호 — Vol Radar',
   'app.description':
     '빠르고 광고 없는 암호화폐 버블 레이더. 실시간 버블이나 가격 × 거래량 매트릭스로 비정상적인 거래량 급증과 가격 변동을 몇 초 만에 찾아보세요.',
   'brand.tagline': '암호화폐 이상 신호 레이더',
@@ -120,6 +120,9 @@ export const ko: Dict = {
   'quantum.test': '테스트 중',
   'quantum.eta': '테스트 중, 계획: {q}',
   'quantum.source': '출처',
+  'quantum.page': '양자 내성 코인: 목록과 출처',
+  'quantum.more': '목록과 출처',
+  'guide.link': '레이더 보는 법',
   'preset.watchlist': '관심 목록 ★',
   'air': '온에어',
   'air.hint': '온에어: 전체 화면, 화면 켜짐 유지, 보기가 자동으로 바뀝니다',

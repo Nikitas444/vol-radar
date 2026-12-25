@@ -1,6 +1,6 @@
 /** Reference dictionary: every other language must provide exactly these keys. */
 export const en = {
-  'app.title': 'Vol Radar — Crypto Bubbles & Volume Anomalies',
+  'app.title': 'Crypto Bubbles Live: Chart & Volume Anomalies — Vol Radar',
   'app.description':
     'Fast, ad-free crypto bubble radar. Spot unusual volume spikes and price moves in seconds with live bubble physics or a Price × Volume matrix.',
   'brand.tagline': 'crypto anomaly radar',
@@ -119,6 +119,9 @@ export const en = {
   'quantum.test': 'Testing',
   'quantum.eta': 'Testing, planned for {q}',
   'quantum.source': 'Source',
+  'quantum.page': 'Quantum-resistant coins: list and sources',
+  'quantum.more': 'List and sources',
+  'guide.link': 'How to read the radar',
   'preset.watchlist': 'Watchlist ★',
   'air': 'On air',
   'air.hint': 'On air: full screen, the screen stays on, views change by themselves',

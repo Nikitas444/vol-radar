@@ -64,7 +64,7 @@ function seoPages(): Plugin {
     generateBundle(_, bundle) {
       const index = bundle['index.html'];
       if (!index || index.type !== 'asset') return;
-      const files = buildSeoFiles(String(index.source), new Date().toISOString().slice(0, 10), MANIFEST);
+      const files = buildSeoFiles(String(index.source), MANIFEST);
       index.source = files['index.html'];
       for (const [fileName, source] of Object.entries(files)) {
         if (fileName !== 'index.html') this.emitFile({ type: 'asset', fileName, source });
@@ -117,13 +117,13 @@ export default defineConfig({
       manifest: MANIFEST,
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        // the link-preview picture is for crawlers only; the donation pages (QR codes, 13 languages)
-        // are opened rarely and online: neither belongs in what every visitor downloads for offline use
-        globIgnores: ['**/og.png', '**/support/index.html'],
+        // the donation pages (QR codes) and the quantum pages, 13 languages each, are opened rarely and
+        // online: they do not belong in what every visitor downloads for offline use (nor does og.jpg)
+        globIgnores: ['**/support/index.html', '**/quantum-resistant-coins/index.html'],
         navigateFallback: '/index.html',
         // sitemap.xml / robots.txt opened in a tab must not get the app shell
         // the guide and support pages are static pages of their own, not routes of the app
-        navigateFallbackDenylist: [/^\/api\//, /^\/_vercel\//, /\.(xml|txt)$/, /^\/([a-z]{2}\/)?(guide|support)\/?$/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/_vercel\//, /\.(xml|txt)$/, /^\/([a-z]{2}\/)?(guide|support|quantum-resistant-coins)\/?$/],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {

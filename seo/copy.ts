@@ -1,5 +1,5 @@
 /**
- * Text of the guide page (/guide/, /ru/guide/ …) and of the static shell on the home page.
+ * Text of the guide page (/guide/, /ru/guide/ …).
  * `{{key}}` is replaced with the interface translation of that key, so the guide always
  * names buttons and filters exactly as the app does.
  */
@@ -15,8 +15,6 @@ export interface GuideCopy {
   faq: { q: string; a: string }[];
   /** button back to the app */
   cta: string;
-  /** link from the home page to the guide */
-  guideLink: string;
   disclaimer: string;
 }
 
@@ -52,7 +50,8 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       {
         h: 'Data and updates',
         p: [
-          'Prices, market cap and volume come from CoinGecko, with CoinPaprika as a backup; short periods (15m, 30m, 6h, 12h) come from CoinPaprika and Binance. Data refreshes every minute.',
+          'Prices, market cap and volume come from CoinGecko, with CoinPaprika as a backup; short periods (15m, 30m, 6h, 12h) come from CoinPaprika and Binance. Prices of coins traded on Binance update live, everything else every minute.',
+          'When a coin gains 2% within 5 minutes, its bubble bursts into fireworks; a fall sends a quiet wave. The «{{air}}» mode hides the controls and changes filters and periods by itself. Effects, sound and colours are set in «{{set.title}}».',
           'Vol Radar installs as an app on a phone or a desktop and shows the last snapshot when you are offline. Any view can be shared as a picture.',
         ],
       },
@@ -78,7 +77,6 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       },
     ],
     cta: 'Open the radar',
-    guideLink: 'How to read the radar',
     disclaimer: 'Market data: CoinGecko, CoinPaprika, Binance. Not financial advice.',
   },
 
@@ -113,7 +111,8 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       {
         h: 'Datos y actualizaciones',
         p: [
-          'Los precios, la capitalización y el volumen vienen de CoinGecko, con CoinPaprika como respaldo; los periodos cortos (15m, 30m, 6h, 12h) vienen de CoinPaprika y Binance. Los datos se actualizan cada minuto.',
+          'Los precios, la capitalización y el volumen vienen de CoinGecko, con CoinPaprika como respaldo; los periodos cortos (15m, 30m, 6h, 12h) vienen de CoinPaprika y Binance. Los precios de las monedas que cotizan en Binance se actualizan en vivo; lo demás, cada minuto.',
+          'Cuando una moneda sube un 2% en 5 minutos, su burbuja estalla en fuegos artificiales; una caída lanza una onda discreta. El modo «{{air}}» oculta los controles y cambia solo los filtros y periodos. Los efectos, el sonido y los colores se ajustan en «{{set.title}}».',
           'Vol Radar se instala como aplicación en el móvil o en el ordenador y muestra la última captura cuando no hay conexión. Cualquier vista se puede compartir como imagen.',
         ],
       },
@@ -139,7 +138,6 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       },
     ],
     cta: 'Abrir el radar',
-    guideLink: 'Cómo leer el radar',
     disclaimer: 'Datos de mercado: CoinGecko, CoinPaprika, Binance. No es asesoramiento financiero.',
   },
 
@@ -174,7 +172,8 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       {
         h: 'Dados e atualizações',
         p: [
-          'Preços, capitalização e volume vêm da CoinGecko, com a CoinPaprika como reserva; os períodos curtos (15m, 30m, 6h, 12h) vêm da CoinPaprika e da Binance. Os dados são atualizados a cada minuto.',
+          'Preços, capitalização e volume vêm da CoinGecko, com a CoinPaprika como reserva; os períodos curtos (15m, 30m, 6h, 12h) vêm da CoinPaprika e da Binance. Os preços das moedas negociadas na Binance são atualizados ao vivo; o restante, a cada minuto.',
+          'Quando uma moeda sobe 2% em 5 minutos, sua bolha estoura em fogos de artifício; uma queda envia uma onda discreta. O modo «{{air}}» esconde os controles e troca filtros e períodos sozinho. Efeitos, som e cores ficam em «{{set.title}}».',
           'O Vol Radar pode ser instalado como aplicativo no celular ou no computador e mostra a última captura quando você está offline. Qualquer visão pode ser compartilhada como imagem.',
         ],
       },
@@ -200,7 +199,6 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       },
     ],
     cta: 'Abrir o radar',
-    guideLink: 'Como ler o radar',
     disclaimer: 'Dados de mercado: CoinGecko, CoinPaprika, Binance. Não é recomendação financeira.',
   },
 
@@ -235,7 +233,8 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       {
         h: 'Données et mises à jour',
         p: [
-          'Les prix, la capitalisation et le volume viennent de CoinGecko, avec CoinPaprika en secours ; les périodes courtes (15m, 30m, 6h, 12h) viennent de CoinPaprika et de Binance. Les données sont actualisées chaque minute.',
+          'Les prix, la capitalisation et le volume viennent de CoinGecko, avec CoinPaprika en secours ; les périodes courtes (15m, 30m, 6h, 12h) viennent de CoinPaprika et de Binance. Les prix des cryptos cotées sur Binance sont actualisés en direct, le reste chaque minute.',
+          'Quand une crypto gagne 2 % en 5 minutes, sa bulle éclate en feu d’artifice ; une chute envoie une onde discrète. Le mode « {{air}} » masque les commandes et change seul de filtre et de période. Les effets, le son et les couleurs se règlent dans « {{set.title}} ».',
           'Vol Radar s’installe comme une application sur téléphone ou ordinateur et affiche le dernier instantané hors connexion. Chaque vue peut être partagée sous forme d’image.',
         ],
       },
@@ -261,7 +260,6 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       },
     ],
     cta: 'Ouvrir le radar',
-    guideLink: 'Comment lire le radar',
     disclaimer: 'Données de marché : CoinGecko, CoinPaprika, Binance. Ceci n’est pas un conseil financier.',
   },
 
@@ -296,7 +294,8 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       {
         h: 'Daten und Aktualisierung',
         p: [
-          'Kurse, Marktkapitalisierung und Volumen stammen von CoinGecko, CoinPaprika dient als Reserve; kurze Zeiträume (15m, 30m, 6h, 12h) kommen von CoinPaprika und Binance. Die Daten werden jede Minute aktualisiert.',
+          'Kurse, Marktkapitalisierung und Volumen stammen von CoinGecko, CoinPaprika dient als Reserve; kurze Zeiträume (15m, 30m, 6h, 12h) kommen von CoinPaprika und Binance. Kurse von Coins, die auf Binance gehandelt werden, aktualisieren sich live, alles andere jede Minute.',
+          'Steigt ein Coin innerhalb von 5 Minuten um 2 %, zerplatzt seine Blase in einem Feuerwerk; ein Fall löst eine leise Welle aus. Der Modus «{{air}}» blendet die Bedienelemente aus und wechselt Filter und Zeiträume von selbst. Effekte, Ton und Farben stellst du unter «{{set.title}}» ein.',
           'Vol Radar lässt sich als App auf dem Handy oder Desktop installieren und zeigt offline den letzten Stand. Jede Ansicht kann als Bild geteilt werden.',
         ],
       },
@@ -322,7 +321,6 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       },
     ],
     cta: 'Radar öffnen',
-    guideLink: 'So liest du das Radar',
     disclaimer: 'Marktdaten: CoinGecko, CoinPaprika, Binance. Keine Anlageberatung.',
   },
 
@@ -357,7 +355,8 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       {
         h: 'Данные и обновление',
         p: [
-          'Цены, капитализация и объём приходят из CoinGecko, запасной источник — CoinPaprika; короткие периоды (15m, 30m, 6h, 12h) берутся из CoinPaprika и Binance. Данные обновляются каждую минуту.',
+          'Цены, капитализация и объём приходят из CoinGecko, запасной источник — CoinPaprika; короткие периоды (15m, 30m, 6h, 12h) берутся из CoinPaprika и Binance. Цены монет, которые торгуются на Binance, обновляются вживую, остальное — каждую минуту.',
+          'Когда монета вырастает на 2% за 5 минут, её пузырь взрывается салютом, а при падении идёт тихая волна. Режим «{{air}}» прячет кнопки и сам меняет фильтры и периоды. Эффекты, звук и цвета настраиваются в меню «{{set.title}}».',
           'Vol Radar устанавливается как приложение на телефон или компьютер и без сети показывает последний снимок рынка. Любым видом можно поделиться как картинкой.',
         ],
       },
@@ -383,7 +382,6 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       },
     ],
     cta: 'Открыть радар',
-    guideLink: 'Как читать радар',
     disclaimer: 'Рыночные данные: CoinGecko, CoinPaprika, Binance. Не является финансовой рекомендацией.',
   },
 
@@ -418,7 +416,8 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       {
         h: 'डेटा और अपडेट',
         p: [
-          'कीमत, मार्केट कैप और वॉल्यूम CoinGecko से आते हैं, बैकअप के तौर पर CoinPaprika; छोटी अवधियाँ (15m, 30m, 6h, 12h) CoinPaprika और Binance से। डेटा हर मिनट रिफ़्रेश होता है।',
+          'कीमत, मार्केट कैप और वॉल्यूम CoinGecko से आते हैं, बैकअप के तौर पर CoinPaprika; छोटी अवधियाँ (15m, 30m, 6h, 12h) CoinPaprika और Binance से। Binance पर ट्रेड होने वाले कॉइन की कीमतें लाइव अपडेट होती हैं, बाकी सब हर मिनट।',
+          'जब कोई कॉइन 5 मिनट में 2% चढ़ता है, तो उसका बबल आतिशबाज़ी के साथ फूटता है; गिरने पर एक हल्की लहर चलती है। «{{air}}» मोड बटन छिपा देता है और फ़िल्टर व अवधि खुद बदलता है। इफ़ेक्ट, आवाज़ और रंग «{{set.title}}» में सेट होते हैं।',
           'Vol Radar फ़ोन या कंप्यूटर पर ऐप की तरह इंस्टॉल हो जाता है और ऑफ़लाइन होने पर आख़िरी स्नैपशॉट दिखाता है। किसी भी व्यू को इमेज के रूप में शेयर किया जा सकता है।',
         ],
       },
@@ -444,7 +443,6 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       },
     ],
     cta: 'रडार खोलें',
-    guideLink: 'रडार कैसे पढ़ें',
     disclaimer: 'मार्केट डेटा: CoinGecko, CoinPaprika, Binance। यह निवेश सलाह नहीं है।',
   },
 
@@ -479,7 +477,8 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       {
         h: 'Veriler ve güncelleme',
         p: [
-          'Fiyat, piyasa değeri ve hacim CoinGecko’dan, yedek olarak CoinPaprika’dan gelir; kısa periyotlar (15m, 30m, 6h, 12h) CoinPaprika ve Binance’ten alınır. Veriler her dakika yenilenir.',
+          'Fiyat, piyasa değeri ve hacim CoinGecko’dan, yedek olarak CoinPaprika’dan gelir; kısa periyotlar (15m, 30m, 6h, 12h) CoinPaprika ve Binance’ten alınır. Binance’te işlem gören coinlerin fiyatları canlı, geri kalan her şey dakikada bir güncellenir.',
+          'Bir coin 5 dakika içinde %2 yükselince baloncuğu havai fişeklerle patlar; düşüşte sessiz bir dalga yayılır. «{{air}}» modu düğmeleri gizler, filtreleri ve periyotları kendi değiştirir. Efektler, ses ve renkler «{{set.title}}» menüsünden ayarlanır.',
           'Vol Radar telefona ya da bilgisayara uygulama olarak kurulabilir ve çevrimdışıyken son görüntüyü gösterir. Her görünüm resim olarak paylaşılabilir.',
         ],
       },
@@ -505,7 +504,6 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       },
     ],
     cta: 'Radarı aç',
-    guideLink: 'Radar nasıl okunur',
     disclaimer: 'Piyasa verileri: CoinGecko, CoinPaprika, Binance. Yatırım tavsiyesi değildir.',
   },
 
@@ -539,7 +537,8 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       {
         h: '数据与更新',
         p: [
-          '价格、市值和成交量来自 CoinGecko，CoinPaprika 作为备用；短周期（15m、30m、6h、12h）数据来自 CoinPaprika 和 Binance。数据每分钟刷新一次。',
+          '价格、市值和成交量来自 CoinGecko，CoinPaprika 作为备用；短周期（15m、30m、6h、12h）数据来自 CoinPaprika 和 Binance。在 Binance 交易的币种价格实时更新，其余数据每分钟刷新一次。',
+          '某个币种 5 分钟内上涨 2% 时，它的气泡会炸开成烟花；下跌时则泛起一圈安静的波纹。“{{air}}”模式会隐藏按钮，并自动切换筛选和周期。效果、声音和配色可在“{{set.title}}”中设置。',
           'Vol Radar 可以像应用一样安装到手机或电脑上，离线时显示最近一次的快照。任何视图都可以生成图片分享。',
         ],
       },
@@ -565,7 +564,6 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       },
     ],
     cta: '打开雷达',
-    guideLink: '如何看懂雷达',
     disclaimer: '市场数据：CoinGecko、CoinPaprika、Binance。不构成投资建议。',
   },
 
@@ -600,7 +598,8 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       {
         h: 'Data dan pembaruan',
         p: [
-          'Harga, kapitalisasi pasar, dan volume berasal dari CoinGecko, dengan CoinPaprika sebagai cadangan; periode pendek (15m, 30m, 6h, 12h) berasal dari CoinPaprika dan Binance. Data diperbarui setiap menit.',
+          'Harga, kapitalisasi pasar, dan volume berasal dari CoinGecko, dengan CoinPaprika sebagai cadangan; periode pendek (15m, 30m, 6h, 12h) berasal dari CoinPaprika dan Binance. Harga koin yang diperdagangkan di Binance diperbarui langsung, sisanya setiap menit.',
+          'Saat sebuah koin naik 2% dalam 5 menit, gelembungnya pecah menjadi kembang api; saat turun, muncul gelombang yang tenang. Mode «{{air}}» menyembunyikan tombol serta mengganti filter dan periode sendiri. Efek, suara, dan warna diatur di «{{set.title}}».',
           'Vol Radar bisa dipasang sebagai aplikasi di ponsel atau komputer dan menampilkan snapshot terakhir saat offline. Setiap tampilan bisa dibagikan sebagai gambar.',
         ],
       },
@@ -626,7 +625,6 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       },
     ],
     cta: 'Buka radar',
-    guideLink: 'Cara membaca radar',
     disclaimer: 'Data pasar: CoinGecko, CoinPaprika, Binance. Bukan saran keuangan.',
   },
 
@@ -660,7 +658,8 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       {
         h: 'データと更新',
         p: [
-          '価格・時価総額・出来高は CoinGecko から取得し、予備として CoinPaprika を使います。短い期間（15m、30m、6h、12h）は CoinPaprika と Binance のデータです。データは毎分更新されます。',
+          '価格・時価総額・出来高は CoinGecko から取得し、予備として CoinPaprika を使います。短い期間（15m、30m、6h、12h）は CoinPaprika と Binance のデータです。Binance で取引されている銘柄の価格はリアルタイムで、それ以外は毎分更新されます。',
+          '銘柄が 5 分以内に 2% 上がるとバブルが弾けて花火になり、下がると静かな波が広がります。「{{air}}」モードではボタンが隠れ、フィルターと期間が自動で切り替わります。エフェクト、音、色は「{{set.title}}」で設定できます。',
           'Vol Radar はスマートフォンやパソコンにアプリとしてインストールでき、オフラインでも最後のスナップショットを表示します。どの表示も画像として共有できます。',
         ],
       },
@@ -686,7 +685,6 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       },
     ],
     cta: 'レーダーを開く',
-    guideLink: 'レーダーの見方',
     disclaimer: '市場データ：CoinGecko、CoinPaprika、Binance。投資助言ではありません。',
   },
 
@@ -720,7 +718,8 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       {
         h: '데이터와 업데이트',
         p: [
-          '가격, 시가총액, 거래량은 CoinGecko에서 가져오고 CoinPaprika를 예비로 씁니다. 짧은 기간(15m, 30m, 6h, 12h)은 CoinPaprika와 Binance 데이터입니다. 데이터는 1분마다 갱신됩니다.',
+          '가격, 시가총액, 거래량은 CoinGecko에서 가져오고 CoinPaprika를 예비로 씁니다. 짧은 기간(15m, 30m, 6h, 12h)은 CoinPaprika와 Binance 데이터입니다. Binance에서 거래되는 코인의 가격은 실시간으로, 나머지는 1분마다 갱신됩니다.',
+          '코인이 5분 안에 2% 오르면 버블이 불꽃놀이로 터지고, 떨어지면 조용한 물결이 퍼집니다. “{{air}}” 모드는 버튼을 숨기고 필터와 기간을 스스로 바꿉니다. 효과, 소리, 색상은 “{{set.title}}”에서 설정합니다.',
           'Vol Radar는 휴대폰이나 컴퓨터에 앱처럼 설치할 수 있고, 오프라인에서는 마지막 스냅샷을 보여 줍니다. 어떤 보기든 이미지로 공유할 수 있습니다.',
         ],
       },
@@ -746,7 +745,6 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       },
     ],
     cta: '레이더 열기',
-    guideLink: '레이더 보는 법',
     disclaimer: '시장 데이터: CoinGecko, CoinPaprika, Binance. 투자 조언이 아닙니다.',
   },
 
@@ -781,7 +779,8 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       {
         h: 'البيانات والتحديث',
         p: [
-          'تأتي الأسعار والقيمة السوقية وحجم التداول من CoinGecko، مع CoinPaprika كمصدر احتياطي؛ أما المدد القصيرة (15m و30m و6h و12h) فمصدرها CoinPaprika وBinance. تُحدَّث البيانات كل دقيقة.',
+          'تأتي الأسعار والقيمة السوقية وحجم التداول من CoinGecko، مع CoinPaprika كمصدر احتياطي؛ أما المدد القصيرة (15m و30m و6h و12h) فمصدرها CoinPaprika وBinance. تُحدَّث أسعار العملات المتداولة على Binance مباشرةً، وبقية البيانات كل دقيقة.',
+          'عندما ترتفع عملة بنسبة 2% خلال 5 دقائق تنفجر فقاعتها بألعاب نارية، أما الهبوط فيُطلق موجة هادئة. يُخفي وضع «{{air}}» الأزرار ويبدّل المرشحات والمدد تلقائيًا. تُضبط المؤثرات والصوت والألوان من «{{set.title}}».',
           'يمكن تثبيت Vol Radar كتطبيق على الهاتف أو الكمبيوتر، ويعرض آخر لقطة عند انقطاع الاتصال. ويمكن مشاركة أي عرض كصورة.',
         ],
       },
@@ -807,7 +806,6 @@ export const GUIDE: Record<Lang, GuideCopy> = {
       },
     ],
     cta: 'افتح الرادار',
-    guideLink: 'كيف تقرأ الرادار',
     disclaimer: 'بيانات السوق: CoinGecko وCoinPaprika وBinance. ليست نصيحة مالية.',
   },
 };

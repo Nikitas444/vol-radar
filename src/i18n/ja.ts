@@ -1,7 +1,7 @@
 import type { Dict } from './en';
 
 export const ja: Dict = {
-  'app.title': 'Vol Radar — 暗号資産バブルチャートと出来高の異常検知',
+  'app.title': '暗号資産バブルチャート（リアルタイム）と出来高の異常検知 — Vol Radar',
   'app.description':
     '広告なしで軽快な暗号資産バブルレーダー。ライブのバブル表示や価格 × 出来高マトリクスで、異常な出来高急増や価格の急変を数秒で見つけられます。',
   'brand.tagline': '暗号資産の異常検知レーダー',
@@ -120,6 +120,9 @@ export const ja: Dict = {
   'quantum.test': 'テスト中',
   'quantum.eta': 'テスト中、予定：{q}',
   'quantum.source': '出典',
+  'quantum.page': '耐量子銘柄：一覧と出典',
+  'quantum.more': '一覧と出典',
+  'guide.link': 'レーダーの見方',
   'preset.watchlist': 'ウォッチリスト ★',
   'air': 'オンエア',
   'air.hint': 'オンエア：全画面、画面は常時点灯、表示が自動で切り替わります',

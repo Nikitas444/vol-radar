@@ -10,8 +10,13 @@ import type { Coin } from '../types/market';
  */
 export interface QuantumInfo {
   symbol: string;
+  /** name and signature scheme, for the page in seo/ */
+  name: string;
+  scheme: string;
   stage: 'live' | 'testing';
   native?: boolean;
+  /** live: on mainnet since, YYYY-MM-DD, or YYYY-MM when the day is not known */
+  since?: string;
   /** the team's own target for mainnet; hidden once the quarter is over */
   eta?: `Q${1 | 2 | 3 | 4} ${number}`;
   source: string;
@@ -24,42 +29,42 @@ const tracker = (slug: string) => `https://pqtracker.xyz/chains/${slug}/`;
 /** by CoinGecko id: tickers collide */
 export const QUANTUM: Readonly<Record<string, QuantumInfo>> = {
   // XMSS signatures since the launch in 2018
-  'quantum-resistant-ledger': { symbol: 'QRL', stage: 'live', native: true, source: 'https://www.theqrl.org/' },
+  'quantum-resistant-ledger': { symbol: 'QRL', name: 'QRL', scheme: 'XMSS', since: '2018-06', stage: 'live', native: true, source: 'https://www.theqrl.org/' },
   // Bonsai transparent addresses since NU8, 17 Dec 2026; shielded funds are not covered
-  zcash: { symbol: 'ZEC', stage: 'live', source: 'https://zfnd.org/nu8-is-live-post-quantum-signatures-arrive-on-zcash-mainnet' },
+  zcash: { symbol: 'ZEC', name: 'Zcash', scheme: 'Bonsai', since: '2026-12-17', stage: 'live', source: 'https://zfnd.org/nu8-is-live-post-quantum-signatures-arrive-on-zcash-mainnet' },
   // SLH-DSA, AIP-137, 21 Dec 2026
-  aptos: { symbol: 'APT', stage: 'live', source: tracker('aptos') },
+  aptos: { symbol: 'APT', name: 'Aptos', scheme: 'SLH-DSA', since: '2026-12-21', stage: 'live', source: tracker('aptos') },
   // ML-DSA-65, July 2026
-  near: { symbol: 'NEAR', stage: 'live', source: tracker('near') },
+  near: { symbol: 'NEAR', name: 'NEAR Protocol', scheme: 'ML-DSA-65', since: '2026-07', stage: 'live', source: tracker('near') },
   // Falcon-1024, August 2026
-  algorand: { symbol: 'ALGO', stage: 'live', source: tracker('algorand') },
+  algorand: { symbol: 'ALGO', name: 'Algorand', scheme: 'Falcon-1024', since: '2026-08-22', stage: 'live', source: tracker('algorand') },
   // ML-DSA-65, December 2026
-  sui: { symbol: 'SUI', stage: 'live', source: tracker('sui') },
+  sui: { symbol: 'SUI', name: 'Sui', scheme: 'ML-DSA-65', since: '2026-12-09', stage: 'live', source: tracker('sui') },
   // ML-DSA-65 and Falcon
-  bittensor: { symbol: 'TAO', stage: 'live', source: tracker('bittensor') },
+  bittensor: { symbol: 'TAO', name: 'Bittensor', scheme: 'ML-DSA-65, Falcon', since: '2026-11-11', stage: 'live', source: tracker('bittensor') },
   // ML-DSA-65 for new wallets, 19 Dec 2026
-  'canton-network': { symbol: 'CC', stage: 'live', source: tracker('canton') },
+  'canton-network': { symbol: 'CC', name: 'Canton', scheme: 'ML-DSA-65', since: '2026-12-19', stage: 'live', source: tracker('canton') },
 
-  ethereum: { symbol: 'ETH', stage: 'testing', source: tracker('ethereum') },
-  binancecoin: { symbol: 'BNB', stage: 'testing', eta: 'Q1 2027', source: tracker('bnb-chain') },
-  ripple: { symbol: 'XRP', stage: 'testing', source: tracker('xrp-ledger') },
+  ethereum: { symbol: 'ETH', name: 'Ethereum', scheme: 'leanSPHINCS', stage: 'testing', source: tracker('ethereum') },
+  binancecoin: { symbol: 'BNB', name: 'BNB', scheme: 'ML-DSA-65, SLH-DSA', stage: 'testing', eta: 'Q1 2027', source: tracker('bnb-chain') },
+  ripple: { symbol: 'XRP', name: 'XRP', scheme: 'ML-DSA, Falcon-512, SLH-DSA', stage: 'testing', source: tracker('xrp-ledger') },
   // ML-DSA-44 on Edgenet, a public test cluster
-  solana: { symbol: 'SOL', stage: 'testing', eta: 'Q1 2027', source: 'https://www.certik.com/post-quantum' },
-  hyperliquid: { symbol: 'HYPE', stage: 'testing', source: tracker('hyperliquid') },
-  tron: { symbol: 'TRX', stage: 'testing', eta: 'Q1 2027', source: tracker('tron') },
+  solana: { symbol: 'SOL', name: 'Solana', scheme: 'ML-DSA-44', stage: 'testing', eta: 'Q1 2027', source: 'https://www.certik.com/post-quantum' },
+  hyperliquid: { symbol: 'HYPE', name: 'Hyperliquid', scheme: 'SLH-DSA', stage: 'testing', source: tracker('hyperliquid') },
+  tron: { symbol: 'TRX', name: 'TRON', scheme: 'Falcon-512', stage: 'testing', eta: 'Q1 2027', source: tracker('tron') },
   // contracts on mainnet verify ML-DSA, ordinary accounts do not sign with it yet
-  stellar: { symbol: 'XLM', stage: 'testing', eta: 'Q1 2027', source: tracker('stellar') },
-  okb: { symbol: 'OKB', stage: 'testing', source: tracker('x-layer') },
-  tezos: { symbol: 'XTZ', stage: 'testing', eta: 'Q1 2027', source: tracker('tezos') },
+  stellar: { symbol: 'XLM', name: 'Stellar', scheme: 'ML-DSA', stage: 'testing', eta: 'Q1 2027', source: tracker('stellar') },
+  okb: { symbol: 'OKB', name: 'OKB (X Layer)', scheme: 'ML-DSA-65', stage: 'testing', source: tracker('x-layer') },
+  tezos: { symbol: 'XTZ', name: 'Tezos', scheme: 'ML-DSA-44', stage: 'testing', eta: 'Q1 2027', source: tracker('tezos') },
   // the devnet verifies ML-DSA for contracts; the public Amoy testnet is next
-  'polygon-ecosystem-token': { symbol: 'POL', stage: 'testing', source: tracker('polygon') },
+  'polygon-ecosystem-token': { symbol: 'POL', name: 'Polygon', scheme: 'ML-DSA', stage: 'testing', source: tracker('polygon') },
   // devnet only; Core 25.1 with the new addresses is planned for February
-  dash: { symbol: 'DASH', stage: 'testing', eta: 'Q1 2027', source: tracker('dash') },
-  optimism: { symbol: 'OP', stage: 'testing', source: tracker('optimism') },
+  dash: { symbol: 'DASH', name: 'Dash', scheme: 'ML-DSA-65, SLH-DSA', stage: 'testing', eta: 'Q1 2027', source: tracker('dash') },
+  optimism: { symbol: 'OP', name: 'Optimism', scheme: 'leanSPHINCS', stage: 'testing', source: tracker('optimism') },
   // unaudited accounts of one wallet
-  starknet: { symbol: 'STRK', stage: 'testing', source: tracker('starknet') },
+  starknet: { symbol: 'STRK', name: 'Starknet', scheme: 'Falcon-512, SLH-DSA', stage: 'testing', source: tracker('starknet') },
   // XMSS scripts work since genesis, but no wallet can make or spend them
-  'pearl-2': { symbol: 'PEARL', stage: 'testing', source: tracker('pearl') },
+  'pearl-2': { symbol: 'PEARL', name: 'Pearl', scheme: 'XMSS', stage: 'testing', source: tracker('pearl') },
 };
 
 const BY_SYMBOL = new Map(Object.values(QUANTUM).map((q) => [q.symbol, q]));

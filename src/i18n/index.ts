@@ -46,7 +46,7 @@ export const isRtl = (l: Lang = current): boolean => RTL_LANGS.has(l);
 export const HTML_LANG: Record<Lang, string> = Object.fromEntries(LANGS.map((l) => [l, l === 'zh' ? 'zh-Hans' : l])) as Record<Lang, string>;
 
 /** BCP-47 locale used for numbers, dates and relative time */
-const LOCALE: Record<Lang, string> = {
+export const LOCALE: Record<Lang, string> = {
   en: 'en-US',
   es: 'es-ES',
   pt: 'pt-BR',

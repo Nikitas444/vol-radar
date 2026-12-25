@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { PALETTE_IDS, PALETTES } from '../canvas/colors';
 import { sound } from '../fx/sound';
-import { useI18n } from '../i18n';
+import { sitePath, useI18n } from '../i18n';
 import type { Prefs } from '../lib/prefs';
 import { anchorFor, Popover } from './Popover';
 import { cx, Icon } from './ui';
@@ -18,7 +18,7 @@ interface Props {
 
 /** Gear: colours, live prices, events, sound. Dropdown on desktop, bottom sheet on phones. */
 export function SettingsMenu({ prefs, onPrefs, onDemo, canDemo, onAir, className }: Props) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const btnRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<CSSProperties | null>(null);
@@ -109,6 +109,9 @@ export function SettingsMenu({ prefs, onPrefs, onDemo, canDemo, onAir, className
                 <Icon.Cast /> {t('air')}
               </Action>
             </div>
+            <a href={sitePath(lang, 'guide')} className="mt-1 rounded-lg px-1.5 py-2 text-[13px] font-semibold text-slate-400 hover:bg-white/[0.05] hover:text-white">
+              {t('guide.link')}
+            </a>
           </div>
         </Popover>
       )}

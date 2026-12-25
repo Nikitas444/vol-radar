@@ -1,7 +1,7 @@
 import type { Dict } from './en';
 
 export const id: Dict = {
-  'app.title': 'Vol Radar — Gelembung Kripto & Anomali Volume',
+  'app.title': 'Gelembung Kripto Live & Anomali Volume — Vol Radar',
   'app.description':
     'Radar gelembung kripto yang cepat dan tanpa iklan. Temukan lonjakan volume tak wajar dan pergerakan harga dalam hitungan detik lewat gelembung live atau matriks Harga × Volume.',
   'brand.tagline': 'radar anomali kripto',
@@ -120,6 +120,9 @@ export const id: Dict = {
   'quantum.test': 'Diuji',
   'quantum.eta': 'Diuji, rencana: {q}',
   'quantum.source': 'Sumber',
+  'quantum.page': 'Koin tahan kuantum: daftar dan sumber',
+  'quantum.more': 'Daftar dan sumber',
+  'guide.link': 'Cara membaca radar',
   'preset.watchlist': 'Watchlist ★',
   'air': 'Siaran',
   'air.hint': 'Siaran: layar penuh, layar tetap menyala, tampilan berganti sendiri',

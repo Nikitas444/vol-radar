@@ -1,7 +1,7 @@
 import type { Dict } from './en';
 
 export const tr: Dict = {
-  'app.title': 'Vol Radar — Kripto Baloncukları ve Hacim Anomalileri',
+  'app.title': 'Canlı Kripto Baloncukları ve Hacim Anomalileri — Vol Radar',
   'app.description':
     'Hızlı, reklamsız kripto baloncuk radarı. Canlı baloncuklar ya da Fiyat × Hacim matrisiyle olağandışı hacim artışlarını ve fiyat hareketlerini saniyeler içinde yakalayın.',
   'brand.tagline': 'kripto anomali radarı',
@@ -120,6 +120,9 @@ export const tr: Dict = {
   'quantum.test': 'Test ediliyor',
   'quantum.eta': 'Test ediliyor, plan: {q}',
   'quantum.source': 'Kaynak',
+  'quantum.page': 'Kuantuma dayanıklı coinler: liste ve kaynaklar',
+  'quantum.more': 'Liste ve kaynaklar',
+  'guide.link': 'Radar nasıl okunur',
   'preset.watchlist': 'İzleme listesi ★',
   'air': 'Yayında',
   'air.hint': 'Yayında: tam ekran, ekran kapanmaz, görünümler kendiliğinden değişir',

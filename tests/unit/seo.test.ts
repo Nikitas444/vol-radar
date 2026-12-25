@@ -2,15 +2,20 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DICTS, HTML_LANG, LANGS, pathLang } from '../../src/i18n';
 import { GUIDE } from '../../seo/copy';
+import { QUANTUM_COPY } from '../../seo/quantum-copy';
+import { QUANTUM, QUANTUM_CHECKED } from '../../src/lib/quantum';
 import {
   buildSeoFiles,
   fill,
+  INDEXED,
   langFromPath,
   localManifest,
+  longDate,
   pagePath,
   pageUrl,
   renderGuide,
   renderHome,
+  renderQuantum,
   renderRobots,
   renderSitemap,
   SITE_URL,
@@ -86,6 +91,7 @@ describe('home pages', () => {
     expect(shell.match(/<h1>/g)).toHaveLength(1);
     expect(shell).toContain(DICTS.ru['app.description']);
     expect(shell).toContain('href="/ru/guide/"');
+    expect(shell).toContain('href="/ru/quantum-resistant-coins/"');
     for (const l of LANGS) if (l !== 'ru') expect(shell).toContain(`href="${pagePath('home', l)}"`);
   });
 
@@ -145,15 +151,66 @@ describe('guide pages', () => {
   });
 });
 
+describe('quantum-resistant coins', () => {
+  const now = Date.UTC(2026, 11, 25);
+
+  it('texts have the same shape in every language and fit a search result', () => {
+    for (const l of LANGS) {
+      const c = QUANTUM_COPY[l];
+      expect([c.why.p.length, c.limits.p.length, c.faq.length], l).toEqual([2, 2, 4]);
+      expect(c.title.length, `${l} title`).toBeLessThanOrEqual(75);
+      expect(c.description.length, `${l} description`).toBeLessThanOrEqual(175);
+    }
+  });
+
+  it('lists every coin of the filter with its signature and source; one h1, canonical, hreflang, a link to the filter', () => {
+    for (const l of LANGS) {
+      const html = renderQuantum(l, now);
+      expect(html, l).not.toMatch(/\{\{|\{d\}|undefined|Invalid Date/);
+      expect(html.match(/<h1>/g)).toHaveLength(1);
+      expect(canonical(html)).toBe(pageUrl('quantum-resistant-coins', l));
+      expect(hreflangs(html)).toHaveLength(LANGS.length + 1);
+      expect(html).toContain(`href="${pagePath('home', l)}?preset=quantum"`);
+      expect(html.match(/<th scope="row">/g)).toHaveLength(Object.keys(QUANTUM).length);
+      for (const q of Object.values(QUANTUM)) {
+        expect(html).toContain(`<bdi>${q.name}</bdi>`);
+        expect(html).toContain(`href="${q.source}"`);
+      }
+    }
+  });
+
+  it('the answer names live coins only; the markup says what the page says', () => {
+    const html = renderQuantum('en', now);
+    const faq = schemas(html)[0]['@graph'].find((n: { '@type': string }) => n['@type'] === 'FAQPage').mainEntity;
+    const answer: string = faq[0].acceptedAnswer.text;
+    for (const q of Object.values(QUANTUM)) expect(answer.includes(q.symbol), q.symbol).toBe(q.stage === 'live');
+    for (const q of faq) expect(html).toContain(`<p>${q.acceptedAnswer.text}</p>`);
+  });
+
+  it('every live coin has a start date before the check; a plan in the past is not shown', () => {
+    for (const q of Object.values(QUANTUM)) {
+      if (q.stage === 'live') expect(q.since! <= QUANTUM_CHECKED, q.symbol).toBe(true);
+      else expect(q.since, q.symbol).toBeUndefined();
+    }
+    expect(renderQuantum('en', now)).toContain('Q1 2027');
+    expect(renderQuantum('en', Date.UTC(2027, 3, 2))).not.toContain('Q1 2027');
+    expect(longDate('2026-12-17', 'en')).toContain('17');
+    expect(longDate('2026-07', 'en')).toBe('July 2026');
+  });
+});
+
 describe('sitemap and robots', () => {
   it('sitemap lists every page once with all its language versions', () => {
-    const xml = renderSitemap('2026-12-09');
+    const xml = renderSitemap();
     const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-    expect(locs).toHaveLength(LANGS.length * 2);
+    expect(locs).toHaveLength(LANGS.length * 3);
     expect(new Set(locs).size).toBe(locs.length);
-    for (const l of LANGS) expect(locs).toEqual(expect.arrayContaining([pageUrl('home', l), pageUrl('guide', l)]));
+    for (const l of LANGS) expect(locs).toEqual(expect.arrayContaining([pageUrl('home', l), pageUrl('guide', l), pageUrl('quantum-resistant-coins', l)]));
     expect(xml.match(/hreflang="x-default"/g)).toHaveLength(locs.length);
-    expect(xml).toContain('<lastmod>2026-12-09</lastmod>');
+    // dates belong to the text, not to the build
+    const dates = [...xml.matchAll(/<lastmod>(.*?)<\/lastmod>/g)].map((m) => m[1]);
+    expect(dates).toEqual(INDEXED.flatMap((p) => LANGS.map(() => p.changed)));
+    for (const d of dates) expect(d).toMatch(/^\d{4}-\d\d-\d\d$/);
   });
 
   it('robots keeps crawlers off the API and points to the sitemap', () => {
@@ -186,7 +243,7 @@ describe('sitemap and robots', () => {
     ]);
     expect(localManifest(manifest, 'ar').dir).toBe('rtl');
 
-    const files = buildSeoFiles(template.replace('</head>', '<link rel="manifest" href="/manifest.webmanifest"></head>'), '2026-12-09', manifest);
+    const files = buildSeoFiles(template.replace('</head>', '<link rel="manifest" href="/manifest.webmanifest"></head>'), manifest);
     expect(files['ar/index.html']).toContain('<link rel="manifest" href="/manifest.ar.webmanifest">');
     expect(files['index.html']).toContain('<link rel="manifest" href="/manifest.webmanifest">');
     expect(JSON.parse(files['manifest.ko.webmanifest']).name).toContain(DICTS.ko['brand.tagline']);
@@ -194,9 +251,9 @@ describe('sitemap and robots', () => {
   });
 
   it('the build emits every file', () => {
-    const files = Object.keys(buildSeoFiles(template, '2026-12-09')).sort();
-    expect(files).toHaveLength(LANGS.length * 3 + 2);
-    expect(files).toEqual(expect.arrayContaining(['index.html', 'guide/index.html', 'ru/index.html', 'ru/guide/index.html', 'sitemap.xml', 'robots.txt']));
+    const files = Object.keys(buildSeoFiles(template)).sort();
+    expect(files).toHaveLength(LANGS.length * 4 + 2);
+    expect(files).toEqual(expect.arrayContaining(['index.html', 'guide/index.html', 'ru/index.html', 'ru/guide/index.html', 'quantum-resistant-coins/index.html', 'ru/quantum-resistant-coins/index.html', 'sitemap.xml', 'robots.txt']));
   });
 });
 

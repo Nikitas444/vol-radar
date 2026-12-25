@@ -2,7 +2,7 @@ import type { Dict } from './en';
 
 /** written right to left; tab moves are named by where the tab ends up on an RTL screen */
 export const ar: Dict = {
-  'app.title': 'Vol Radar — فقاعات العملات المشفرة وشذوذ حجم التداول',
+  'app.title': 'فقاعات العملات المشفرة مباشرة وشذوذ حجم التداول — Vol Radar',
   'app.description':
     'رادار فقاعات سريع وبلا إعلانات للعملات المشفرة. اكتشف القفزات غير المعتادة في حجم التداول وتحركات الأسعار خلال ثوانٍ عبر فقاعات حيّة أو مصفوفة السعر × الحجم.',
   'brand.tagline': 'رادار شذوذ الكريبتو',
@@ -121,6 +121,9 @@ export const ar: Dict = {
   'quantum.test': 'قيد الاختبار',
   'quantum.eta': 'قيد الاختبار، المخطط: {q}',
   'quantum.source': 'المصدر',
+  'quantum.page': 'العملات المقاومة للكم: القائمة والمصادر',
+  'quantum.more': 'القائمة والمصادر',
+  'guide.link': 'كيف تقرأ الرادار',
   'preset.watchlist': 'المفضلة ★',
   'air': 'على الهواء',
   'air.hint': 'على الهواء: ملء الشاشة، الشاشة تبقى مضاءة، والعروض تتبدل تلقائيًا',

@@ -1,7 +1,7 @@
 import type { Dict } from './en';
 
 export const es: Dict = {
-  'app.title': 'Vol Radar — Burbujas cripto y anomalías de volumen',
+  'app.title': 'Burbujas cripto en vivo y anomalías de volumen — Vol Radar',
   'app.description':
     'Radar de burbujas cripto rápido y sin anuncios. Detecta en segundos picos de volumen y movimientos de precio con burbujas en vivo o una matriz Precio × Volumen.',
   'brand.tagline': 'radar de anomalías cripto',
@@ -120,6 +120,9 @@ export const es: Dict = {
   'quantum.test': 'En pruebas',
   'quantum.eta': 'En pruebas, previsto: {q}',
   'quantum.source': 'Fuente',
+  'quantum.page': 'Monedas resistentes a la cuántica: lista y fuentes',
+  'quantum.more': 'Lista y fuentes',
+  'guide.link': 'Cómo leer el radar',
   'preset.watchlist': 'Favoritos ★',
   'air': 'En directo',
   'air.hint': 'En directo: pantalla completa, sin apagarse, las vistas cambian solas',

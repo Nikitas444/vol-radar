@@ -1,7 +1,7 @@
 import type { Dict } from './en';
 
 export const de: Dict = {
-  'app.title': 'Vol Radar — Krypto-Blasen und Volumen-Anomalien',
+  'app.title': 'Krypto-Blasen live: Chart und Volumen-Anomalien — Vol Radar',
   'app.description':
     'Schnelles, werbefreies Krypto-Blasen-Radar. Erkenne ungewöhnliche Volumenspitzen und Kursbewegungen in Sekunden – mit Live-Blasen oder einer Preis-×-Volumen-Matrix.',
   'brand.tagline': 'Krypto-Anomalie-Radar',
@@ -120,6 +120,9 @@ export const de: Dict = {
   'quantum.test': 'Im Test',
   'quantum.eta': 'Im Test, geplant: {q}',
   'quantum.source': 'Quelle',
+  'quantum.page': 'Quantensichere Coins: Liste und Quellen',
+  'quantum.more': 'Liste und Quellen',
+  'guide.link': 'So liest du das Radar',
   'preset.watchlist': 'Merkliste ★',
   'air': 'On Air',
   'air.hint': 'On Air: Vollbild, Bildschirm bleibt an, Ansichten wechseln von selbst',

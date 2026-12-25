@@ -1,7 +1,7 @@
 import type { Dict } from './en';
 
 export const zh: Dict = {
-  'app.title': 'Vol Radar — 加密货币气泡图与成交量异动',
+  'app.title': '加密货币气泡图：实时行情与成交量异动 — Vol Radar',
   'app.description':
     '快速、无广告的加密货币气泡雷达。通过实时气泡或价格 × 成交量矩阵，几秒内发现异常放量和剧烈价格波动。',
   'brand.tagline': '加密异动雷达',
@@ -120,6 +120,9 @@ export const zh: Dict = {
   'quantum.test': '测试中',
   'quantum.eta': '测试中，计划 {q}',
   'quantum.source': '来源',
+  'quantum.page': '抗量子币种：列表与来源',
+  'quantum.more': '列表与来源',
+  'guide.link': '如何看懂雷达',
   'preset.watchlist': '自选 ★',
   'air': '放映',
   'air.hint': '放映模式：全屏、屏幕常亮、视图自动切换',

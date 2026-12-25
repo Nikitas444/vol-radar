@@ -1,7 +1,7 @@
 import type { Dict } from './en';
 
 export const hi: Dict = {
-  'app.title': 'Vol Radar — क्रिप्टो बबल्स और वॉल्यूम एनॉमली',
+  'app.title': 'क्रिप्टो बबल्स लाइव: चार्ट और वॉल्यूम एनॉमली — Vol Radar',
   'app.description':
     'तेज़, बिना विज्ञापन का क्रिप्टो बबल रडार। लाइव बबल्स या Price × Volume मैट्रिक्स में असामान्य वॉल्यूम उछाल और कीमत की हलचल सेकंडों में पकड़ें।',
   'brand.tagline': 'क्रिप्टो एनॉमली रडार',
@@ -120,6 +120,9 @@ export const hi: Dict = {
   'quantum.test': 'परीक्षण में',
   'quantum.eta': 'परीक्षण में, योजना: {q}',
   'quantum.source': 'स्रोत',
+  'quantum.page': 'क्वांटम-रेज़िस्टेंट कॉइन: सूची और स्रोत',
+  'quantum.more': 'सूची और स्रोत',
+  'guide.link': 'रडार कैसे पढ़ें',
   'preset.watchlist': 'वॉचलिस्ट ★',
   'air': 'ऑन एयर',
   'air.hint': 'ऑन एयर: पूरी स्क्रीन, स्क्रीन चालू रहती है, दृश्य अपने आप बदलते हैं',

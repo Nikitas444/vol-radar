@@ -168,10 +168,10 @@ test('zoom: pinch / wheel zooms in and pauses, Resume or Fit zooms back out', as
 test('language pages: /ru/ opens in Russian whatever the browser says, switching language moves the address', async ({ page, request }) => {
   await page.goto('/ru/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
-  await expect(page).toHaveTitle(/криптопузыри/);
+  await expect(page).toHaveTitle(/криптопузыри/i);
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /\/ru\/$/);
   await expect(page.locator('link[rel=alternate][hreflang]')).toHaveCount(14);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/криптопузыри/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/криптопузыри/i);
   await expect(page.getByRole('tab').first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Язык' }).click();
@@ -222,6 +222,28 @@ test('new language pages: Hindi, Chinese, Korean and the Arabic guide are served
   const manifest = await (await request.get('/manifest.tr.webmanifest')).json();
   expect(manifest.shortcuts.map((s: { name: string }) => s.name)).toEqual(['İzleme listesi', 'Matris', 'Tablo']);
   expect(await (await request.get('/sitemap.xml')).text()).toContain('https://vol-radar.vercel.app/id/guide/');
+});
+
+test('quantum-resistant coins: reached from the filter, plain HTML, leads back to the filter', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/ru/?preset=quantum');
+  await page.getByTestId('quantum-note').getByRole('link').click();
+  await expect(page).toHaveURL(/\/ru\/quantum-resistant-coins\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Квантовоустойчивые');
+  expect(await page.locator('script[src]').count()).toBe(0);
+  await expect(page.getByRole('row').filter({ hasText: 'Zcash' })).toContainText('17 декабря 2026');
+  // the table may scroll, the page must not
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole('link', { name: 'Посмотреть эти монеты на радаре' }).first().click();
+  await expect(page.getByTestId('quantum-note')).toBeVisible();
+});
+
+test('the app links to the guide: a button on computers, a line in the settings on phones', async ({ page, isMobile }) => {
+  await mockApi(page);
+  await page.goto('/?lang=en');
+  if (isMobile) await page.getByRole('button', { name: 'Appearance and effects' }).click();
+  await page.getByRole('link', { name: 'How to read the radar' }).click();
+  await expect(page).toHaveURL(/\/guide\/$/);
 });
 
 test('guide page is plain HTML with a way into the app; sitemap and robots are served', async ({ page, request }) => {

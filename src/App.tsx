@@ -6,7 +6,7 @@ import { ALL_RANGE, PAGES, pageRange, REFRESH_INTERVAL_MS, TF_LABEL, type Page }
 import { isoRange } from './lib/format';
 import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from './lib/settings';
 import { applyPreset, averageChange, PRESET_IDS, presetLabel, type PresetId } from './lib/presets';
-import { getLocale, useI18n } from './i18n';
+import { getLocale, sitePath, useI18n } from './i18n';
 import { searchCoins } from './lib/metrics';
 import { TF_SCALE } from './canvas/colors';
 import { useMarkets } from './hooks/useMarkets';
@@ -40,7 +40,7 @@ import { PwaPrompts } from './components/PwaPrompts';
 const EMPTY_COINS: Coin[] = [];
 
 export default function App() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { watchlist, watchIds, toggle } = useWatchlist();
   const [settings, setSettings] = useLocalStorage<Settings>('vol-radar:settings', DEFAULT_SETTINGS, sanitizeSettings);
   const [prefs, setPrefs] = useLocalStorage<Prefs>('vol-radar:prefs', DEFAULT_PREFS, sanitizePrefs);
@@ -450,7 +450,10 @@ export default function App() {
         {preset === 'quantum' && (
           <div className="glass-soft pointer-events-auto mx-auto mt-1.5 max-w-[calc(100%-1rem)] rounded-xl px-3 py-1.5 text-center text-[11px] leading-snug font-medium text-slate-400 sm:text-[12px]" data-testid="quantum-note">
             <span className="font-semibold text-up-ink">{t('quantum.live')}</span> — {t('quantum.live.hint')} <span className="font-semibold text-slate-200">{t('quantum.testing')}</span> — {t('quantum.testing.hint')}{' '}
-            <span className="whitespace-nowrap text-slate-500">{t('quantum.checked', { d: new Date(QUANTUM_CHECKED).toLocaleDateString(getLocale(), { dateStyle: 'medium', timeZone: 'UTC' }) })}</span>
+            <span className="whitespace-nowrap text-slate-500">{t('quantum.checked', { d: new Date(QUANTUM_CHECKED).toLocaleDateString(getLocale(), { dateStyle: 'medium', timeZone: 'UTC' }) })}</span>{' '}
+            <a href={sitePath(lang, 'quantum-resistant-coins')} className="font-semibold whitespace-nowrap text-slate-300 underline underline-offset-2 hover:text-white">
+              {t('quantum.more')}
+            </a>
           </div>
         )}
 
@@ -507,17 +510,28 @@ export default function App() {
           )}
           <Legend tf={tf} color={color} />
         </div>
-        <FreshnessBadge
-          updatedAt={data?.updatedAt ?? null}
-          source={data?.source ?? null}
-          provider={data?.provider ?? null}
-          note={data?.note}
-          loading={loading}
-          error={error}
-          cooldownUntil={cooldownUntil}
-          onRefresh={refresh}
-          live={connected}
-        />
+        <div className="flex items-end gap-2">
+          {/* phones: the bottom row is full, the guide is in the settings */}
+          <a
+            href={sitePath(lang, 'guide')}
+            title={t('guide.link')}
+            aria-label={t('guide.link')}
+            className="glass-soft pointer-events-auto hidden h-9 w-9 items-center justify-center rounded-lg text-sm font-bold text-slate-400 hover:text-white sm:inline-flex"
+          >
+            ?
+          </a>
+          <FreshnessBadge
+            updatedAt={data?.updatedAt ?? null}
+            source={data?.source ?? null}
+            provider={data?.provider ?? null}
+            note={data?.note}
+            loading={loading}
+            error={error}
+            cooldownUntil={cooldownUntil}
+            onRefresh={refresh}
+            live={connected}
+          />
+        </div>
       </div>
 
       {selected && (
