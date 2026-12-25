@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Coin, MarketsResponse } from '../types/market';
+import { applyLive } from '../lib/live';
+import { NO_PRICES, type LivePrices } from './useLive';
 import { MANUAL_COOLDOWN_MS, PAGES, REFRESH_INTERVAL_MS } from '../lib/constants';
 
 function isMarketsResponse(v: unknown): v is MarketsResponse {
@@ -17,6 +19,8 @@ export interface MarketsState {
   pages: Record<number, MarketsResponse>;
   /** every coin loaded so far across pages — for search, watchlist and the coin drawer */
   known: Coin[];
+  /** the same coins as they came from the API, without live prices */
+  snapshot: Coin[];
   error: string | null;
   loading: boolean;
   /** epoch ms until which manual refresh is disabled */
@@ -25,6 +29,14 @@ export interface MarketsState {
 }
 
 const EMPTY: Coin[] = [];
+
+function merge(pages: Record<number, MarketsResponse>): Coin[] {
+  const keys = Object.keys(pages);
+  if (!keys.length) return EMPTY;
+  const seen = new Map<string, Coin>();
+  for (const k of keys) for (const c of pages[Number(k)].coins) if (!seen.has(c.id)) seen.set(c.id, c);
+  return [...seen.values()].sort((a, b) => a.rank - b.rank);
+}
 
 async function fetchPage(page: number, signal: AbortSignal): Promise<MarketsResponse> {
   // `no-store` only skips the browser cache; the Vercel CDN still dedupes upstream calls.
@@ -44,8 +56,8 @@ const BACKGROUND_REFRESH_MS = 5 * 60_000;
  * Otherwise the remaining pages follow in the background, at most once in five minutes.
  * With CDN caching this costs the free upstream at most one call per page per cache window.
  */
-export function useMarkets(page: number, allPages = false): MarketsState {
-  const [pages, setPages] = useState<Record<number, MarketsResponse>>({});
+export function useMarkets(page: number, allPages = false, prices: LivePrices = NO_PRICES): MarketsState {
+  const [rawPages, setPages] = useState<Record<number, MarketsResponse>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [cooldownUntil, setCooldownUntil] = useState(0);
@@ -124,6 +136,13 @@ export function useMarkets(page: number, allPages = false): MarketsState {
     void load();
   }, [cooldownUntil, load]);
 
+  const pages = useMemo(() => {
+    if (!prices.size) return rawPages;
+    const out: Record<number, MarketsResponse> = {};
+    for (const [n, p] of Object.entries(rawPages)) out[Number(n)] = { ...p, coins: p.coins.map((c) => applyLive(c, prices.get(c.id))) };
+    return out;
+  }, [rawPages, prices]);
+
   // keep showing the previous page until the requested one arrives — no empty flash
   const lastShown = useRef(1);
   const shownPage = pages[page] ? page : pages[lastShown.current] ? lastShown.current : page;
@@ -136,13 +155,8 @@ export function useMarkets(page: number, allPages = false): MarketsState {
     return market && shownPage !== 1 ? { ...d, sentiment: market } : d;
   }, [pages, shownPage]);
 
-  const known = useMemo(() => {
-    const keys = Object.keys(pages);
-    if (!keys.length) return EMPTY;
-    const seen = new Map<string, Coin>();
-    for (const k of keys) for (const c of pages[Number(k)].coins) if (!seen.has(c.id)) seen.set(c.id, c);
-    return [...seen.values()].sort((a, b) => a.rank - b.rank);
-  }, [pages]);
+  const known = useMemo(() => merge(pages), [pages]);
+  const snapshot = useMemo(() => merge(rawPages), [rawPages]);
 
-  return { data, pages, shownPage, known, error, loading: loading || shownPage !== page, cooldownUntil, refresh };
+  return { data, pages, shownPage, known, snapshot, error, loading: loading || shownPage !== page, cooldownUntil, refresh };
 }

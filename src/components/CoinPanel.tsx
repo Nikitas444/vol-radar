@@ -88,8 +88,9 @@ export function CoinPanel({ coin, tf, starred, trendPos, onToggleStar, onClose }
   const ready = chart && chart.key === key ? chart : null;
   const rangeChange = ready && !('error' in ready) ? (ready.points[ready.points.length - 1][1] / ready.points[0][1] - 1) * 100 : null;
   const spark = coin.sparkline;
-  const lo7 = spark.length ? Math.min(...spark) : null;
-  const hi7 = spark.length ? Math.max(...spark) : null;
+  // the series comes with a delay of hours: today's price may already be the new high or low
+  const lo7 = spark.length ? Math.min(...spark, coin.price) : null;
+  const hi7 = spark.length ? Math.max(...spark, coin.price) : null;
 
   const cgUrl = coin.geckoId
     ? `https://www.coingecko.com/en/coins/${coin.geckoId}`

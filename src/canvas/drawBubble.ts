@@ -1,6 +1,7 @@
 import type { ColorMode, Coin, ContentMetric, Timeframe } from '../types/market';
 import { formatCompact, formatPct, formatPrice, formatRatio } from '../lib/format';
 import { changeColor, hashColor, HIGHLIGHT, NEON, NEUTRAL_RGB, rgba, turnoverColor, type RGB } from './colors';
+import { needsDisc } from './imageCache';
 import { drawFestive, type Festive } from './festive';
 
 const RTL_CHARS = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
@@ -62,6 +63,12 @@ export function drawLogo(
   px = 1,
 ): void {
   if (img) {
+    if (needsDisc(img)) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad * 1.08, 0, Math.PI * 2);
+      ctx.fillStyle = '#e6e9ee';
+      ctx.fill();
+    }
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, rad, 0, Math.PI * 2);

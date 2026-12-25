@@ -5,7 +5,8 @@ import { isHot } from '../lib/metrics';
 import { NEON, rgba } from './colors';
 import { CANVAS_FONT, contentText, drawBubble, drawRing, fillTextAuto, hotPulse, type BubbleFace, type RingKind } from './drawBubble';
 import { FESTIVE_MIN_R, festiveKind, hatWearers, isFestiveSeason } from './festive';
-import { drawGlowSprite, freeSprite, REDRAWS_PER_FRAME, renderSprite, spriteKey, type Sprite } from './sprites';
+import { getPalette } from './colors';
+import { drawFlash, drawGlowSprite, freeSprite, REDRAWS_PER_FRAME, renderSprite, spriteKey, type Sprite } from './sprites';
 import { images } from './imageCache';
 import { approach, clampCamera, IDENTITY, isZoomed, panBy, pinch, toWorld, wheelFactor, zoomAt, type Camera } from './camera';
 import {
@@ -73,6 +74,12 @@ interface BubbleNode {
   p3: number;
   p4: number;
   sprite: Sprite | null;
+  /** glimmer of a live price: 1 → 0, the sign is the direction */
+  flash: number;
+  /** ms since the swelling before a burst began; -1 = not swelling */
+  charge: number;
+  /** ms the place stays empty after a burst, so the burst is seen */
+  rest: number;
 }
 
 /** A bubble grabbed with the mouse/finger. Click = press without moving; drag & release = throw. */
@@ -128,6 +135,10 @@ const CONTACT_SPRING = 0.012;
 const CONTACT_DAMPING = 0.12;
 /** closing speed above which a hit (a thrown bubble) passes its momentum on at once, px / frame */
 const HIT_SPEED = 1.5;
+/** the bubble grows back this long after the burst */
+const REST_MS = 900;
+/** a bubble swells this long before it bursts */
+export const CHARGE_MS = 750;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 
@@ -177,6 +188,8 @@ export class BubbleEngine {
   private pinchState: PinchState | null = null;
   private pan: PanState | null = null;
   private lastTap = { t: 0, x: 0, y: 0 };
+
+  private onBurst: ((at: { x: number; y: number; r: number }) => void) | null = null;
 
   private raf = 0;
   private last = 0;
@@ -260,6 +273,50 @@ export class BubbleEngine {
     if (next.active && !prev.active) this.resize();
   }
 
+  /** a live price moved: the rim lights up for a second */
+  glimmer(id: string, dir: 1 | -1): void {
+    const n = this.nodes.get(id);
+    if (n && !this.motionQuery.matches) n.flash = dir;
+  }
+
+  private spot(n: BubbleNode): { x: number; y: number; r: number } {
+    const box = this.canvas.getBoundingClientRect();
+    const c = this.cam;
+    return { x: box.left + n.x * c.scale + c.x, y: box.top + n.y * c.scale + c.y, r: n.r * c.scale };
+  }
+
+  /** where a coin's bubble is on the page, null when it is not on the field */
+  locate(id: string): { x: number; y: number; r: number } | null {
+    const n = this.nodes.get(id);
+    return this.opts.active && n?.alive && n.r > 2 ? this.spot(n) : null;
+  }
+
+  /** the bubble swells, bursts (`onBurst` gets the place), pushes its neighbours away and grows anew */
+  explode(id: string, onBurst: (at: { x: number; y: number; r: number }) => void): boolean {
+    if (!this.locate(id)) return false;
+    this.nodes.get(id)!.charge = 0;
+    this.onBurst = onBurst;
+    return true;
+  }
+
+  /** neighbours are pushed away from a point, the closer the harder */
+  shock(id: string, power: number): void {
+    const c = this.nodes.get(id);
+    if (!c || this.opts.mode !== 'physics' || this.opts.frozen) return;
+    const reach = Math.max(this.width, this.height) * 0.55;
+    for (const n of this.nodes.values()) {
+      if (n === c) continue;
+      const dx = n.x - c.x;
+      const dy = n.y - c.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const k = 1 - d / reach;
+      if (k <= 0) continue;
+      const v = (power * k * k) / Math.sqrt(Math.max(1, n.r / 24));
+      n.vx += (dx / d) * v;
+      n.vy += (dy / d) * v;
+    }
+  }
+
   setInsets(top: number, bottom: number): void {
     if (top === this.insets.top && bottom === this.insets.bottom) return;
     this.insets = { top, bottom };
@@ -338,6 +395,9 @@ export class BubbleEngine {
       p3: rnd(),
       p4: rnd(),
       sprite: null,
+      flash: 0,
+      charge: -1,
+      rest: 0,
     };
   }
 
@@ -350,7 +410,10 @@ export class BubbleEngine {
     const area = isQ ? this.quadrantRect() : this.safeRect();
     const weights = alive.map((n) => sizeWeight(n.coin, metric, tf));
     const radii = computeRadii(weights, area.w, area.h, isQ ? 0.13 : roomy ? 0.42 : 0.64, roomy && !isQ ? 0.7 : 1);
-    alive.forEach((n, i) => (n.baseR = radii[i]));
+    // live prices nudge every size a little all the time: a change under 1% is not worth redrawing a bubble
+    alive.forEach((n, i) => {
+      if (Math.abs(radii[i] - n.baseR) > n.baseR * 0.01) n.baseR = radii[i];
+    });
     if (isQ) {
       this.plot = area;
       this.qScale = buildQuadrantScale(
@@ -387,11 +450,26 @@ export class BubbleEngine {
   private step(dt: number): void {
     const ease = Math.min(1, 0.12 * dt);
     for (const n of this.nodes.values()) {
-      n.life += ((n.alive ? 1 : 0) - n.life) * ease;
+      if (n.rest > 0) n.rest -= dt * 16.667;
+      else n.life += ((n.alive ? 1 : 0) - n.life) * ease;
       if (n.alive && n.life > 0.999) n.life = 1;
       const r = n.baseR * n.life;
       // lands exactly on the target: from then on the sprite is drawn without scaling
       n.r = Math.abs(r - n.r) < 0.05 ? r : n.r + (r - n.r) * ease;
+      if (n.flash) n.flash = Math.abs(n.flash) < 0.03 ? 0 : n.flash * Math.pow(0.955, dt);
+      if (n.charge >= 0) {
+        n.charge += dt * 16.667;
+        if (n.charge >= CHARGE_MS) {
+          const at = this.spot(n);
+          n.charge = -1;
+          this.shock(n.coin.id, 9);
+          n.r = 0;
+          n.life = 0;
+          n.rest = REST_MS;
+          this.onBurst?.(at);
+          this.onBurst = null;
+        }
+      }
       if (!n.alive && n.life < 0.02) {
         freeSprite(n.sprite);
         this.nodes.delete(n.coin.id);
@@ -557,6 +635,10 @@ export class BubbleEngine {
     const snap = (v: number) => (this.opts.frozen ? Math.round(v * this.dpr) / this.dpr : v);
     let redraws = REDRAWS_PER_FRAME;
 
+    const pal = getPalette();
+    const upRgb = pal.up.join();
+    const downRgb = pal.down.join();
+
     const draw = (n: BubbleNode, ring: RingKind, dim: boolean) => {
       const { coin } = n;
       const starred = watchlist.has(coin.symbol);
@@ -590,12 +672,22 @@ export class BubbleEngine {
       }
       const sp = n.sprite;
       if (!sp) return; // its turn comes in a few frames
-      if (hot) drawGlowSprite(ctx, n.x, n.y, n.r, hotPulse(this.time, n.phase), alpha);
+      let { x, y, r } = n;
+      if (n.charge >= 0) {
+        // swells and trembles, harder and harder, with a gold light building up around it
+        const k = n.charge / CHARGE_MS;
+        r *= 1 + 0.2 * k * k;
+        x += Math.sin(this.time * 0.09) * 2.4 * k;
+        y += Math.cos(this.time * 0.11) * 2.4 * k;
+        drawGlowSprite(ctx, x, y, r, k, 1);
+        drawGlowSprite(ctx, x, y, r * (1 + 0.12 * k), k, k);
+      } else if (hot) drawGlowSprite(ctx, x, y, r, hotPulse(this.time, n.phase), alpha);
       ctx.globalAlpha = alpha;
-      drawRing(ctx, n.x, n.y, n.r, ring, this.time);
-      const half = sp.half * (n.r / sp.r);
+      drawRing(ctx, x, y, r, ring, this.time);
+      const half = sp.half * (r / sp.r);
       // paused: on whole device pixels, so the text is as sharp as it gets
-      ctx.drawImage(sp.canvas, snap(n.x - half), snap(n.y - half), half * 2, half * 2);
+      ctx.drawImage(sp.canvas, snap(x - half), snap(y - half), half * 2, half * 2);
+      if (n.flash) drawFlash(ctx, x, y, r, n.flash > 0 ? upRgb : downRgb, Math.abs(n.flash) * alpha);
     };
 
     for (const n of order) {

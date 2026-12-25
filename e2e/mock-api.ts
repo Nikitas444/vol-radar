@@ -1,4 +1,4 @@
-import type { Page, Route } from '@playwright/test';
+import type { Page, Route, WebSocketRoute } from '@playwright/test';
 import { generateMock, makePayload } from '../api/markets';
 import type { Coin } from '../src/types/market';
 
@@ -17,13 +17,17 @@ const json = (route: Route, body: unknown) => route.fulfill({ status: 200, conte
 
 export interface ApiLog {
   urls: string[];
+  /** the Binance price stream of the page, silent unless a test speaks into it */
+  binance: WebSocketRoute | null;
+  coins: Coin[];
 }
 
 /** Every /api request is answered here; anything unexpected fails loudly. */
 export async function mockApi(page: Page): Promise<ApiLog> {
   const pages = market();
   const all = [...pages[1], ...pages[2], ...pages[3]];
-  const log: ApiLog = { urls: [] };
+  const log: ApiLog = { urls: [], binance: null, coins: all };
+  await page.routeWebSocket(/binance/, (ws) => void (log.binance = ws));
   // Vercel Web Analytics exists only on Vercel: answer its script locally so tests never report page views
   await page.route('**/_vercel/**', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
   await page.route('**/api/**', async (route) => {
@@ -31,6 +35,8 @@ export async function mockApi(page: Page): Promise<ApiLog> {
     log.urls.push(url.pathname + url.search);
     const q = url.searchParams;
     switch (url.pathname) {
+      case '/api/v3/ticker/price':
+        return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' });
       case '/api/markets': {
         if (q.get('ids')) {
           const ids = q.get('ids')!.split(',');

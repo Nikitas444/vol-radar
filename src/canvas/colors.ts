@@ -4,9 +4,27 @@ export type RGB = readonly [number, number, number];
 
 // cryptobubbles.net-like: vivid green / red rims, dim grey for ~0%
 const NEUTRAL: RGB = [88, 88, 88];
-// sampled from cryptobubbles.net: rims ≈ rgb(3,220,3) / rgb(209,3,3) after anti-aliasing
-const UP: RGB = [0, 235, 0];
-const DOWN: RGB = [230, 0, 0];
+/**
+ * Rise / fall colours. Classic is sampled from cryptobubbles.net: rims ≈ rgb(3,220,3) / rgb(209,3,3) after
+ * anti-aliasing. The other two stay apart for people who confuse red and green. The interface follows
+ * through `data-palette` on <html> (index.css); `chartUp` / `chartDown` are the lines on dark cards.
+ */
+export const PALETTES = {
+  classic: { up: [0, 235, 0], down: [230, 0, 0], chartUp: '#22d36b', chartDown: '#ff4d4f' },
+  blue: { up: [20, 140, 255], down: [255, 110, 0], chartUp: '#4aa8ff', chartDown: '#ff8a33' },
+  teal: { up: [0, 225, 200], down: [235, 40, 150], chartUp: '#2fdcc6', chartDown: '#ff5fb0' },
+} as const satisfies Record<string, { up: RGB; down: RGB; chartUp: string; chartDown: string }>;
+export type PaletteId = keyof typeof PALETTES;
+export const PALETTE_IDS = Object.keys(PALETTES) as PaletteId[];
+export const isPalette = (v: unknown): v is PaletteId => typeof v === 'string' && v in PALETTES;
+
+let palette: PaletteId = 'classic';
+export const getPalette = () => PALETTES[palette];
+export const getPaletteId = (): PaletteId => palette;
+export function setPalette(id: PaletteId): void {
+  palette = id;
+  if (typeof document !== 'undefined') document.documentElement.dataset.palette = id;
+}
 /** "hot" anomaly glow — gold, distinct from the green/red price colours */
 export const NEON: RGB = [245, 197, 66];
 export const HIGHLIGHT: RGB = [250, 204, 21];
@@ -35,7 +53,7 @@ export function changeColor(change: number | null, tf: Timeframe): RGB {
   const t = clamp((change ?? 0) / TF_SCALE[tf], -1, 1);
   // saturate quickly like cryptobubbles.net: a 1–2% move already reads clearly green / red
   const s = Math.pow(Math.abs(t), 0.45);
-  return mix(NEUTRAL, t >= 0 ? UP : DOWN, s);
+  return mix(NEUTRAL, t >= 0 ? getPalette().up : getPalette().down, s);
 }
 
 const TURNOVER: RGB = [255, 176, 32];

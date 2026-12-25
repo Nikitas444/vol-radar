@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import type { Coin, Sentiment, Timeframe, ViewMode } from '../types/market';
 import { TF_LABEL } from '../lib/constants';
 import { formatPct } from '../lib/format';
@@ -19,6 +19,9 @@ interface Props {
   tf: Timeframe;
   onShare: () => void;
   canShare: boolean;
+  onAir: () => void;
+  /** the settings button: here from tablets up, at the bottom of the screen on phones */
+  settings: ReactNode;
 }
 
 const VIEWS: ViewMode[] = ['physics', 'quadrant', 'table'];
@@ -46,7 +49,7 @@ export function Header(p: Props) {
     <header className="bar pointer-events-auto relative z-30 flex flex-wrap items-center gap-1.5 px-2 pt-[calc(0.5rem+env(safe-area-inset-top)*1.3)] pb-2 max-[379px]:gap-1 sm:gap-2 md:px-3">
       <Brand />
       <SearchBox
-        className={cx('order-3 w-full lg:order-none lg:w-72', showSearch ? 'block' : 'hidden lg:block')}
+        className={cx('order-3 w-full lg:order-none lg:w-44 min-[1440px]:w-64 2xl:w-72', showSearch ? 'block' : 'hidden lg:block')}
         onBlurEmpty={() => setSearchOpen(false)}
         coins={p.coins}
         query={p.query}
@@ -73,8 +76,12 @@ export function Header(p: Props) {
         </IconButton>
       </span>
       {p.sentiment && <MoodPill s={p.sentiment} tf={p.tf} />}
+      <IconButton label={t('air')} title={t('air.hint')} onClick={p.onAir} showLabel className="max-sm:hidden max-2xl:w-9 max-2xl:px-0 max-2xl:[&>span]:hidden">
+        <Icon.Cast />
+      </IconButton>
+      <span className="contents max-sm:hidden">{p.settings}</span>
       <LangSwitch />
-      <IconButton label={t('share')} onClick={p.onShare} disabled={!p.canShare} showLabel className="max-md:w-10 max-md:px-0 max-md:[&>span]:hidden sm:max-md:w-9">
+      <IconButton label={t('share')} onClick={p.onShare} disabled={!p.canShare} showLabel className="max-sm:w-10 max-[1439px]:px-0 max-[1439px]:[&>span]:hidden sm:max-[1439px]:w-9">
         <Icon.Share />
       </IconButton>
     </header>
@@ -104,7 +111,7 @@ function MoodPill({ s, tf }: { s: Sentiment; tf: Timeframe }) {
   return (
     <div
       className="glass-inset hidden h-9 items-center gap-2 rounded-xl px-3 xl:flex"
-      title={t('mood.hint', { b: s.breadth })}
+      title={`${t('mood.hint', { b: s.breadth })}\n${TF_LABEL[tf]} ${formatPct(wc, 2)}: ${t('mood.note')}`}
     >
       <span className={cx('h-2 w-2 rounded-full', hue)} />
       <span className="text-[12px] font-semibold text-slate-300">

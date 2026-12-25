@@ -19,6 +19,43 @@ export function supportsCors(url: string): boolean {
   }
 }
 
+const dark = new WeakMap<HTMLImageElement, boolean>();
+
+/**
+ * Black logos (APT, ONDO…) vanish on the dark field: they get a light disc behind them.
+ * A logo from a host that does not let us read its pixels gets one too — an opaque logo simply covers it.
+ */
+export function needsDisc(img: HTMLImageElement): boolean {
+  let v = dark.get(img);
+  if (v === undefined) dark.set(img, (v = isDarkImage(img)));
+  return v;
+}
+
+function isDarkImage(img: HTMLImageElement): boolean {
+  try {
+    const S = 24;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const ctx = c.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(img, 0, 0, S, S);
+    return isDarkPixels(ctx.getImageData(0, 0, S, S).data);
+  } catch {
+    return true;
+  }
+}
+
+/** almost nothing in the picture is brighter than the field it lies on */
+export function isDarkPixels(px: ArrayLike<number>): boolean {
+  let solid = 0;
+  let bright = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i + 3] < 100) continue;
+    solid++;
+    if (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2] > 70) bright++;
+  }
+  return solid > 0 && bright / solid < 0.08;
+}
+
 /**
  * Loads each logo once and hands decoded images to the render loop.
  *

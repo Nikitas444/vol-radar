@@ -24,6 +24,14 @@ import { CoinPanel } from './components/CoinPanel';
 import { fetchCoinsByIds } from './lib/api';
 import { ShareDialog } from './components/ShareDialog';
 import { FreshnessBadge } from './components/FreshnessBadge';
+import { useAir } from './hooks/useAir';
+import { NO_PRICES, useLive, type LivePrices } from './hooks/useLive';
+import { DEFAULT_PREFS, sanitizePrefs, type Prefs } from './lib/prefs';
+import { setPalette, getPalette } from './canvas/colors';
+import { sound } from './fx/sound';
+import { FxLayer, SHOW_MS, type FxHandle } from './components/FxLayer';
+import { SettingsMenu } from './components/SettingsMenu';
+import { AirOverlay } from './components/AirOverlay';
 import { PwaPrompts } from './components/PwaPrompts';
 
 
@@ -33,8 +41,20 @@ export default function App() {
   const { t } = useI18n();
   const { watchlist, watchIds, toggle } = useWatchlist();
   const [settings, setSettings] = useLocalStorage<Settings>('vol-radar:settings', DEFAULT_SETTINGS, sanitizeSettings);
+  const [prefs, setPrefs] = useLocalStorage<Prefs>('vol-radar:prefs', DEFAULT_PREFS, sanitizePrefs);
+  // before anything below draws with it
+  useMemo(() => setPalette(prefs.palette), [prefs.palette]);
+  const [prices, setPrices] = useState<LivePrices>(NO_PRICES);
+  const countRef = useRef<(p: PresetId) => number>(() => 0);
+  const holdRef = useRef(false);
+  const air = useAir(settings.tabs.map((x) => x.id), (p) => countRef.current(p), holdRef.current);
+  const onAir = air.view !== null;
   // the rank range applies to «All» only; every filter looks through the whole top 300
-  const { data, pages, shownPage, known, error, loading, refresh, cooldownUntil } = useMarkets(settings.page, settings.preset !== 'top100');
+  const { data, pages, shownPage, known, snapshot, error, loading, refresh, cooldownUntil } = useMarkets(
+    settings.page,
+    onAir || settings.preset !== 'top100',
+    prices,
+  );
   const [frozen, setFrozen] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -62,7 +82,11 @@ export default function App() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const bottomH = useElementHeight(bottomRef);
 
-  const { view, tabs, activeTab, preset, hideStables, page } = settings;
+  const { tabs, hideStables, page } = settings;
+  // «on air» leads its own way through tabs and filters; the visitor's choice is untouched underneath
+  const view = onAir ? 'physics' : settings.view;
+  const activeTab = air.view?.tab ?? settings.activeTab;
+  const preset = air.view?.preset ?? settings.preset;
   const tab = tabs.find((x) => x.id === activeTab) ?? tabs[0];
   const tabsRef = useRef(tabs);
   tabsRef.current = tabs;
@@ -140,6 +164,7 @@ export default function App() {
       ) as Record<PresetId, GroupStat>,
     [source, ctx, tf],
   );
+  countRef.current = (p) => groups[p].count;
   const pageAvg = useMemo(
     () => Object.fromEntries(PAGES.map((n) => [n, averageChange(applyPreset(pages[n]?.coins ?? EMPTY_COINS, 'top100', ctx), tf)])) as Record<Page, number | null>,
     [pages, ctx, tf],
@@ -149,6 +174,60 @@ export default function App() {
     return new Set(searchCoins(visible, query, 50).map((c) => c.id));
   }, [visible, query]);
   const selected = useMemo(() => allKnown.find((c) => c.id === selectedId) ?? null, [allKnown, selectedId]);
+
+  // sharp moves wait for their turn: one show at a time, and never over an open coin card or dialog
+  const fxRef = useRef<FxHandle>(null);
+  const moves = useRef<{ id: string; pct: number; until: number }[]>([]);
+  const busyUntil = useRef(0);
+  const dialogOpen = selectedId !== null || shareOpen;
+  holdRef.current = dialogOpen;
+  const stage = useRef({ visible, prefs, dialogOpen });
+  stage.current = { visible, prefs, dialogOpen };
+  const nextShow = useCallback(() => {
+    const now = Date.now();
+    const { visible: field, prefs: pf, dialogOpen: covered } = stage.current;
+    moves.current = moves.current.filter((m) => m.until > now);
+    if (now < busyUntil.current || covered || !moves.current.length) return;
+    // the biggest first
+    moves.current.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
+    const m = moves.current.shift()!;
+    const coin = field.find((c) => c.id === m.id);
+    if (coin && fxRef.current?.play(coin, m.pct, pf.sound)) busyUntil.current = now + SHOW_MS;
+  }, []);
+  useEffect(() => {
+    const timer = window.setInterval(nextShow, 1000);
+    return () => window.clearInterval(timer);
+  }, [nextShow]);
+  const connected = useLive(snapshot, prefs.live, setPrices, {
+    onTick: (id, dir) => engineRef.current?.glimmer(id, dir),
+    onMove: (id, pct) => {
+      if (stage.current.prefs.events) moves.current.push({ id, pct, until: Date.now() + 45_000 });
+    },
+  });
+  // browsers allow sound only after the page has been touched
+  useEffect(() => {
+    if (!prefs.sound) return;
+    const unlock = () => sound.unlock();
+    window.addEventListener('pointerup', unlock);
+    window.addEventListener('keydown', unlock);
+    return () => {
+      window.removeEventListener('pointerup', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, [prefs.sound]);
+  /** sample show on a big bubble of the current field */
+  const demo = useCallback(() => {
+    if (Date.now() < busyUntil.current) return;
+    const { visible: field, prefs: pf } = stage.current;
+    const top = [...field].sort((a, b) => b.marketCap - a.marketCap).slice(0, 8);
+    const coin = top[Math.floor(Math.random() * top.length)];
+    if (coin && fxRef.current?.play(coin, 3 + Math.random() * 2, pf.sound)) busyUntil.current = Date.now() + SHOW_MS;
+  }, []);
+  const startAir = useCallback(() => {
+    setFrozen(false);
+    setQuery('');
+    air.start({ preset: settings.preset, tab: tab.id });
+  }, [air.start, settings.preset, tab.id]);
 
   // keyboard shortcuts: Ctrl/⌘+K search, Space freeze
   useEffect(() => {
@@ -224,12 +303,15 @@ export default function App() {
     [visible, tf, metric, content, color, data, preset, shownPage, trendingIds, trendingAll],
   );
 
-  const insetTop = topH + 4;
+  const insetTop = onAir ? 6 : topH + 4;
   // Matrix: the axis labels must clear the bottom buttons, which are taller on phones (48 px + the home-indicator inset)
   // measured: on phones with a home indicator the bar stands higher than its own height
   // the field's walls are soft (crowded bubbles sink in a few px), hence the larger margin there
-  const insetBottom = Math.max(56, Math.ceil(bottomH) + (view === 'quadrant' ? 4 : 12));
+  const insetBottom = onAir ? 48 : Math.max(56, Math.ceil(bottomH) + (view === 'quadrant' ? 4 : 12));
   const initialLoading = !data && !error;
+  const settingsMenu = (
+    <SettingsMenu prefs={prefs} onPrefs={(p) => setPrefs((s) => ({ ...s, ...p }))} onDemo={demo} canDemo={view !== 'table' && visible.length > 0} onAir={startAir} />
+  );
 
   return (
     <div className="relative h-dvh w-full overflow-hidden">
@@ -246,6 +328,7 @@ export default function App() {
         metric={metric}
         content={content}
         color={color}
+        palette={prefs.palette}
         roomy={preset === 'watchlist'}
         frozen={frozen}
         highlight={highlight}
@@ -304,7 +387,7 @@ export default function App() {
       {/* top overlay */}
       <div
         ref={topRef}
-        className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col"
+        className={cx('pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col', onAir && 'hidden')}
       >
         <Header
           view={view}
@@ -326,6 +409,8 @@ export default function App() {
           tf={tf}
           onShare={() => setShareOpen(true)}
           canShare={visible.length > 0}
+          onAir={startAir}
+          settings={settingsMenu}
         />
         <ControlBar
           view={view}
@@ -365,7 +450,7 @@ export default function App() {
       {/* bottom overlay */}
       <div
         ref={bottomRef}
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-2 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        className={cx('pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-2 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]', onAir && 'hidden')}
       >
         <div className="flex items-end gap-2">
           {view !== 'table' && (
@@ -377,14 +462,15 @@ export default function App() {
               aria-pressed={frozen}
               aria-label={frozen ? t('resume') : t('freeze')}
               className={cx(
-                'pointer-events-auto inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold sm:hidden',
+                'pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-xl border sm:hidden',
                 frozen ? 'border-up bg-up text-[#101010]' : 'glass text-slate-200',
               )}
             >
               {frozen ? <Icon.Play /> : <Icon.Pause />}
-              {frozen ? t('resume') : t('freeze')}
             </button>
           )}
+          {/* phones: next to Freeze, unless the zoom button needs the room */}
+          {!zoomed && <span className="pointer-events-auto sm:hidden">{settingsMenu}</span>}
           {view !== 'table' && zoomed && (
             <button
               type="button"
@@ -409,6 +495,7 @@ export default function App() {
           error={error}
           cooldownUntil={cooldownUntil}
           onRefresh={refresh}
+          live={connected}
         />
       </div>
 
@@ -424,7 +511,9 @@ export default function App() {
         />
       )}
       {shareOpen && <ShareDialog buildInput={buildSnapshotInput} onClose={closeShare} />}
-      <PwaPrompts />
+      {onAir && <AirOverlay title={presetLabel(preset)} period={TF_LABEL[tf]} avg={groups[preset].avg} onExit={air.stop} />}
+      <FxLayer ref={fxRef} engineRef={engineRef} />
+      {!onAir && <PwaPrompts />}
     </div>
   );
 }
@@ -444,7 +533,7 @@ function Legend({ tf, color }: { tf: Timeframe; color: ColorMode }) {
       {color === 'change' && (
       <span className="flex items-center gap-1.5">
         −{s}%
-        <span className="h-1.5 w-20 rounded-full bg-gradient-to-r from-[#e60000] via-[#555555] to-[#00eb00]" />+{s}%
+        <span className="h-1.5 w-20 rounded-full" style={{ background: `linear-gradient(90deg, rgb(${getPalette().down.join()}), #555, rgb(${getPalette().up.join()}))` }} />+{s}%
         <span className="text-slate-600">{TF_LABEL[tf]}</span>
       </span>
       )}

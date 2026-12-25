@@ -17,6 +17,8 @@ interface Props {
   metric: SizeMetric;
   content: ContentMetric;
   color: ColorMode;
+  /** only so a change redraws the field; the colours live in canvas/colors.ts */
+  palette: string;
   roomy: boolean;
   frozen: boolean;
   highlight: ReadonlySet<string> | null;

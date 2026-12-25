@@ -1,4 +1,4 @@
-import { drawBubbleFace, drawHotGlow, type BubbleFace } from './drawBubble';
+import { bubbleColor, drawBubbleFace, drawHotGlow, type BubbleFace } from './drawBubble';
 
 /**
  * A bubble drawn once into its own small canvas and then only moved around. Gradients and text are the
@@ -22,7 +22,7 @@ let fontVersion = 0;
 if (typeof document !== 'undefined') document.fonts?.addEventListener?.('loadingdone', () => fontVersion++);
 
 export function spriteKey(f: BubbleFace, text: string, dpr: number): string {
-  return [f.r.toFixed(1), dpr, f.coin.symbol, text, f.coin.change[f.tf] ?? '', f.tf, f.color, f.color === 'turnover' ? f.coin.volume24h / (f.coin.marketCap || 1) : '', f.img ? 1 : 0, f.starred ? 1 : 0, f.trending ? 1 : 0, f.festive ?? '', fontVersion].join('|');
+  return [f.r.toFixed(1), dpr, f.coin.symbol, text, bubbleColor(f.coin, f.coin.change[f.tf], f).map((v) => Math.round(v / 6)).join(), f.img ? 1 : 0, f.starred ? 1 : 0, f.trending ? 1 : 0, f.festive ?? '', fontVersion].join('|');
 }
 
 /** draws `face` into `old`'s canvas when there is one */
@@ -44,6 +44,28 @@ export function renderSprite(face: BubbleFace, key: string, dpr: number, old: Sp
 /** iOS keeps canvas memory until the size is dropped */
 export function freeSprite(s: Sprite | null): void {
   if (s) s.canvas.width = s.canvas.height = 0;
+}
+
+const flashes = new Map<string, HTMLCanvasElement>();
+/** a glimmer of the rim when a live price ticks: `color` is «r,g,b» */
+export function drawFlash(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number): void {
+  let c = flashes.get(color);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g2 = c.getContext('2d')!;
+    const g = g2.createRadialGradient(128, 128, 0, 128, 128, 128);
+    g.addColorStop(0.5, `rgba(${color},0)`);
+    g.addColorStop(0.76, `rgba(${color},0.55)`);
+    g.addColorStop(0.8, `rgba(${color},0.75)`);
+    g.addColorStop(1, `rgba(${color},0)`);
+    g2.fillStyle = g;
+    g2.fillRect(0, 0, 256, 256);
+    flashes.set(color, c);
+  }
+  const half = r / 0.79;
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(c, x - half, y - half, half * 2, half * 2);
 }
 
 let glow: HTMLCanvasElement | null = null;

@@ -14,6 +14,8 @@ interface Props {
   error: string | null;
   cooldownUntil: number;
   onRefresh: () => void;
+  /** live prices are coming in */
+  live: boolean;
 }
 
 const SOURCE_STYLE: Record<DataSource, { dot: string; label: Key }> = {
@@ -61,6 +63,7 @@ export function FreshnessBadge(p: Props) {
         <div className="text-[10px] font-semibold tracking-wider text-slate-500">
           {style ? t(style.label) : '—'}
           {p.provider && p.provider !== 'mock' && ` · ${providerLabel(p.provider)}`}
+          {p.live && online && <span className="text-up-ink max-sm:hidden"> + Binance</span>}
           {!online && <span className="text-amber-300"> · {t('fresh.noNet')}</span>}
         </div>
       </div>

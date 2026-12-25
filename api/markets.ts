@@ -53,6 +53,8 @@ const STABLES = new Set([
   'USDTB', 'RLUSD', 'GHO', 'USDX', 'EURC', 'BFUSD', 'USDF', 'USDG', 'LUSD', 'CRVUSD', 'USDB', 'USDY',
   'SUSDE', 'SUSDS', 'USD0', 'USDP', 'GUSD', 'EURS', 'USDL', 'DOLA', 'USR', 'USDA', 'AUSD', 'FRXUSD',
 ]);
+/** pegged to gold or tokenized credit: they do not trade like coins and only take up a giant bubble */
+const PEGGED_ASSETS = new Set(['XAUT', 'PAXG', 'KAU', 'KAG', 'XAUM', 'FIGR_HELOC']);
 
 // ---------------------------------------------------------------------------
 // helpers
@@ -146,7 +148,7 @@ export async function fetchJsonCached(url: string, ttlMs: number, deadline?: num
  * timeframe. Treat them as stables so they don't dominate the map or trigger "hot" turnover.
  */
 function isPeggedLike(symbol: string, change: Record<Timeframe, number | null>): boolean {
-  if (STABLES.has(symbol)) return true;
+  if (STABLES.has(symbol) || PEGGED_ASSETS.has(symbol)) return true;
   const limits: Partial<Record<Timeframe, number>> = { '1h': 0.3, '24h': 0.6, '7d': 1.5, '30d': 2.5 };
   if (change['7d'] === null && change['30d'] === null) return false;
   return (Object.keys(limits) as Timeframe[]).every((tf) => change[tf] === null || Math.abs(change[tf] as number) <= (limits[tf] as number));

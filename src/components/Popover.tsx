@@ -26,10 +26,12 @@ interface PopoverProps {
   widthClass?: string;
   /** don't close on resize (forms: the phone keyboard resizes the viewport) */
   keepOnResize?: boolean;
+  /** a list to pick from, or a panel with controls */
+  role?: 'listbox' | 'dialog';
 }
 
 /** Rendered in a portal: the panels' backdrop-filter would otherwise trap `position: fixed`. */
-export function Popover({ anchor, title, onClose, children, widthClass = 'w-48', keepOnResize }: PopoverProps) {
+export function Popover({ anchor, title, onClose, children, widthClass = 'w-48', keepOnResize, role = 'listbox' }: PopoverProps) {
   const { t } = useI18n();
 
   useEffect(() => {
@@ -51,7 +53,7 @@ export function Popover({ anchor, title, onClose, children, widthClass = 'w-48',
         className={cx('absolute inset-0', anchor ? 'cursor-default' : 'bg-black/50')}
       />
       <div
-        role="listbox"
+        role={role}
         aria-label={title}
         style={anchor ?? undefined}
         className={cx(

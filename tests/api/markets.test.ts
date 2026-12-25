@@ -87,6 +87,12 @@ describe('normalizeCoinGecko', () => {
     expect(coins.map((c) => c.isStable)).toEqual([true, true, false]);
   });
 
+  it('gold tokens and tokenized credit are hidden together with the stablecoins', async () => {
+    const { normalizeCoinGecko } = await load();
+    const coins = normalizeCoinGecko([cgRow('figure-heloc', 'figr_heloc', 1.05, 9), cgRow('tether-gold', 'xaut', 4400, 30), cgRow('pax-gold', 'paxg', 4400, 40), cgRow('sol', 'sol', 100, 5)], 1);
+    expect(coins.filter((c) => !c.isStable).map((c) => c.symbol)).toEqual(['SOL']);
+  });
+
   it('rejects a non-array payload', async () => {
     const { normalizeCoinGecko } = await load();
     expect(() => normalizeCoinGecko({ status: { error_code: 429 } }, 1)).toThrow();

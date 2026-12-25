@@ -67,14 +67,16 @@ interface IconButtonProps {
   disabled?: boolean;
   className?: string;
   showLabel?: boolean;
+  /** longer tooltip than the label */
+  title?: string;
 }
 
-export function IconButton({ label, onClick, children, active, disabled, className, showLabel }: IconButtonProps) {
+export function IconButton({ label, onClick, children, active, disabled, className, showLabel, title }: IconButtonProps) {
   return (
     <button
       type="button"
       aria-label={label}
-      title={label}
+      title={title ?? label}
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active}
@@ -224,6 +226,19 @@ export const Icon = {
   Check: (p: IconProps) => (
     <svg {...base(p)}>
       <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  ),
+  Sliders: (p: IconProps) => (
+    <svg {...base(p)}>
+      <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+      <circle cx="16" cy="7" r="3" />
+      <circle cx="8" cy="17" r="3" />
+    </svg>
+  ),
+  Cast: (p: IconProps) => (
+    <svg {...base(p)}>
+      <rect x="3" y="4" width="18" height="13" rx="2" />
+      <path d="M8 21h8M10.500 8.200v5l4-2.500z" />
     </svg>
   ),
   Flame: (p: IconProps) => (

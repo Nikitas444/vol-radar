@@ -145,7 +145,7 @@ function PresetRow(p: PresetRowProps) {
   const [anchor, setAnchor] = useState<CSSProperties | null>(null);
   const close = useCallback(() => setOpen(false), []);
   const hint = (id: PresetId) =>
-    t('preset.hint', { p: presetLabel(id), n: p.groups[id].count, tf: TF_LABEL[p.tf], v: formatAvg(p.groups[id].avg) });
+    t('preset.hint', { p: presetLabel(id), n: p.groups[id].count, tf: TF_LABEL[p.tf], v: formatAvg(p.groups[id].avg) }) + `\n${t('avg.note')}`;
 
   useLayoutEffect(() => {
     const row = rowRef.current;
@@ -170,7 +170,7 @@ function PresetRow(p: PresetRowProps) {
         type="checkbox"
         checked={p.hideStables}
         onChange={(e) => p.onHideStables(e.target.checked)}
-        className="h-4 w-4 shrink-0 accent-[#4dab73] sm:h-3.5 sm:w-3.5"
+        className="h-4 w-4 shrink-0 accent-up sm:h-3.5 sm:w-3.5"
       />
       <span className="truncate">{t('stables.hide')}</span>
     </label>
@@ -246,6 +246,7 @@ function PresetRow(p: PresetRowProps) {
                   <Avg v={p.groups[id].avg} className="text-[12px]" />
                 </PopoverOption>
               ))}
+              <p className="px-3 pt-1.5 pb-1 text-[11px] leading-snug text-slate-500">{t('avg.note')}</p>
             </Popover>
           )}
         </>

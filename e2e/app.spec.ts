@@ -23,7 +23,7 @@ test.afterEach(async ({ page }) => {
 
 test('loads the bubble radar with default tabs and live data', async ({ page }) => {
   await page.goto('/?lang=en');
-  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.locator('canvas').first()).toBeVisible();
   await expect(page.getByRole('tab')).toHaveText(['1H', '24H', '7D', '30D']);
   await expect(page.getByRole('tab', { name: '24H' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText('LIVE', { exact: false }).first()).toBeVisible();
@@ -40,6 +40,16 @@ test('header fits one row and nothing overflows the screen', async ({ page }) =>
       .map((b) => b.textContent),
   );
   expect(overflow).toEqual([]);
+});
+
+test('header stays in one row on a small laptop too', async ({ page, isMobile }) => {
+  test.skip(isMobile);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const lang of ['de', 'ru', 'fr']) {
+    await page.goto(`/?lang=${lang}`);
+    await expect(page.getByRole('tab').first()).toBeVisible();
+    expect((await page.locator('header').first().boundingBox())!.height).toBeLessThanOrEqual(66);
+  }
 });
 
 test('rank pages load on demand and show the right coins', async ({ page }) => {
@@ -106,7 +116,7 @@ test('PWA manifest is linked and complete', async ({ page, request }) => {
 test('zoom: pinch / wheel zooms in and pauses, Resume or Fit zooms back out', async ({ page, isMobile }) => {
   await page.goto('/?lang=en');
   await expect(page.getByRole('tab').first()).toBeVisible();
-  const box = (await page.locator('canvas').boundingBox())!;
+  const box = (await page.locator('canvas').first().boundingBox())!;
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
   const fit = page.getByRole('button', { name: 'Fit' });
@@ -182,8 +192,8 @@ test('Arabic: the page reads right to left, the canvas does not; numbers and ran
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   await expect(page.getByRole('radio', { name: 'مصفوفة' })).toBeChecked();
   // the field, its axes and labels are never mirrored
-  await expect(page.locator('canvas')).toHaveAttribute('dir', 'ltr');
-  expect(await page.locator('canvas').evaluate((c) => getComputedStyle(c).direction)).toBe('ltr');
+  await expect(page.locator('canvas').first()).toHaveAttribute('dir', 'ltr');
+  expect(await page.locator('canvas').first().evaluate((c) => getComputedStyle(c).direction)).toBe('ltr');
   // «1–100» must not turn into «100–1»
   expect(await page.getByRole('button', { name: /نطاق الترتيب/ }).locator('span[dir=ltr]').textContent()).toBe('1–100');
   // the picker marks the right-to-left language and offers all thirteen
@@ -313,7 +323,7 @@ test('trending: filter in search order, flame badges, and a hint that offers the
 
   // bubbles, matrix and the share picture work under the filter
   await page.getByRole('radio', { name: 'Bubbles' }).click();
-  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.locator('canvas').first()).toBeVisible();
   await page.getByRole('radio', { name: 'Matrix' }).click();
   await page.getByRole('button', { name: 'Share' }).click();
   // the picture waits up to 3 s for logos before it is drawn
@@ -422,4 +432,53 @@ test('filters and rank ranges show the average move of their coins', async ({ pa
   await pickPreset(page, /Gainers/);
   await expect(page.locator('button[title^="Gainers"]')).toContainText(/\+\d/);
   await expect(page.locator('button[title^="Gainers"]')).toHaveAttribute('title', /\d+ coins, 24H average \+/);
+});
+
+test('settings: palette recolours the page and is remembered; the sample bursts a bubble', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/?lang=en');
+  await expect(page.locator('canvas').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Appearance and effects' }).click();
+  await page.getByRole('radio', { name: 'Blue / orange' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'blue');
+  await page.getByRole('switch', { name: 'Sound' }).click();
+  await expect(page.getByRole('switch', { name: 'Sound' })).toHaveAttribute('aria-checked', 'false');
+  await page.waitForTimeout(1200); // the bubbles have grown
+  await page.getByRole('button', { name: 'Show a sample' }).click();
+  await expect(page.getByTestId('fx-caption')).toContainText('in 5 minutes');
+  await expect(page.getByTestId('fx-caption')).toContainText(/\+[34]\.\d%/);
+  await expect(page.getByTestId('fx-caption')).toBeHidden({ timeout: 8000 });
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'blue');
+});
+
+test('a coin that jumps on Binance gets its fireworks and a fresh price', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'phones ask for prices every 10 s instead of the stream');
+  const log = await mockApi(page);
+  await page.goto('/?lang=en');
+  await expect.poll(() => log.binance !== null).toBe(true);
+  await page.waitForTimeout(1500);
+  const eth = log.coins.find((c) => c.symbol === 'ETH')!;
+  const say = (k: number) => log.binance!.send(JSON.stringify([{ s: 'ETHUSDT', c: String(eth.price * k) }]));
+  say(1);
+  await expect(page.getByText('+ Binance')).toBeVisible();
+  say(1.045);
+  say(1.046);
+  await expect(page.getByTestId('fx-caption')).toContainText('ETH');
+  await expect(page.getByTestId('fx-caption')).toContainText('+4.6%');
+});
+
+test('on air: controls hide, the view keeps going, the way out brings everything back', async ({ page, isMobile }) => {
+  await mockApi(page);
+  await page.goto('/?lang=en&view=table');
+  if (isMobile) await page.getByRole('button', { name: 'Appearance and effects' }).click();
+  await page.getByRole('button', { name: 'On air' }).click();
+  await expect(page.locator('header')).toBeHidden();
+  await expect(page.getByTestId('air-title')).toContainText('24H');
+  await expect(page.locator('canvas').first()).toBeVisible();
+  await page.mouse.move(200, 300);
+  await page.getByRole('button', { name: 'Exit' }).click();
+  await expect(page.locator('header')).toBeVisible();
+  // the visitor's own view was not touched
+  await expect(page.locator('table')).toBeVisible();
 });

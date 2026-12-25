@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { PricePoint } from '../lib/api';
 import { formatPrice } from '../lib/format';
+import { getPalette } from '../canvas/colors';
 import { getLocale, useI18n } from '../i18n';
 
 interface Props {
@@ -9,8 +10,6 @@ interface Props {
 }
 
 const PAD = { l: 6, r: 70, t: 18, b: 26 };
-const UP = '#22d36b';
-const DOWN = '#ff4d4f';
 
 function niceTicks(min: number, max: number, count: number): number[] {
   const span = max - min;
@@ -26,6 +25,7 @@ function niceTicks(min: number, max: number, count: number): number[] {
 /** Interactive SVG price chart: area + line, high/low marks, last-price tag, hover / touch scrubbing. */
 export function PriceChart({ points, days }: Props) {
   const { t, lang } = useI18n();
+  const { chartUp: UP, chartDown: DOWN } = getPalette();
   const gid = useId();
   const boxRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });

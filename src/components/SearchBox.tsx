@@ -3,7 +3,7 @@ import type { Coin, Timeframe } from '../types/market';
 import { changeClass, formatPct, formatPrice } from '../lib/format';
 import { searchCoins } from '../lib/metrics';
 import { loadSearchIndex, searchMarket } from '../lib/api';
-import { supportsCors } from '../canvas/imageCache';
+import { needsDisc, supportsCors } from '../canvas/imageCache';
 import { useI18n } from '../i18n';
 import { cx, Icon } from './ui';
 
@@ -162,6 +162,7 @@ export function SearchBox({ coins, query, tf, onQuery, onPick, inputRef, classNa
 
 export function CoinLogo({ coin, size }: { coin: Coin; size: number }) {
   const [failed, setFailed] = useState(false);
+  const [disc, setDisc] = useState(false);
   if (!coin.image || failed) {
     return (
       <span
@@ -182,7 +183,8 @@ export function CoinLogo({ coin, size }: { coin: Coin; size: number }) {
       height={size}
       loading="lazy"
       onError={() => setFailed(true)}
-      className="shrink-0 rounded-full bg-white/5"
+      onLoad={(e) => setDisc(needsDisc(e.currentTarget))}
+      className={cx('shrink-0 rounded-full', disc ? 'bg-[#e6e9ee] ring-1 ring-[#e6e9ee]' : 'bg-white/5')}
       style={{ width: size, height: size }}
     />
   );
