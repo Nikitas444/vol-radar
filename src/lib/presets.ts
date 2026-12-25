@@ -1,11 +1,12 @@
 import type { Coin, Timeframe } from '../types/market';
 import { t } from '../i18n';
+import { quantumInfo } from './quantum';
 import { isHot } from './metrics';
 import { trendPosition, type TrendIndex } from './trending';
 
-export type PresetId = 'top100' | 'hot' | 'trending' | 'gainers' | 'losers' | 'ai' | 'meme' | 'l1' | 'watchlist';
+export type PresetId = 'top100' | 'hot' | 'trending' | 'gainers' | 'losers' | 'ai' | 'meme' | 'l1' | 'quantum' | 'watchlist';
 
-export const PRESET_IDS: PresetId[] = ['top100', 'hot', 'trending', 'gainers', 'losers', 'ai', 'meme', 'l1', 'watchlist'];
+export const PRESET_IDS: PresetId[] = ['top100', 'hot', 'trending', 'gainers', 'losers', 'ai', 'meme', 'l1', 'quantum', 'watchlist'];
 
 const AI_DEPIN = new Set([
   'TAO', 'FET', 'RENDER', 'RNDR', 'NEAR', 'ICP', 'FIL', 'AR', 'AKT', 'GRT', 'WLD', 'AIOZ', 'IO', 'THETA', 'HNT',
@@ -61,6 +62,11 @@ export function applyPreset(coins: Coin[], preset: PresetId, ctx: PresetContext)
       return base.filter((c) => MEMES.has(c.symbol));
     case 'l1':
       return base.filter((c) => LAYER1.has(c.symbol));
+    case 'quantum': {
+      // ready first, then those still testing; inside each group by market cap
+      const testing = (c: Coin) => Number(quantumInfo(c)!.stage === 'testing');
+      return base.filter((c) => quantumInfo(c)).sort((a, b) => testing(a) - testing(b) || a.rank - b.rank);
+    }
     case 'watchlist':
       // watchlist is explicit — always show starred coins, stablecoins included
       return coins.filter((c) => ctx.watchlist.has(c.symbol));

@@ -482,3 +482,15 @@ test('on air: controls hide, the view keeps going, the way out brings everything
   // the visitor's own view was not touched
   await expect(page.locator('table')).toBeVisible();
 });
+
+test('quantum filter: explains the two stages, the table and the coin card name them', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/?lang=en&view=table&preset=quantum');
+  await expect(page.getByTestId('quantum-note')).toContainText('Testing');
+  const row = (s: string) => page.locator('table tbody tr').filter({ has: page.getByText(s, { exact: true }) }).first();
+  await expect(row('NEAR')).toContainText('Live');
+  await expect(row('ETH')).toContainText('Testing');
+  await row('ETH').click();
+  await expect(page.getByTestId('quantum-row')).toContainText('Testing');
+  await expect(page.getByTestId('quantum-row').getByRole('link')).toHaveAttribute('href', /^https:/);
+});

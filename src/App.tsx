@@ -6,12 +6,13 @@ import { ALL_RANGE, PAGES, pageRange, REFRESH_INTERVAL_MS, TF_LABEL, type Page }
 import { isoRange } from './lib/format';
 import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from './lib/settings';
 import { applyPreset, averageChange, PRESET_IDS, presetLabel, type PresetId } from './lib/presets';
-import { useI18n } from './i18n';
+import { getLocale, useI18n } from './i18n';
 import { searchCoins } from './lib/metrics';
 import { TF_SCALE } from './canvas/colors';
 import { useMarkets } from './hooks/useMarkets';
 import { useWatchlist } from './hooks/useWatchlist';
 import { useTrending } from './hooks/useTrending';
+import { QUANTUM_CHECKED, quantumInfo } from './lib/quantum';
 import { buildTrendIndex, trendPosition } from './lib/trending';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { useElementHeight } from './hooks/useElementHeight';
@@ -175,6 +176,12 @@ export default function App() {
   }, [visible, query]);
   const selected = useMemo(() => allKnown.find((c) => c.id === selectedId) ?? null, [allKnown, selectedId]);
 
+  /** «Quantum-ready» shows who is still testing in grey */
+  const muted = useMemo(
+    () => (preset === 'quantum' ? { ids: new Set(visible.filter((c) => quantumInfo(c)?.stage === 'testing').map((c) => c.id)), label: t('quantum.testing') } : null),
+    [preset, visible, t],
+  );
+
   // sharp moves wait for their turn: one show at a time, and never over an open coin card or dialog
   const fxRef = useRef<FxHandle>(null);
   const moves = useRef<{ id: string; pct: number; until: number }[]>([]);
@@ -295,12 +302,13 @@ export default function App() {
         color,
         sentiment: data?.sentiment ?? null,
         trending: trendingIds,
+        muted,
         presetLabel: preset === 'watchlist' || (preset === 'trending' && trendingAll) ? presetLabel(preset) : preset === 'top100' ? isoRange(pageRange(shownPage)) : `${isoRange(ALL_RANGE)} · ${presetLabel(preset)}`,
         updatedAt: data?.updatedAt ?? Date.now(),
         watermark: window.location.host || 'vol-radar',
       };
     },
-    [visible, tf, metric, content, color, data, preset, shownPage, trendingIds, trendingAll],
+    [visible, tf, metric, content, color, data, preset, shownPage, trendingIds, trendingAll, muted],
   );
 
   const insetTop = onAir ? 6 : topH + 4;
@@ -335,6 +343,7 @@ export default function App() {
         selectedId={selectedId}
         watchlist={watchlist}
         trending={trendingIds}
+        muted={muted}
         insetTop={insetTop}
         insetBottom={insetBottom}
         onSelect={onSelect}
@@ -348,7 +357,8 @@ export default function App() {
           query={query}
           watchlist={watchlist}
           trends={trends}
-          keepOrder={preset === 'trending'}
+          keepOrder={preset === 'trending' || preset === 'quantum'}
+          showQuantum={preset === 'quantum'}
           onToggleStar={toggle}
           onSelect={onSelect}
           insetTop={insetTop}
@@ -433,6 +443,13 @@ export default function App() {
           // picking a rank range is a way back from a filter to the plain list
           onPage={(pg) => patch({ page: pg, preset: 'top100' })}
         />
+        {preset === 'quantum' && (
+          <div className="glass-soft pointer-events-auto mx-auto mt-1.5 max-w-[calc(100%-1rem)] rounded-xl px-3 py-1.5 text-center text-[11px] leading-snug font-medium text-slate-400 sm:text-[12px]" data-testid="quantum-note">
+            <span className="font-semibold text-up-ink">{t('quantum.live')}</span> — {t('quantum.live.hint')} <span className="font-semibold text-slate-200">{t('quantum.testing')}</span> — {t('quantum.testing.hint')}{' '}
+            <span className="whitespace-nowrap text-slate-500">{t('quantum.checked', { d: new Date(QUANTUM_CHECKED).toLocaleDateString(getLocale(), { dateStyle: 'medium', timeZone: 'UTC' }) })}</span>
+          </div>
+        )}
+
         {/* few trending coins make it into the top 300: say so and offer the rest, or a way out */}
         {preset === 'trending' && !trendingAll && trends.size > 0 && groups.trending.count < 5 && missingTrendIds && (
           <div className="bar pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-xs text-slate-400">

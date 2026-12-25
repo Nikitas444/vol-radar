@@ -36,6 +36,8 @@ export interface EngineOptions {
   watchlist: ReadonlySet<string>;
   /** ids of coins in the trending searches */
   trending: ReadonlySet<string>;
+  /** coins shown as «not there yet» and the word for it */
+  muted: { ids: ReadonlySet<string>; label: string } | null;
 }
 
 export interface EngineCallbacks {
@@ -163,6 +165,7 @@ export class BubbleEngine {
     selectedId: null,
     watchlist: new Set(),
     trending: new Set(),
+    muted: null,
   };
 
   private width = 0;
@@ -619,7 +622,7 @@ export class BubbleEngine {
     const order = [...this.nodes.values()].sort((a, b) => b.r - a.r);
     this.drawOrder = order;
 
-    const { highlight, selectedId, watchlist, trending, tf, content, color } = this.opts;
+    const { highlight, selectedId, watchlist, trending, muted, tf, content, color } = this.opts;
     const hasHl = !!highlight && highlight.size > 0;
     // visible part of the world
     const vx0 = -cam.x * px;
@@ -653,12 +656,13 @@ export class BubbleEngine {
         color,
         starred,
         trending: isTrending,
+        muted: muted?.ids.has(coin.id) ? muted.label : null,
         img: coin.image ? images.get(coin.image) : null,
         minTextR,
         festive: this.festive && !isQ && n.baseR >= FESTIVE_MIN_R ? festiveKind(this.hats.has(coin.id), starred || isTrending) : null,
       };
       const alpha = (dim ? 0.22 : 1) * Math.min(1, n.life * 1.15);
-      const hot = isHot(coin);
+      const hot = !face.muted && isHot(coin);
       if (direct) {
         drawBubble(ctx, { ...face, time: this.time, phase: n.phase, hot, alpha, ring, px });
         return;

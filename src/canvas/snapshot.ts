@@ -28,6 +28,8 @@ export interface SnapshotInput {
   presetLabel: string;
   /** ids of coins in the trending searches (flame badge) */
   trending?: ReadonlySet<string>;
+  /** coins shown as «not there yet» and the word for it */
+  muted?: { ids: ReadonlySet<string>; label: string } | null;
   updatedAt: number;
   watermark: string;
 }
@@ -89,7 +91,8 @@ async function render(input: SnapshotInput, withImages: boolean): Promise<Blob> 
       color: input.color,
       time: 0,
       phase: Math.PI / 2,
-      hot: isHot(n.coin),
+      muted: input.muted?.ids.has(n.coin.id) ? input.muted.label : null,
+      hot: !input.muted?.ids.has(n.coin.id) && isHot(n.coin),
       alpha: 1,
       ring: 'none',
       starred: false,

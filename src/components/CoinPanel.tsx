@@ -4,6 +4,7 @@ import { TF_LABEL } from '../lib/constants';
 import { changeClass, formatCompact, formatPct, formatPrice, formatRatio } from '../lib/format';
 import { hotReason, volRatio } from '../lib/metrics';
 import { fetchChart, type ChartDays, type PricePoint } from '../lib/api';
+import { quantumEta, quantumInfo } from '../lib/quantum';
 import { useI18n } from '../i18n';
 import { CoinLogo } from './SearchBox';
 import { PriceChart } from './PriceChart';
@@ -95,6 +96,8 @@ export function CoinPanel({ coin, tf, starred, trendPos, onToggleStar, onClose }
   const cgUrl = coin.geckoId
     ? `https://www.coingecko.com/en/coins/${coin.geckoId}`
     : `https://www.coingecko.com/en/search?query=${encodeURIComponent(coin.symbol)}`;
+  const quantum = quantumInfo(coin);
+  const eta = quantum && quantumEta(quantum);
   const tvUrl = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(`CRYPTO:${coin.symbol}USD`)}`;
 
   return (
@@ -249,6 +252,19 @@ export function CoinPanel({ coin, tf, starred, trendPos, onToggleStar, onClose }
               <Row label={t('stat.volume')} value={formatCompact(coin.volume24h)} />
               <Row label={t('stat.ratio')} value={formatRatio(ratio)} accent={ratio > 0.25} hint={t('stat.ratioHint')} />
               {lo7 !== null && hi7 !== null && <Row label={t('stat.range7d')} value={`${formatPrice(lo7)} – ${formatPrice(hi7)}`} />}
+              {quantum && (
+                <div className="flex items-center justify-between gap-3 border-t border-[#222] px-3 py-2.5 text-[13px]" data-testid="quantum-row">
+                  <dt className="text-slate-400">{t('quantum.title')}</dt>
+                  <dd className="text-end font-semibold">
+                    <span className={quantum.stage === 'live' ? 'text-up-ink' : 'text-slate-300'}>
+                      {quantum.stage === 'live' ? t(quantum.native ? 'quantum.native' : 'quantum.opt') : eta ? t('quantum.eta', { q: eta }) : t('quantum.test')}
+                    </span>{' '}
+                    <a href={quantum.source} target="_blank" rel="noopener noreferrer" className="font-medium text-slate-500 underline underline-offset-2 hover:text-white">
+                      {t('quantum.source')}
+                    </a>
+                  </dd>
+                </div>
+              )}
             </dl>
 
             <div className="grid grid-cols-2 gap-2 md:hidden">

@@ -10,7 +10,7 @@ export interface AirView {
 export const AIR_STEP_MS = 40_000;
 /** a view with fewer bubbles looks empty */
 const MIN_COINS = 6;
-const ORDER: PresetId[] = ['top100', 'hot', 'gainers', 'trending', 'l1', 'losers', 'ai', 'meme', 'watchlist'];
+const ORDER: PresetId[] = ['top100', 'hot', 'gainers', 'trending', 'l1', 'losers', 'quantum', 'ai', 'meme', 'watchlist'];
 
 /** the next view: filter and period change in turn, one at a time, so the eye can follow */
 export function nextAirView(cur: AirView, step: number, tabs: string[], count: (p: PresetId) => number): AirView {

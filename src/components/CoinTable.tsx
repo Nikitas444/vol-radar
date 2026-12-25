@@ -3,6 +3,7 @@ import type { Coin, Timeframe } from '../types/market';
 import { TF_LABEL, CORE_TFS } from '../lib/constants';
 import { changeClass, formatCompact, formatPct, formatPrice, formatRatio } from '../lib/format';
 import { isHot, volRatio } from '../lib/metrics';
+import { quantumInfo } from '../lib/quantum';
 import { trendPosition, type TrendIndex } from '../lib/trending';
 import { CoinLogo } from './SearchBox';
 import { useI18n } from '../i18n';
@@ -18,6 +19,8 @@ interface Props {
   trends: TrendIndex;
   /** rows arrive in a meaningful order (trending: most searched first): keep it until a column is clicked */
   keepOrder?: boolean;
+  /** «Quantum-ready» filter: the stage next to the name */
+  showQuantum?: boolean;
   onToggleStar: (coin: Coin) => void;
   onSelect: (c: Coin) => void;
   insetTop: number;
@@ -40,7 +43,7 @@ const value = (c: Coin, k: SortKey): number => {
   }
 };
 
-export function CoinTable({ coins, tf, query, watchlist, trends, keepOrder, onToggleStar, onSelect, insetTop }: Props) {
+export function CoinTable({ coins, tf, query, watchlist, trends, keepOrder, showQuantum, onToggleStar, onSelect, insetTop }: Props) {
   const { t } = useI18n();
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'rank', desc: false });
   /** a column header was clicked: from then on the visitor's sorting wins over the given order */
@@ -118,6 +121,11 @@ export function CoinTable({ coins, tf, query, watchlist, trends, keepOrder, onTo
                       {trendPosition(c, trends) !== null && (
                         <span title={t('trend.badge', { n: trendPosition(c, trends) ?? 0 })} className="text-[11px] font-semibold whitespace-nowrap text-hot tabular-nums">
                           🔥{trendPosition(c, trends)}
+                        </span>
+                      )}
+                      {showQuantum && quantumInfo(c) && (
+                        <span className={cx('text-[11px] font-semibold whitespace-nowrap', quantumInfo(c)!.stage === 'live' ? 'text-up-ink' : 'text-slate-500')}>
+                          {t(quantumInfo(c)!.stage === 'live' ? 'quantum.live' : 'quantum.testing')}
                         </span>
                       )}
                       {isHot(c) && <Icon.Flame width={12} height={12} className="text-hot" aria-label={t('hot.label')} />}

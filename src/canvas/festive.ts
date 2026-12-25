@@ -38,14 +38,16 @@ export const festiveKind = (hat: boolean, badged: boolean): Festive => (hat ? (b
 
 const TAU = Math.PI * 2;
 
-export function drawFestive(ctx: CanvasRenderingContext2D, kind: Festive, x: number, y: number, r: number): void {
+/** `noted`: there is a word at the bottom of the bubble, the decoration keeps clear of it */
+export function drawFestive(ctx: CanvasRenderingContext2D, kind: Festive, x: number, y: number, r: number, noted = false): void {
   if (kind === 'gift') {
-    drawGift(ctx, x + r * 0.7, y + r * 0.68, r * 0.4);
+    if (noted) drawGift(ctx, x + r * 0.76, y + r * 0.76, r * 0.3);
+    else drawGift(ctx, x + r * 0.7, y + r * 0.68, r * 0.4);
     return;
   }
   drawFlake(ctx, x - r * 0.64, y - r * 0.36, r * 0.13);
   drawFlake(ctx, x + r * 0.66, y - r * 0.3, r * 0.11);
-  drawFlake(ctx, x - r * 0.4, y + r * 0.76, r * 0.1);
+  if (!noted) drawFlake(ctx, x - r * 0.4, y + r * 0.76, r * 0.1);
   if (kind === 'hat-top') drawHat(ctx, x, y, r, 0, 0.33);
   else drawHat(ctx, x, y, r, 0.38, 0.42);
 }

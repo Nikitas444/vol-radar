@@ -22,7 +22,7 @@ let fontVersion = 0;
 if (typeof document !== 'undefined') document.fonts?.addEventListener?.('loadingdone', () => fontVersion++);
 
 export function spriteKey(f: BubbleFace, text: string, dpr: number): string {
-  return [f.r.toFixed(1), dpr, f.coin.symbol, text, bubbleColor(f.coin, f.coin.change[f.tf], f).map((v) => Math.round(v / 6)).join(), f.img ? 1 : 0, f.starred ? 1 : 0, f.trending ? 1 : 0, f.festive ?? '', fontVersion].join('|');
+  return [f.r.toFixed(1), dpr, f.coin.symbol, text, bubbleColor(f.coin, f.coin.change[f.tf], f).map((v) => Math.round(v / 6)).join(), f.img ? 1 : 0, f.starred ? 1 : 0, f.trending ? 1 : 0, f.festive ?? '', f.muted ?? '', fontVersion].join('|');
 }
 
 /** draws `face` into `old`'s canvas when there is one */

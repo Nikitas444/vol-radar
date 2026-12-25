@@ -40,6 +40,8 @@ export interface BubbleFace {
   minTextR: number;
   /** world units per screen pixel (1 / zoom): keeps hairlines and text thresholds in screen pixels */
   px?: number;
+  /** «not there yet» («Quantum-ready» filter): grey with a dashed rim and this word under the number */
+  muted?: string | null;
   /** New Year decoration */
   festive?: Festive | null;
 }
@@ -150,11 +152,24 @@ export function drawBubbleFace(ctx: CanvasRenderingContext2D, b: BubbleFace): vo
   ctx.fillStyle = g;
   ctx.fill();
 
+  if (b.muted) {
+    ctx.save();
+    ctx.setLineDash([Math.max(3 * px, r * 0.1), Math.max(3 * px, r * 0.075)]);
+    ctx.lineWidth = Math.max(1.25 * px, r * 0.022);
+    ctx.strokeStyle = 'rgba(205,211,220,0.75)';
+    ctx.beginPath();
+    ctx.arc(x, y, r - ctx.lineWidth, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
   if (r / px >= b.minTextR) drawContent(ctx, b, change, px);
-  if (b.festive) drawFestive(ctx, b.festive, x, y, r);
+  if (b.festive) drawFestive(ctx, b.festive, x, y, r, !!b.muted);
 }
 
-export function bubbleColor(coin: Coin, change: number | null, b: { tf: Timeframe; color: ColorMode }): RGB {
+const MUTED: RGB = [112, 118, 128];
+
+export function bubbleColor(coin: Coin, change: number | null, b: { tf: Timeframe; color: ColorMode; muted?: string | null }): RGB {
+  if (b.muted) return MUTED;
   if (b.color === 'neutral') return NEUTRAL_RGB;
   if (b.color === 'turnover') return turnoverColor(coin.marketCap > 0 ? coin.volume24h / coin.marketCap : 0);
   return changeColor(change, b.tf);
@@ -191,18 +206,26 @@ function drawContent(ctx: CanvasRenderingContext2D, b: BubbleFace, change: numbe
   const withPct = sr >= 15;
   const logoR = r * 0.23;
   const gap = r * 0.05;
+  const withNote = !!b.muted && sr >= 30;
+  const noteFs = r * 0.155;
 
-  const blockH = (withLogo ? logoR * 2 + gap : 0) + symFs + (withPct ? pctFs + gap * 0.5 : 0);
+  const blockH = (withLogo ? logoR * 2 + gap : 0) + symFs + (withPct ? pctFs + gap * 0.5 : 0) + (withNote ? noteFs + gap : 0);
   let cursor = y - blockH / 2;
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   if (withLogo) {
+    // the festive layer and the text keep their strength, only the logo steps back
+    if (b.muted) {
+      ctx.save();
+      ctx.globalAlpha *= 0.6;
+    }
     drawLogo(ctx, b.img, sym, x, cursor + logoR, logoR, px);
+    if (b.muted) ctx.restore();
     cursor += logoR * 2 + gap;
   }
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = b.muted ? '#c9ced6' : '#ffffff';
   ctx.font = `500 ${symFs}px ${CANVAS_FONT}`;
   ctx.fillText(sym, x, cursor + symFs / 2);
   cursor += symFs + gap * 0.5;
@@ -210,6 +233,12 @@ function drawContent(ctx: CanvasRenderingContext2D, b: BubbleFace, change: numbe
     ctx.fillStyle = 'rgba(255,255,255,0.92)';
     ctx.font = `400 ${pctFs}px ${CANVAS_FONT}`;
     ctx.fillText(pct, x, cursor + pctFs / 2, r * 1.7);
+    cursor += pctFs + gap;
+  }
+  if (withNote) {
+    ctx.fillStyle = 'rgba(190,197,208,0.95)';
+    ctx.font = `600 ${noteFs}px ${CANVAS_FONT}`;
+    fillTextAuto(ctx, b.muted!, x, cursor + noteFs / 2, r * 1.35);
   }
 
   if (b.starred && sr >= 14) {

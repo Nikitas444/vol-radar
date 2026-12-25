@@ -25,6 +25,7 @@ interface Props {
   selectedId: string | null;
   watchlist: ReadonlySet<string>;
   trending: ReadonlySet<string>;
+  muted: { ids: ReadonlySet<string>; label: string } | null;
   insetTop: number;
   insetBottom: number;
   onSelect: (coin: Coin) => void;
@@ -90,8 +91,9 @@ export function BubbleCanvas(p: Props) {
       selectedId: p.selectedId,
       watchlist: p.watchlist,
       trending: p.trending,
+      muted: p.muted,
     });
-  }, [engineRef, p.mode, p.active, p.tf, p.metric, p.content, p.color, p.roomy, p.frozen, p.highlight, p.selectedId, p.watchlist, p.trending]);
+  }, [engineRef, p.mode, p.active, p.tf, p.metric, p.content, p.color, p.roomy, p.frozen, p.highlight, p.selectedId, p.watchlist, p.trending, p.muted]);
 
   useEffect(() => {
     engineRef.current?.setInsets(p.insetTop, p.insetBottom);

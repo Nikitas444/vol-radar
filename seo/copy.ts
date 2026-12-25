@@ -46,7 +46,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'HOT mark and filters',
         p: [
           'A coin is marked HOT when its 24h volume exceeds 25% of its market cap, or when its price moved 4% or more within an hour.',
-          'Filters narrow the field to «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» or your own «{{preset.watchlist}}». Stablecoins can be hidden.',
+          'Filters narrow the field to «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.quantum}}», «{{preset.l1}}» or your own «{{preset.watchlist}}». Stablecoins can be hidden.',
         ],
       },
       {
@@ -107,7 +107,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'Marca HOT y filtros',
         p: [
           'Una moneda recibe la marca HOT cuando su volumen de 24 h supera el 25% de su capitalización, o cuando su precio se movió un 4% o más en una hora.',
-          'Los filtros reducen el campo a «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» o tu propia «{{preset.watchlist}}». Las stablecoins se pueden ocultar.',
+          'Los filtros reducen el campo a «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.quantum}}», «{{preset.l1}}» o tu propia «{{preset.watchlist}}». Las stablecoins se pueden ocultar.',
         ],
       },
       {
@@ -168,7 +168,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'Marca HOT e filtros',
         p: [
           'Uma moeda recebe a marca HOT quando o volume de 24 h passa de 25% da capitalização, ou quando o preço se moveu 4% ou mais em uma hora.',
-          'Os filtros reduzem o campo a «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» ou à sua própria «{{preset.watchlist}}». As stablecoins podem ser ocultadas.',
+          'Os filtros reduzem o campo a «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.quantum}}», «{{preset.l1}}» ou à sua própria «{{preset.watchlist}}». As stablecoins podem ser ocultadas.',
         ],
       },
       {
@@ -229,7 +229,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'Marque HOT et filtres',
         p: [
           'Une cryptomonnaie reçoit la marque HOT quand son volume sur 24 h dépasse 25 % de sa capitalisation, ou quand son prix a bougé de 4 % ou plus en une heure.',
-          'Les filtres réduisent le champ à «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» ou à votre propre «{{preset.watchlist}}». Les stablecoins peuvent être masqués.',
+          'Les filtres réduisent le champ à «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.quantum}}», «{{preset.l1}}» ou à votre propre «{{preset.watchlist}}». Les stablecoins peuvent être masqués.',
         ],
       },
       {
@@ -290,7 +290,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'HOT-Markierung und Filter',
         p: [
           'Ein Coin wird als HOT markiert, wenn sein 24h-Volumen 25 % der Marktkapitalisierung übersteigt oder sich der Kurs innerhalb einer Stunde um 4 % oder mehr bewegt hat.',
-          'Filter begrenzen das Feld auf «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» oder deine eigene «{{preset.watchlist}}». Stablecoins lassen sich ausblenden.',
+          'Filter begrenzen das Feld auf «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.quantum}}», «{{preset.l1}}» oder deine eigene «{{preset.watchlist}}». Stablecoins lassen sich ausblenden.',
         ],
       },
       {
@@ -351,7 +351,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'Метка HOT и фильтры',
         p: [
           'Монета получает метку HOT, когда её объём за 24 часа превышает 25% капитализации или цена изменилась на 4% и больше за час.',
-          'Фильтры оставляют на поле только «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» или ваш собственный список «{{preset.watchlist}}». Стейблкоины можно скрыть.',
+          'Фильтры оставляют на поле только «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.quantum}}», «{{preset.l1}}» или ваш собственный список «{{preset.watchlist}}». Стейблкоины можно скрыть.',
         ],
       },
       {
@@ -412,7 +412,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'HOT निशान और फ़िल्टर',
         p: [
           'किसी कॉइन पर HOT निशान तब लगता है जब उसका 24h वॉल्यूम मार्केट कैप के 25% से ज़्यादा हो, या एक घंटे में कीमत 4% या उससे ज़्यादा हिली हो।',
-          'फ़िल्टर से आप सिर्फ़ «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» या अपनी «{{preset.watchlist}}» देख सकते हैं। स्टेबलकॉइन छिपाए जा सकते हैं।',
+          'फ़िल्टर से आप सिर्फ़ «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.quantum}}», «{{preset.l1}}» या अपनी «{{preset.watchlist}}» देख सकते हैं। स्टेबलकॉइन छिपाए जा सकते हैं।',
         ],
       },
       {
@@ -473,7 +473,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'HOT işareti ve filtreler',
         p: [
           'Bir coinin 24 saatlik hacmi piyasa değerinin %25’ini aştığında ya da fiyatı bir saat içinde %4 veya daha fazla oynadığında coin HOT olarak işaretlenir.',
-          'Filtreler alanı «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}» ya da kendi «{{preset.watchlist}}» listenizle sınırlar. Stabil coinler gizlenebilir.',
+          'Filtreler alanı «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.quantum}}», «{{preset.l1}}» ya da kendi «{{preset.watchlist}}» listenizle sınırlar. Stabil coinler gizlenebilir.',
         ],
       },
       {
@@ -533,7 +533,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'HOT 标记与筛选',
         p: [
           '当币种 24h 成交额超过其市值的 25%，或一小时内价格波动达到 4% 及以上时，会被标记为 HOT。',
-          '筛选可以只显示“{{preset.hot}}”、“{{preset.trending}}”、“{{preset.gainers}}”、“{{preset.losers}}”、“{{preset.ai}}”、“{{preset.meme}}”、“{{preset.l1}}”或你的“{{preset.watchlist}}”。稳定币可以隐藏。',
+          '筛选可以只显示“{{preset.hot}}”、“{{preset.trending}}”、“{{preset.gainers}}”、“{{preset.losers}}”、“{{preset.ai}}”、“{{preset.meme}}”、“{{preset.quantum}}”、“{{preset.l1}}”或你的“{{preset.watchlist}}”。稳定币可以隐藏。',
         ],
       },
       {
@@ -594,7 +594,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'Tanda HOT dan filter',
         p: [
           'Koin diberi tanda HOT ketika volume 24 jamnya melebihi 25% kapitalisasi pasarnya, atau ketika harganya bergerak 4% atau lebih dalam satu jam.',
-          'Filter mempersempit tampilan menjadi «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.l1}}», atau «{{preset.watchlist}}» milik Anda. Stablecoin bisa disembunyikan.',
+          'Filter mempersempit tampilan menjadi «{{preset.hot}}», «{{preset.trending}}», «{{preset.gainers}}», «{{preset.losers}}», «{{preset.ai}}», «{{preset.meme}}», «{{preset.quantum}}», «{{preset.l1}}», atau «{{preset.watchlist}}» milik Anda. Stablecoin bisa disembunyikan.',
         ],
       },
       {
@@ -654,7 +654,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'HOT マークとフィルター',
         p: [
           '24h 出来高が時価総額の 25% を超えた銘柄、または 1 時間で価格が 4% 以上動いた銘柄には HOT マークが付きます。',
-          'フィルターで「{{preset.hot}}」「{{preset.trending}}」「{{preset.gainers}}」「{{preset.losers}}」「{{preset.ai}}」「{{preset.meme}}」「{{preset.l1}}」、または自分の「{{preset.watchlist}}」に絞り込めます。ステーブルコインは非表示にできます。',
+          'フィルターで「{{preset.hot}}」「{{preset.trending}}」「{{preset.gainers}}」「{{preset.losers}}」「{{preset.ai}}」「{{preset.meme}}」「{{preset.quantum}}」「{{preset.l1}}」、または自分の「{{preset.watchlist}}」に絞り込めます。ステーブルコインは非表示にできます。',
         ],
       },
       {
@@ -714,7 +714,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'HOT 표시와 필터',
         p: [
           '24시간 거래량이 시가총액의 25%를 넘거나, 1시간 안에 가격이 4% 이상 움직인 코인에는 HOT 표시가 붙습니다.',
-          '필터로 “{{preset.hot}}”, “{{preset.trending}}”, “{{preset.gainers}}”, “{{preset.losers}}”, “{{preset.ai}}”, “{{preset.meme}}”, “{{preset.l1}}” 또는 나만의 “{{preset.watchlist}}”만 볼 수 있습니다. 스테이블코인은 숨길 수 있습니다.',
+          '필터로 “{{preset.hot}}”, “{{preset.trending}}”, “{{preset.gainers}}”, “{{preset.losers}}”, “{{preset.ai}}”, “{{preset.meme}}”, “{{preset.quantum}}”, “{{preset.l1}}” 또는 나만의 “{{preset.watchlist}}”만 볼 수 있습니다. 스테이블코인은 숨길 수 있습니다.',
         ],
       },
       {
@@ -775,7 +775,7 @@ export const GUIDE: Record<Lang, GuideCopy> = {
         h: 'علامة HOT والفلاتر',
         p: [
           'تحصل العملة على علامة HOT عندما يتجاوز حجم تداولها خلال 24 ساعة نسبة 25% من قيمتها السوقية، أو عندما يتحرك سعرها 4% أو أكثر خلال ساعة.',
-          'تحصر الفلاتر العرض في «{{preset.hot}}» أو «{{preset.trending}}» أو «{{preset.gainers}}» أو «{{preset.losers}}» أو «{{preset.ai}}» أو «{{preset.meme}}» أو «{{preset.l1}}» أو «{{preset.watchlist}}» الخاصة بك. ويمكن إخفاء العملات المستقرة.',
+          'تحصر الفلاتر العرض في «{{preset.hot}}» أو «{{preset.trending}}» أو «{{preset.gainers}}» أو «{{preset.losers}}» أو «{{preset.ai}}» أو «{{preset.meme}}» أو «{{preset.quantum}}» أو «{{preset.l1}}» أو «{{preset.watchlist}}» الخاصة بك. ويمكن إخفاء العملات المستقرة.',
         ],
       },
       {
