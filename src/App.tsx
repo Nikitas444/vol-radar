@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ColorMode, Coin, Timeframe } from './types/market';
 import type { BubbleEngine } from './canvas/engine';
 import type { SnapshotFormat, SnapshotInput } from './canvas/snapshot';
-import { ALL_RANGE, pageRange, REFRESH_INTERVAL_MS, TF_LABEL } from './lib/constants';
+import { ALL_RANGE, PAGES, pageRange, REFRESH_INTERVAL_MS, TF_LABEL, type Page } from './lib/constants';
 import { isoRange } from './lib/format';
 import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from './lib/settings';
-import { applyPreset, PRESET_IDS, presetLabel, type PresetId } from './lib/presets';
+import { applyPreset, averageChange, PRESET_IDS, presetLabel, type PresetId } from './lib/presets';
 import { useI18n } from './i18n';
 import { searchCoins } from './lib/metrics';
 import { TF_SCALE } from './canvas/colors';
@@ -17,7 +17,7 @@ import { useLocalStorage } from './hooks/useLocalStorage';
 import { useElementHeight } from './hooks/useElementHeight';
 import { Header } from './components/Header';
 import { cx, Icon } from './components/ui';
-import { ControlBar } from './components/ControlBar';
+import { ControlBar, type GroupStat } from './components/ControlBar';
 import { BubbleCanvas } from './components/BubbleCanvas';
 import { CoinTable } from './components/CoinTable';
 import { CoinPanel } from './components/CoinPanel';
@@ -34,7 +34,7 @@ export default function App() {
   const { watchlist, watchIds, toggle } = useWatchlist();
   const [settings, setSettings] = useLocalStorage<Settings>('vol-radar:settings', DEFAULT_SETTINGS, sanitizeSettings);
   // the rank range applies to «All» only; every filter looks through the whole top 300
-  const { data, shownPage, known, error, loading, refresh, cooldownUntil } = useMarkets(settings.page, settings.preset !== 'top100');
+  const { data, pages, shownPage, known, error, loading, refresh, cooldownUntil } = useMarkets(settings.page, settings.preset !== 'top100');
   const [frozen, setFrozen] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -129,9 +129,20 @@ export default function App() {
     return ids;
   }, [allKnown, trends]);
   const visible = useMemo(() => applyPreset(source(preset), preset, ctx), [source, preset, ctx]);
-  const counts = useMemo(
-    () => Object.fromEntries(PRESET_IDS.map((id) => [id, applyPreset(source(id), id, ctx).length])) as Record<PresetId, number>,
-    [source, ctx],
+  /** size and average move of every filter, over the active tab's period */
+  const groups = useMemo(
+    () =>
+      Object.fromEntries(
+        PRESET_IDS.map((id) => {
+          const coins = applyPreset(source(id), id, ctx);
+          return [id, { count: coins.length, avg: averageChange(coins, tf) }];
+        }),
+      ) as Record<PresetId, GroupStat>,
+    [source, ctx, tf],
+  );
+  const pageAvg = useMemo(
+    () => Object.fromEntries(PAGES.map((n) => [n, averageChange(applyPreset(pages[n]?.coins ?? EMPTY_COINS, 'top100', ctx), tf)])) as Record<Page, number | null>,
+    [pages, ctx, tf],
   );
   const highlight = useMemo(() => {
     if (!query.trim()) return null;
@@ -323,7 +334,9 @@ export default function App() {
           onTabs={(next, active) => patch(active ? { tabs: next, activeTab: active } : { tabs: next })}
           preset={preset}
           onPreset={(p) => patch({ preset: p })}
-          counts={counts}
+          groups={groups}
+          pageAvg={pageAvg}
+          tf={tf}
           frozen={frozen}
           onFreeze={toggleFrozen}
           hideStables={hideStables}
@@ -335,9 +348,9 @@ export default function App() {
           onPage={(pg) => patch({ page: pg, preset: 'top100' })}
         />
         {/* few trending coins make it into the top 300: say so and offer the rest, or a way out */}
-        {preset === 'trending' && !trendingAll && trends.size > 0 && counts.trending < 5 && missingTrendIds && (
+        {preset === 'trending' && !trendingAll && trends.size > 0 && groups.trending.count < 5 && missingTrendIds && (
           <div className="bar pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-xs text-slate-400">
-            <span>{t('trend.few', { n: counts.trending, total: trends.size })}</span>
+            <span>{t('trend.few', { n: groups.trending.count, total: trends.size })}</span>
             <button type="button" onClick={() => setTrendingAll(true)} className="font-semibold text-up-ink hover:underline">
               {t('trend.showAll', { total: trends.size })}
             </button>

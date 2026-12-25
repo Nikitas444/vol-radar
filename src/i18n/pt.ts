@@ -109,6 +109,7 @@ export const pt: Dict = {
   'preset.meme': 'Memecoins',
   'preset.l1': 'Layer 1',
   'preset.watchlist': 'Favoritos ★',
+  'preset.hint': '{p}: {n} moedas, média {tf}: {v}',
   'stables.hide': 'Sem stablecoins',
 
   'fresh.updated': 'Atualizado {ago}',

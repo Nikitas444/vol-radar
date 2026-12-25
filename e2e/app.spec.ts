@@ -408,3 +408,18 @@ test('support: the heart next to the filters opens the donation page; an address
   await page.getByRole('link', { name: /Открыть радар/ }).click();
   await expect(page).toHaveURL(/\/ru\/$/);
 });
+
+test('filters and rank ranges show the average move of their coins', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/?lang=en&view=table');
+  await expect(page.locator('table tbody tr').first()).toBeVisible();
+  const pct = /[+−]?\d+(\.\d+)?%/;
+  await page.getByRole('button', { name: /Rank range/ }).click();
+  // pages 2 and 3 arrive in the background, without being opened
+  for (const r of ['1–100', '101–200', '201–300']) await expect(page.getByRole('option', { name: r })).toContainText(pct);
+  await page.keyboard.press('Escape');
+
+  await pickPreset(page, /Gainers/);
+  await expect(page.locator('button[title^="Gainers"]')).toContainText(/\+\d/);
+  await expect(page.locator('button[title^="Gainers"]')).toHaveAttribute('title', /\d+ coins, 24H average \+/);
+});

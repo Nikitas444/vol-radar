@@ -67,5 +67,18 @@ export function applyPreset(coins: Coin[], preset: PresetId, ctx: PresetContext)
   }
 }
 
+/** plain average move over the period, as on cryptobubbles.net; coins without data are left out, null = nothing to average */
+export function averageChange(coins: Coin[], tf: Timeframe): number | null {
+  let sum = 0;
+  let n = 0;
+  for (const c of coins) {
+    const v = c.change[tf];
+    if (v === null || v === undefined || !Number.isFinite(v)) continue;
+    sum += v;
+    n++;
+  }
+  return n ? sum / n : null;
+}
+
 /** translated in the current language */
 export const presetLabel = (id: PresetId): string => t(`preset.${id}`);

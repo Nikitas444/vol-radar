@@ -13,6 +13,8 @@ export interface MarketsState {
   data: MarketsResponse | null;
   /** page whose coins are in `data` (lags `page` while a new page loads) */
   shownPage: number;
+  /** coins of each rank page loaded so far */
+  pages: Record<number, MarketsResponse>;
   /** every coin loaded so far across pages — for search, watchlist and the coin drawer */
   known: Coin[];
   error: string | null;
@@ -33,9 +35,13 @@ async function fetchPage(page: number, signal: AbortSignal): Promise<MarketsResp
   return json;
 }
 
+/** the averages next to the filters and rank ranges need every page, but not every minute */
+const BACKGROUND_REFRESH_MS = 5 * 60_000;
+
 /**
  * Page 1 is always loaded (market sentiment + the default view); the selected page in addition.
  * `allPages` loads every rank page: filters look through the whole top 300, not one hundred.
+ * Otherwise the remaining pages follow in the background, at most once in five minutes.
  * With CDN caching this costs the free upstream at most one call per page per cache window.
  */
 export function useMarkets(page: number, allPages = false): MarketsState {
@@ -49,6 +55,8 @@ export function useMarkets(page: number, allPages = false): MarketsState {
   pageRef.current = page;
   const allRef = useRef(allPages);
   allRef.current = allPages;
+
+  const loadedAt = useRef<Record<number, number>>({});
 
   const load = useCallback(async () => {
     inflight.current?.abort();
@@ -67,6 +75,18 @@ export function useMarkets(page: number, allPages = false): MarketsState {
         });
         return next;
       });
+      results.forEach((r, i) => r.status === 'fulfilled' && (loadedAt.current[wanted[i]] = Date.now()));
+      // after the visible page, never instead of it; a failure here only leaves an average out
+      const rest = PAGES.filter((p) => !wanted.includes(p) && Date.now() - (loadedAt.current[p] ?? 0) > BACKGROUND_REFRESH_MS);
+      for (const p of rest) {
+        fetchPage(p, ac.signal)
+          .then((r) => {
+            if (ac.signal.aborted) return;
+            loadedAt.current[p] = Date.now();
+            setPages((prev) => ({ ...prev, [p]: r }));
+          })
+          .catch(() => {});
+      }
       const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
       setError(failed ? (failed.reason instanceof Error ? failed.reason.message : 'Network error') : null);
     } finally {
@@ -124,5 +144,5 @@ export function useMarkets(page: number, allPages = false): MarketsState {
     return [...seen.values()].sort((a, b) => a.rank - b.rank);
   }, [pages]);
 
-  return { data, shownPage, known, error, loading: loading || shownPage !== page, cooldownUntil, refresh };
+  return { data, pages, shownPage, known, error, loading: loading || shownPage !== page, cooldownUntil, refresh };
 }

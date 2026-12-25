@@ -109,6 +109,7 @@ export const zh: Dict = {
   'preset.meme': 'Meme 币',
   'preset.l1': 'Layer 1',
   'preset.watchlist': '自选 ★',
+  'preset.hint': '{p}：{n} 个币种，{tf} 平均 {v}',
   'stables.hide': '隐藏稳定币',
 
   'fresh.updated': '更新于{ago}',

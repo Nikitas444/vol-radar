@@ -62,6 +62,9 @@ export function formatPct(n: number | null | undefined, digits = 1): string {
   return iso(`${sign}${nf({ minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false }).format(abs)}%`);
 }
 
+/** group averages are often a fraction of a percent: two digits below 1% */
+export const formatAvg = (n: number | null): string => formatPct(n, n !== null && Math.abs(n) < 1 ? 2 : 1);
+
 export function formatRatio(r: number): string {
   if (!Number.isFinite(r)) return '—';
   const pct = r * 100;

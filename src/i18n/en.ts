@@ -108,6 +108,7 @@ export const en = {
   'preset.meme': 'Memecoins',
   'preset.l1': 'Layer 1',
   'preset.watchlist': 'Watchlist ★',
+  'preset.hint': '{p}: {n} coins, {tf} average {v}',
   'stables.hide': 'No stables',
 
   'fresh.updated': 'Updated {ago}',

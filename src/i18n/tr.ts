@@ -109,6 +109,7 @@ export const tr: Dict = {
   'preset.meme': 'Memecoinler',
   'preset.l1': 'Layer 1',
   'preset.watchlist': 'İzleme listesi ★',
+  'preset.hint': '{p}: {n} coin, {tf} ortalaması: {v}',
   'stables.hide': 'Stabil coin yok',
 
   'fresh.updated': 'Güncellendi: {ago}',

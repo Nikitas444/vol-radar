@@ -8,6 +8,7 @@ import { CANVAS_FONT, drawBubble, drawLogo, fillTextAuto } from './drawBubble';
 import { images } from './imageCache';
 import { computeRadii, relaxPacking, sizeWeight, type PackNode, type Rect } from './layout';
 import type { SnapshotItem } from './engine';
+import { FESTIVE_MIN_R, festiveFor, isFestiveSeason } from './festive';
 
 export type SnapshotFormat = 'x' | 'story';
 
@@ -75,6 +76,7 @@ async function render(input: SnapshotInput, withImages: boolean): Promise<Blob> 
   // --- bubbles
   const nodes = packItems(items, area, input.metric, tf);
   nodes.sort((a, b) => b.r - a.r);
+  const festive = isFestiveSeason();
   for (const n of nodes) {
     drawBubble(ctx, {
       x: n.x,
@@ -93,6 +95,7 @@ async function render(input: SnapshotInput, withImages: boolean): Promise<Blob> 
       trending: input.trending?.has(n.coin.id) ?? false,
       img: withImages && n.coin.image ? images.get(n.coin.image, true) : null,
       minTextR: 10,
+      festive: festive && n.r >= FESTIVE_MIN_R ? festiveFor(n.coin.id, input.trending?.has(n.coin.id) ?? false) : null,
     });
   }
 

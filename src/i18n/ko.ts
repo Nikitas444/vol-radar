@@ -109,6 +109,7 @@ export const ko: Dict = {
   'preset.meme': '밈코인',
   'preset.l1': 'Layer 1',
   'preset.watchlist': '관심 목록 ★',
+  'preset.hint': '{p}: 코인 {n}개, {tf} 평균 {v}',
   'stables.hide': '스테이블 제외',
 
   'fresh.updated': '{ago} 업데이트',

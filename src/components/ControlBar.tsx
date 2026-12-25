@@ -1,12 +1,19 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import type { Sentiment, ViewMode } from '../types/market';
+import type { Sentiment, Timeframe, ViewMode } from '../types/market';
 import type { TabConfig } from '../lib/tabs';
 import { TabBar } from './TabBar';
-import { ALL_RANGE, PAGES, pageRange, type Page } from '../lib/constants';
+import { ALL_RANGE, PAGES, pageRange, TF_LABEL, type Page } from '../lib/constants';
 import { PRESET_IDS, presetLabel, type PresetId } from '../lib/presets';
+import { formatAvg } from '../lib/format';
 import { sitePath, useI18n } from '../i18n';
 import { cx, Icon, IconButton } from './ui';
 import { anchorFor, Popover, PopoverOption } from './Popover';
+
+export interface GroupStat {
+  count: number;
+  /** average move over the active tab's period; null while there is nothing to average */
+  avg: number | null;
+}
 
 interface Props {
   view: ViewMode;
@@ -16,7 +23,10 @@ interface Props {
   onTabs: (tabs: TabConfig[], active?: string) => void;
   preset: PresetId;
   onPreset: (p: PresetId) => void;
-  counts: Record<PresetId, number>;
+  groups: Record<PresetId, GroupStat>;
+  /** average move of each rank page; null until it is loaded */
+  pageAvg: Record<Page, number | null>;
+  tf: Timeframe;
   frozen: boolean;
   onFreeze: () => void;
   hideStables: boolean;
@@ -53,11 +63,12 @@ export function ControlBar(p: Props) {
       <div className="hidden h-6 w-px bg-white/10 lg:block" />
 
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
-      <PageSelect page={p.page} onPage={p.onPage} preset={p.preset} unbounded={p.unbounded} />
+      <PageSelect page={p.page} onPage={p.onPage} preset={p.preset} unbounded={p.unbounded} avg={p.pageAvg} />
       <PresetRow
         preset={p.preset}
         onPreset={p.onPreset}
-        counts={p.counts}
+        groups={p.groups}
+        tf={p.tf}
         hideStables={p.hideStables}
         onHideStables={p.onHideStables}
       />
@@ -69,7 +80,8 @@ export function ControlBar(p: Props) {
 interface PresetRowProps {
   preset: PresetId;
   onPreset: (p: PresetId) => void;
-  counts: Record<PresetId, number>;
+  groups: Record<PresetId, GroupStat>;
+  tf: Timeframe;
   hideStables: boolean;
   onHideStables: (v: boolean) => void;
 }
@@ -83,56 +95,84 @@ const chipClass = (id: PresetId, active: boolean) =>
     id === 'hot' && !active && 'text-hot',
   );
 
-function ChipContent({ id, count, active }: { id: PresetId; count: number; active: boolean }) {
+/** «+1,3%» in green or red; dark on the green of an active chip */
+function Avg({ v, active = false, className }: { v: number | null; active?: boolean; className?: string }) {
+  const tone = active ? 'text-[#101010]/70' : v === null || Math.abs(v) < 0.005 ? 'text-slate-500' : v > 0 ? 'text-up-ink' : 'text-down-ink';
+  return <span className={cx('tabular-nums', tone, className)}>{formatAvg(v)}</span>;
+}
+
+function ChipContent({ id, avg, active, stacked = false }: { id: PresetId; avg: number | null; active: boolean; stacked?: boolean }) {
+  if (stacked) {
+    return (
+      <span className="flex flex-col items-center gap-[3px] text-[11px] leading-none">
+        <span className="inline-flex items-center gap-1">
+          {id === 'hot' && <Icon.Flame width={11} height={11} />}
+          {presetLabel(id)}
+        </span>
+        <Avg v={avg} active={active} className="text-[10.5px]" />
+      </span>
+    );
+  }
   return (
     <>
       {id === 'hot' && <Icon.Flame width={12} height={12} />}
       {presetLabel(id)}
-      <span className={cx('tabular-nums', active ? 'text-[#101010]/60' : 'text-slate-600')}>{count}</span>
+      <Avg v={avg} active={active} />
     </>
   );
 }
 
-/**
- * All presets as chips while they fit in one row; otherwise (phones, long translations)
- * a single dropdown showing the active preset. An invisible copy of the full row is
- * measured, so the decision doesn't flip back and forth.
- */
 /** square «♥» link to the donation page (a static page per language) */
 const SUPPORT_CLASS =
   'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-sm font-bold text-slate-400 transition-colors hover:border-white/20 hover:text-white sm:h-8 sm:w-8';
 
+type RowLayout = 'inline' | 'stacked' | 'collapsed';
+
+/**
+ * All presets as chips while they fit in one row: «name +1.3%», or with the average under the name when
+ * that is too wide; otherwise (phones) a single dropdown showing the active preset. Invisible copies of
+ * both rows are measured, so the decision doesn't flip back and forth.
+ */
 function PresetRow(p: PresetRowProps) {
   const { lang, t } = useI18n();
   const rowRef = useRef<HTMLDivElement>(null);
-  const measureRef = useRef<HTMLDivElement>(null);
+  const inlineRef = useRef<HTMLDivElement>(null);
+  const stackedRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
-  const [collapsed, setCollapsed] = useState(false);
+  const [layout, setLayout] = useState<RowLayout>('inline');
+  const collapsed = layout === 'collapsed';
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<CSSProperties | null>(null);
   const close = useCallback(() => setOpen(false), []);
+  const hint = (id: PresetId) =>
+    t('preset.hint', { p: presetLabel(id), n: p.groups[id].count, tf: TF_LABEL[p.tf], v: formatAvg(p.groups[id].avg) });
 
   useLayoutEffect(() => {
     const row = rowRef.current;
-    const measure = measureRef.current;
-    if (!row || !measure) return;
-    const check = () => setCollapsed(measure.scrollWidth > row.clientWidth);
+    const inline = inlineRef.current;
+    const stacked = stackedRef.current;
+    if (!row || !inline || !stacked) return;
+    const check = () => {
+      const fits = (el: HTMLElement) => el.scrollWidth <= row.clientWidth;
+      setLayout(fits(inline) ? 'inline' : fits(stacked) ? 'stacked' : 'collapsed');
+    };
     check();
     const ro = new ResizeObserver(check);
     ro.observe(row);
-    ro.observe(measure);
+    ro.observe(inline);
+    ro.observe(stacked);
     return () => ro.disconnect();
   }, []);
 
   const stables = (
-    <label className="ms-1 inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 px-1 text-xs font-medium whitespace-nowrap text-slate-300 select-none hover:text-white sm:h-8">
+    <label className="ms-1 inline-flex h-9 min-w-0 cursor-pointer items-center gap-1.5 px-1 text-xs font-medium whitespace-nowrap text-slate-300 select-none hover:text-white sm:h-8">
       <input
         type="checkbox"
         checked={p.hideStables}
         onChange={(e) => p.onHideStables(e.target.checked)}
-        className="h-4 w-4 accent-[#4dab73] sm:h-3.5 sm:w-3.5"
+        className="h-4 w-4 shrink-0 accent-[#4dab73] sm:h-3.5 sm:w-3.5"
       />
-      {t('stables.hide')}
+      <span className="truncate">{t('stables.hide')}</span>
     </label>
   );
 
@@ -147,19 +187,21 @@ function PresetRow(p: PresetRowProps) {
 
   return (
     <div ref={rowRef} className="relative flex min-w-0 flex-1 items-center gap-1.5">
-      {/* full-width copy used only for measuring */}
-      <div ref={measureRef} aria-hidden className="pointer-events-none invisible absolute top-0 left-0 flex items-center gap-1.5">
-        {PRESET_IDS.map((id) => (
-          <span key={id} className={chipClass(id, false)}>
-            <ChipContent id={id} count={p.counts[id]} active={false} />
+      {/* full-width copies used only for measuring */}
+      {([inlineRef, stackedRef] as const).map((ref, i) => (
+        <div key={i} ref={ref} aria-hidden className="pointer-events-none invisible absolute top-0 left-0 flex items-center gap-1.5">
+          {PRESET_IDS.map((id) => (
+            <span key={id} className={chipClass(id, false)}>
+              <ChipContent id={id} avg={p.groups[id].avg} active={false} stacked={i === 1} />
+            </span>
+          ))}
+          <span className={SUPPORT_CLASS} />
+          <span className="ms-1 inline-flex shrink-0 items-center gap-1.5 px-1 text-xs font-medium whitespace-nowrap">
+            <span className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+            {t('stables.hide')}
           </span>
-        ))}
-        <span className={SUPPORT_CLASS} />
-        <span className="ms-1 inline-flex shrink-0 items-center gap-1.5 px-1 text-xs font-medium whitespace-nowrap">
-          <span className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-          {t('stables.hide')}
-        </span>
-      </div>
+        </div>
+      ))}
 
       {collapsed ? (
         <>
@@ -168,15 +210,19 @@ function PresetRow(p: PresetRowProps) {
             type="button"
             aria-haspopup="listbox"
             aria-expanded={open}
+            title={hint(p.preset)}
             onClick={() => {
               if (open) return setOpen(false);
               setAnchor(anchorFor(btnRef.current, 'left'));
               setOpen(true);
             }}
-            className={cx(chipClass(p.preset, true), 'min-w-0 pe-2')}
+            className={cx(chipClass(p.preset, true), 'min-w-min !shrink-[1000] pe-2')}
           >
-            <ChipContent id={p.preset} count={p.counts[p.preset]} active />
-            <Icon.ChevronDown width={14} height={14} className={cx('transition-transform', open && 'rotate-180')} />
+            {/* narrow phones: when both don't fit, the average wraps onto a hidden second line */}
+            <span className="flex h-4 min-w-min flex-wrap items-center gap-x-1.5 overflow-hidden leading-4">
+              <ChipContent id={p.preset} avg={p.groups[p.preset].avg} active />
+            </span>
+            <Icon.ChevronDown width={14} height={14} className={cx('shrink-0 transition-transform', open && 'rotate-180')} />
           </button>
           {support}
           <div className="flex-1" />
@@ -197,7 +243,7 @@ function PresetRow(p: PresetRowProps) {
                     {id === 'hot' && <Icon.Flame width={14} height={14} />}
                     {presetLabel(id)}
                   </span>
-                  <span className="text-[12px] text-slate-400 tabular-nums">{p.counts[id]}</span>
+                  <Avg v={p.groups[id].avg} className="text-[12px]" />
                 </PopoverOption>
               ))}
             </Popover>
@@ -208,8 +254,8 @@ function PresetRow(p: PresetRowProps) {
           {PRESET_IDS.map((id) => {
             const active = p.preset === id;
             return (
-              <button key={id} type="button" onClick={() => p.onPreset(id)} aria-pressed={active} className={chipClass(id, active)}>
-                <ChipContent id={id} count={p.counts[id]} active={active} />
+              <button key={id} type="button" onClick={() => p.onPreset(id)} aria-pressed={active} title={hint(id)} className={chipClass(id, active)}>
+                <ChipContent id={id} avg={p.groups[id].avg} active={active} stacked={layout === 'stacked'} />
               </button>
             );
           })}
@@ -225,7 +271,7 @@ function PresetRow(p: PresetRowProps) {
  * Rank page picker: 1–100 / 101–200 / 201–300. It applies to «All» only: under a filter it steps back
  * (dimmed, showing the whole range the filter looks through) and picking a range returns to «All».
  */
-function PageSelect({ page, onPage, preset, unbounded }: { page: Page; onPage: (p: Page) => void; preset: PresetId; unbounded: boolean }) {
+function PageSelect({ page, onPage, preset, unbounded, avg }: { avg: Record<Page, number | null>; page: Page; onPage: (p: Page) => void; preset: PresetId; unbounded: boolean }) {
   const { t } = useI18n();
   const applies = preset === 'top100';
   const label = applies ? pageRange(page) : unbounded ? '—' : ALL_RANGE;
@@ -261,7 +307,7 @@ function PageSelect({ page, onPage, preset, unbounded }: { page: Page; onPage: (
         <Icon.ChevronDown width={14} height={14} className={cx('text-slate-400 transition-transform', open && 'rotate-180')} />
       </button>
       {open && (
-        <Popover anchor={anchor} title={t('page.aria')} onClose={close} widthClass="w-40">
+        <Popover anchor={anchor} title={t('page.aria')} onClose={close} widthClass="w-48">
           {PAGES.map((pg) => (
             <PopoverOption
               key={pg}
@@ -275,6 +321,7 @@ function PageSelect({ page, onPage, preset, unbounded }: { page: Page; onPage: (
               <span className="flex-1 tabular-nums">
                 <span dir="ltr">{pageRange(pg)}</span>
               </span>
+              <Avg v={avg[pg]} className="text-[12px]" />
             </PopoverOption>
           ))}
         </Popover>

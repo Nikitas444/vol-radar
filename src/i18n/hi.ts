@@ -109,6 +109,7 @@ export const hi: Dict = {
   'preset.meme': 'मीमकॉइन',
   'preset.l1': 'Layer 1',
   'preset.watchlist': 'वॉचलिस्ट ★',
+  'preset.hint': '{p}: {n} कॉइन, {tf} औसत: {v}',
   'stables.hide': 'स्टेबलकॉइन छिपाएँ',
 
   'fresh.updated': 'अपडेट {ago}',

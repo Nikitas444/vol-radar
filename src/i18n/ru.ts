@@ -109,6 +109,7 @@ export const ru: Dict = {
   'preset.meme': 'Мемы',
   'preset.l1': 'Layer 1',
   'preset.watchlist': 'Избранное ★',
+  'preset.hint': '{p}: монет — {n}, в среднем за {tf}: {v}',
   'stables.hide': 'Без стейблкоинов',
 
   'fresh.updated': 'Обновлено {ago}',

@@ -1,6 +1,7 @@
 import type { ColorMode, Coin, ContentMetric, Timeframe } from '../types/market';
 import { formatCompact, formatPct, formatPrice, formatRatio } from '../lib/format';
 import { changeColor, hashColor, HIGHLIGHT, NEON, NEUTRAL_RGB, rgba, turnoverColor, type RGB } from './colors';
+import { drawFestive, type Festive } from './festive';
 
 const RTL_CHARS = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
 
@@ -21,7 +22,8 @@ export const CANVAS_FONT = '"Inter Variable", Inter, ui-sans-serif, system-ui, -
 
 export type RingKind = 'none' | 'hover' | 'selected' | 'highlight';
 
-export interface BubbleDraw {
+/** the part of a bubble that stands still: colour, logo, text, badges */
+export interface BubbleFace {
   x: number;
   y: number;
   r: number;
@@ -29,12 +31,6 @@ export interface BubbleDraw {
   tf: Timeframe;
   content: ContentMetric;
   color: ColorMode;
-  /** ms timestamp — drives pulse animations */
-  time: number;
-  phase: number;
-  hot: boolean;
-  alpha: number;
-  ring: RingKind;
   starred: boolean;
   /** in CoinGecko's trending searches: a small flame badge */
   trending?: boolean;
@@ -43,6 +39,17 @@ export interface BubbleDraw {
   minTextR: number;
   /** world units per screen pixel (1 / zoom): keeps hairlines and text thresholds in screen pixels */
   px?: number;
+  /** New Year decoration */
+  festive?: Festive | null;
+}
+
+export interface BubbleDraw extends BubbleFace {
+  /** ms timestamp — drives pulse animations */
+  time: number;
+  phase: number;
+  hot: boolean;
+  alpha: number;
+  ring: RingKind;
 }
 
 export function drawLogo(
@@ -77,30 +84,49 @@ export function drawLogo(
   ctx.fillText(label, cx, cy + rad * 0.04);
 }
 
-export function drawBubble(ctx: CanvasRenderingContext2D, b: BubbleDraw): void {
-  const { x, y, r, coin } = b;
-  const px = b.px ?? 1;
-  if (r <= 0.5 * px || b.alpha <= 0.01) return;
-  const change = coin.change[b.tf];
-  const col = bubbleColor(coin, change, b);
+export const hotPulse = (time: number, phase: number): number => 0.5 + 0.5 * Math.sin(time * 0.0035 + phase);
 
+export function drawBubble(ctx: CanvasRenderingContext2D, b: BubbleDraw): void {
+  const px = b.px ?? 1;
+  if (b.r <= 0.5 * px || b.alpha <= 0.01) return;
   ctx.save();
   ctx.globalAlpha = b.alpha;
+  if (b.hot) drawHotGlow(ctx, b.x, b.y, b.r, hotPulse(b.time, b.phase), px);
+  drawRing(ctx, b.x, b.y, b.r, b.ring, b.time, px);
+  drawBubbleFace(ctx, b);
+  ctx.restore();
+}
 
-  // neon pulse for hot movers
-  if (b.hot) {
-    const pulse = 0.5 + 0.5 * Math.sin(b.time * 0.0035 + b.phase);
-    const spread = Math.max(6 * px, r * 0.22) * (0.75 + pulse * 0.55);
-    const outer = r + spread;
-    const g = ctx.createRadialGradient(x, y, r * 0.9, x, y, outer);
-    g.addColorStop(0, rgba(NEON, 0.35 + 0.4 * pulse));
-    g.addColorStop(0.45, rgba(NEON, 0.12 + 0.15 * pulse));
-    g.addColorStop(1, rgba(NEON, 0));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(x, y, outer, 0, Math.PI * 2);
-    ctx.fill();
-  }
+/** neon pulse for hot movers */
+export function drawHotGlow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, pulse: number, px = 1): void {
+  const spread = Math.max(6 * px, r * 0.22) * (0.75 + pulse * 0.55);
+  const outer = r + spread;
+  const g = ctx.createRadialGradient(x, y, r * 0.9, x, y, outer);
+  g.addColorStop(0, rgba(NEON, 0.35 + 0.4 * pulse));
+  g.addColorStop(0.45, rgba(NEON, 0.12 + 0.15 * pulse));
+  g.addColorStop(1, rgba(NEON, 0));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, outer, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+export function drawRing(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, ring: RingKind, time: number, px = 1): void {
+  if (ring === 'none') return;
+  const pulse = 0.5 + 0.5 * Math.sin(time * 0.006);
+  const lw = Math.max(1.5 * px, r * 0.05) * (ring === 'highlight' ? 1 + pulse * 0.6 : 1);
+  ctx.beginPath();
+  ctx.arc(x, y, r + lw * 0.5 + 1.5 * px, 0, Math.PI * 2);
+  ctx.lineWidth = lw;
+  ctx.strokeStyle = ring === 'selected' ? '#ffffff' : ring === 'highlight' ? rgba(HIGHLIGHT, 0.95) : 'rgba(255,255,255,0.65)';
+  ctx.stroke();
+}
+
+export function drawBubbleFace(ctx: CanvasRenderingContext2D, b: BubbleFace): void {
+  const { x, y, r, coin } = b;
+  const px = b.px ?? 1;
+  const change = coin.change[b.tf];
+  const col = bubbleColor(coin, change, b);
 
   // soft outer halo (cryptobubbles-style rim glow)
   const halo = r + Math.max(2.5 * px, r * 0.09);
@@ -130,20 +156,8 @@ export function drawBubble(ctx: CanvasRenderingContext2D, b: BubbleDraw): void {
   ctx.strokeStyle = rgba(col, 1);
   ctx.stroke();
 
-  if (b.ring !== 'none') {
-    const pulse = 0.5 + 0.5 * Math.sin(b.time * 0.006);
-    const lw = Math.max(1.5 * px, r * 0.05) * (b.ring === 'highlight' ? 1 + pulse * 0.6 : 1);
-    ctx.beginPath();
-    ctx.arc(x, y, r + lw * 0.5 + 1.5 * px, 0, Math.PI * 2);
-    ctx.lineWidth = lw;
-    ctx.strokeStyle =
-      b.ring === 'selected' ? '#ffffff' : b.ring === 'highlight' ? rgba(HIGHLIGHT, 0.95) : 'rgba(255,255,255,0.65)';
-    ctx.stroke();
-  }
-
   if (r / px >= b.minTextR) drawContent(ctx, b, change, px);
-
-  ctx.restore();
+  if (b.festive) drawFestive(ctx, b.festive, x, y, r);
 }
 
 export function bubbleColor(coin: Coin, change: number | null, b: { tf: Timeframe; color: ColorMode }): RGB {
@@ -171,7 +185,7 @@ export function contentText(coin: Coin, change: number | null, content: ContentM
   }
 }
 
-function drawContent(ctx: CanvasRenderingContext2D, b: BubbleDraw, change: number | null, px: number): void {
+function drawContent(ctx: CanvasRenderingContext2D, b: BubbleFace, change: number | null, px: number): void {
   const { x, y, r, coin } = b;
   /** radius as seen on screen: small coins get their logo and % once zoomed in */
   const sr = r / px;

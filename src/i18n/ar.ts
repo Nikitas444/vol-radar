@@ -110,6 +110,7 @@ export const ar: Dict = {
   'preset.meme': 'عملات الميم',
   'preset.l1': 'Layer 1',
   'preset.watchlist': 'المفضلة ★',
+  'preset.hint': '{p}: عدد العملات {n}، متوسط {tf}: {v}',
   'stables.hide': 'بدون عملات مستقرة',
 
   'fresh.updated': 'آخر تحديث {ago}',

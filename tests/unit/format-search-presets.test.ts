@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { changeClass, formatCompact, formatPct, formatPrice, formatRatio } from '../../src/lib/format';
+import { changeClass, formatAvg, formatCompact, formatPct, formatPrice, formatRatio } from '../../src/lib/format';
 import { isHot, searchCoins, volRatio } from '../../src/lib/metrics';
-import { applyPreset } from '../../src/lib/presets';
+import { applyPreset, averageChange } from '../../src/lib/presets';
 import { setLang } from '../../src/i18n';
 import { makeCoin } from '../helpers';
 
@@ -113,5 +113,19 @@ describe('metrics and presets', () => {
     expect(applyPreset(coins, 'top100', ctx('24h')).map((c) => c.symbol)).toEqual(['DOWN', 'UP', 'NODATA']);
     expect(applyPreset(coins, 'top100', ctx('24h', false))[0].symbol).toBe('USDT');
     expect(applyPreset(coins, 'watchlist', ctx('24h')).map((c) => c.symbol).sort()).toEqual(['UP', 'USDT']);
+  });
+
+  it('group average: plain mean over the period, coins without data left out', () => {
+    expect(averageChange(coins, '24h')).toBeCloseTo((-1 + 4 + 0 + 0) / 4);
+    expect(averageChange(coins.slice(0, 3), '15m')).toBeCloseTo(-0.5);
+    expect(averageChange([coins[2]], '15m')).toBeNull();
+    expect(averageChange([], '24h')).toBeNull();
+  });
+
+  it('group average keeps two digits below one percent', () => {
+    setLang('ru');
+    expect(formatAvg(0.453)).toBe('+0,45%');
+    expect(formatAvg(-1.26)).toBe('−1,3%');
+    expect(formatAvg(null)).toBe('—');
   });
 });

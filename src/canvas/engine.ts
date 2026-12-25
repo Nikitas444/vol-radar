@@ -3,7 +3,9 @@ import { TF_LABEL } from '../lib/constants';
 import { t } from '../i18n';
 import { isHot } from '../lib/metrics';
 import { NEON, rgba } from './colors';
-import { CANVAS_FONT, drawBubble, fillTextAuto, type RingKind } from './drawBubble';
+import { CANVAS_FONT, contentText, drawBubble, drawRing, fillTextAuto, hotPulse, type BubbleFace, type RingKind } from './drawBubble';
+import { FESTIVE_MIN_R, festiveFor, isFestiveSeason } from './festive';
+import { drawGlowSprite, freeSprite, REDRAWS_PER_FRAME, renderSprite, spriteKey, type Sprite } from './sprites';
 import { images } from './imageCache';
 import { approach, clampCamera, IDENTITY, isZoomed, panBy, pinch, toWorld, wheelFactor, zoomAt, type Camera } from './camera';
 import {
@@ -68,6 +70,7 @@ interface BubbleNode {
   p2: number;
   p3: number;
   p4: number;
+  sprite: Sprite | null;
 }
 
 /** A bubble grabbed with the mouse/finger. Click = press without moving; drag & release = throw. */
@@ -113,8 +116,16 @@ const DRIFT_SPEED = 0.5;
 const MAX_THROW = 18;
 /** how quickly velocity steers towards the drift field — low = more inertia, smoother turns */
 const DRIFT_STEER = 0.025;
-/** collision tolerance in px (stays within the visual gap between bubbles) */
+/** the matrix: collision tolerance in px (stays within the visual gap between bubbles) */
 const SLOP = 0.6;
+/** floating bubbles: gap kept between them, px. Inside it they push each other gently, as with springs */
+const GAP = 4;
+/** push per px of the gap taken up, px / frame² */
+const CONTACT_SPRING = 0.012;
+/** share of the closing speed absorbed per frame in a full contact */
+const CONTACT_DAMPING = 0.12;
+/** closing speed above which a hit (a thrown bubble) passes its momentum on at once, px / frame */
+const HIT_SPEED = 1.5;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 
@@ -148,6 +159,7 @@ export class BubbleEngine {
   private plot: Rect | null = null;
   private qScale: QuadrantScale | null = null;
   private quadAlpha = 0;
+  private festive = isFestiveSeason();
 
   private drag: DragState | null = null;
   private hoverId: string | null = null;
@@ -195,6 +207,7 @@ export class BubbleEngine {
 
   destroy(): void {
     cancelAnimationFrame(this.raf);
+    for (const n of this.nodes.values()) freeSprite(n.sprite);
     this.ro.disconnect();
     const c = this.canvas;
     c.removeEventListener('pointerdown', this.onDown);
@@ -222,6 +235,7 @@ export class BubbleEngine {
       }
     }
     for (const n of this.nodes.values()) if (!ids.has(n.coin.id)) n.alive = false;
+    this.festive = isFestiveSeason();
     this.layoutDirty = true;
   }
 
@@ -317,6 +331,7 @@ export class BubbleEngine {
       p2: rnd(),
       p3: rnd(),
       p4: rnd(),
+      sprite: null,
     };
   }
 
@@ -367,8 +382,14 @@ export class BubbleEngine {
     const ease = Math.min(1, 0.12 * dt);
     for (const n of this.nodes.values()) {
       n.life += ((n.alive ? 1 : 0) - n.life) * ease;
-      n.r += (n.baseR * n.life - n.r) * ease;
-      if (!n.alive && n.life < 0.02) this.nodes.delete(n.coin.id);
+      if (n.alive && n.life > 0.999) n.life = 1;
+      const r = n.baseR * n.life;
+      // lands exactly on the target: from then on the sprite is drawn without scaling
+      n.r = Math.abs(r - n.r) < 0.05 ? r : n.r + (r - n.r) * ease;
+      if (!n.alive && n.life < 0.02) {
+        freeSprite(n.sprite);
+        this.nodes.delete(n.coin.id);
+      }
     }
     const drag = this.drag?.moved ? this.drag : null;
     if (drag) {
@@ -422,20 +443,22 @@ export class BubbleEngine {
       n.vx = (n.vx + ax * dt) * damping;
       n.vy = (n.vy + ay * dt) * damping;
       if (!isQ) {
-        // a thrown bubble that reaches the edge bounces softly instead of sinking into it
-        if ((n.x < s.x + n.r && n.vx < 0) || (n.x > s.x + s.w - n.r && n.vx > 0)) n.vx *= -0.45;
-        if ((n.y < s.y + n.r && n.vy < 0) || (n.y > s.y + s.h - n.r && n.vy > 0)) n.vy *= -0.45;
+        // a thrown bubble bounces off the edge; a drifting one is only turned back by the soft wall above,
+        // flipping its small speed every frame would make it tremble there
+        if ((n.x < s.x + n.r && n.vx < -HIT_SPEED) || (n.x > s.x + s.w - n.r && n.vx > HIT_SPEED)) n.vx *= -0.45;
+        if ((n.y < s.y + n.r && n.vy < -HIT_SPEED) || (n.y > s.y + s.h - n.r && n.vy > HIT_SPEED)) n.vy *= -0.45;
       }
       n.x += n.vx * dt;
       n.y += n.vy * dt;
     }
 
-    // 2) collisions: soft "pillow" contacts — overlap is eased out over a few frames and the
-    //    approaching velocity is absorbed, so drifting bubbles nudge each other instead of bouncing.
-    //    In the matrix overlaps are allowed a little so bubbles can reach their coordinates.
+    // 2) collisions. Floating bubbles: contacts act on the speed and grow from zero with the depth, so
+    //    nothing jumps from one frame to the next; only bubbles that really overlap (growing, shoved by
+    //    a dragged one) are also moved apart. In the matrix overlaps are allowed a little so bubbles
+    //    can reach their coordinates.
     const passes = isQ ? 1 : 2;
-    const strength = isQ ? 0.25 : 0.3;
-    const pad = isQ ? 1 : 4;
+    const strength = 0.25;
+    const pad = isQ ? 1 : GAP;
     for (let pass = 0; pass < passes; pass++) {
       for (let i = 0; i < list.length; i++) {
         const a = list[i];
@@ -448,11 +471,12 @@ export class BubbleEngine {
           const d2 = dx * dx + dy * dy;
           if (d2 >= min * min) continue;
           const d = Math.sqrt(d2) || 0.01;
-          // slop: sub-pixel contacts inside the padding are left alone, so resting chains don't creep
-          if (min - d < SLOP) continue;
+          const depth = min - d;
+          // matrix: sub-pixel contacts inside the padding are left alone, so resting chains don't creep
+          if (isQ && depth < SLOP) continue;
           const nx = d2 > 0.0001 ? dx / d : Math.cos(i + j);
           const ny = d2 > 0.0001 ? dy / d : Math.sin(i + j);
-          const overlap = (min - d - SLOP * 0.5) * strength;
+          const overlap = (isQ ? depth - SLOP * 0.5 : Math.max(0, depth - GAP)) * strength;
           const ra = a.r * a.r;
           const rb = b.r * b.r;
           // the lighter bubble moves more; a grabbed bubble is immovable and shoves the others
@@ -464,12 +488,18 @@ export class BubbleEngine {
           b.y += ny * overlap * mb;
           if (pass === 0) {
             const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-            if (vn < 0) {
-              a.vx += nx * vn * ma;
-              a.vy += ny * vn * ma;
-              b.vx -= nx * vn * mb;
-              b.vy -= ny * vn * mb;
+            let dv = 0;
+            if (isQ) {
+              if (vn < 0) dv = vn;
+            } else {
+              const near = Math.min(1, depth / GAP);
+              dv = -CONTACT_SPRING * Math.min(depth, GAP) * dt;
+              if (vn < 0) dv += vn < -HIT_SPEED ? vn : vn * Math.min(1, CONTACT_DAMPING * near * dt);
             }
+            a.vx += nx * dv * ma;
+            a.vy += ny * dv * ma;
+            b.vx -= nx * dv * mb;
+            b.vy -= ny * dv * mb;
           }
         }
       }
@@ -516,26 +546,50 @@ export class BubbleEngine {
     const draggedId = this.drag?.moved ? this.drag.id : null;
     const deferred: [BubbleNode, RingKind][] = [];
 
+    // zoomed in: drawn directly, so text stays sharp at any scale (the field is paused then)
+    const direct = cam.scale !== 1;
+    const snap = (v: number) => (this.opts.frozen ? Math.round(v * this.dpr) / this.dpr : v);
+    let redraws = REDRAWS_PER_FRAME;
+
     const draw = (n: BubbleNode, ring: RingKind, dim: boolean) => {
-      drawBubble(ctx, {
+      const { coin } = n;
+      const starred = watchlist.has(coin.symbol);
+      const isTrending = trending.has(coin.id);
+      const face: BubbleFace = {
         x: n.x,
         y: n.y,
         r: n.r,
-        coin: n.coin,
+        coin,
         tf,
         content,
         color,
-        time: this.time,
-        phase: n.phase,
-        hot: isHot(n.coin),
-        alpha: (dim ? 0.22 : 1) * Math.min(1, n.life * 1.15),
-        ring,
-        starred: watchlist.has(n.coin.symbol),
-        trending: trending.has(n.coin.id),
-        img: n.coin.image ? images.get(n.coin.image) : null,
+        starred,
+        trending: isTrending,
+        img: coin.image ? images.get(coin.image) : null,
         minTextR,
-        px,
-      });
+        festive: this.festive && !isQ && n.baseR >= FESTIVE_MIN_R ? festiveFor(coin.id, starred || isTrending) : null,
+      };
+      const alpha = (dim ? 0.22 : 1) * Math.min(1, n.life * 1.15);
+      const hot = isHot(coin);
+      if (direct) {
+        drawBubble(ctx, { ...face, time: this.time, phase: n.phase, hot, alpha, ring, px });
+        return;
+      }
+      if (alpha <= 0.01) return;
+      face.r = Math.max(1, n.baseR);
+      const key = spriteKey(face, contentText(coin, coin.change[tf], content), this.dpr);
+      if (n.sprite?.key !== key && redraws > 0) {
+        redraws--;
+        n.sprite = renderSprite(face, key, this.dpr, n.sprite);
+      }
+      const sp = n.sprite;
+      if (!sp) return; // its turn comes in a few frames
+      if (hot) drawGlowSprite(ctx, n.x, n.y, n.r, hotPulse(this.time, n.phase), alpha);
+      ctx.globalAlpha = alpha;
+      drawRing(ctx, n.x, n.y, n.r, ring, this.time);
+      const half = sp.half * (n.r / sp.r);
+      // paused: on whole device pixels, so the text is as sharp as it gets
+      ctx.drawImage(sp.canvas, snap(n.x - half), snap(n.y - half), half * 2, half * 2);
     };
 
     for (const n of order) {

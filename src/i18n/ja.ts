@@ -109,6 +109,7 @@ export const ja: Dict = {
   'preset.meme': 'ミームコイン',
   'preset.l1': 'Layer 1',
   'preset.watchlist': 'ウォッチリスト ★',
+  'preset.hint': '{p}：{n} 銘柄、{tf} 平均 {v}',
   'stables.hide': 'ステーブル除外',
 
   'fresh.updated': '{ago}に更新',
