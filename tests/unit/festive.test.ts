@@ -8,11 +8,12 @@ describe('New Year decorations', () => {
     expect([on(2026, 12, 24), on(2027, 1, 15), on(2027, 7, 1), on(2027, 11, 20)]).toEqual([false, false, false, false]);
   });
 
-  it('a coin always wears the same one, both kinds are in use, badges are not covered by a hat', () => {
+  it('a coin always wears the same one, both kinds are in use, with badges (the watchlist) too', () => {
     const ids = Array.from({ length: 60 }, (_, i) => `coin-${i}`);
     const kinds = ids.map((id) => festiveFor(id, false));
     expect(kinds).toEqual(ids.map((id) => festiveFor(id, false)));
     expect(new Set(kinds)).toEqual(new Set(['hat', 'gift']));
-    expect(ids.every((id) => festiveFor(id, true) === 'gift')).toBe(true);
+    // starred / trending: the same decoration, only the hat moves out of the badges' way
+    expect(ids.map((id) => festiveFor(id, true))).toEqual(kinds.map((k) => (k === 'hat' ? 'hat-top' : k)));
   });
 });

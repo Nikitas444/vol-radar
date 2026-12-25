@@ -27,14 +27,14 @@ export function sizeWeight(coin: Coin, metric: SizeMetric, tf: Timeframe): numbe
   }
 }
 
-/** Radii such that circles cover roughly `fill` of the given area. */
-export function computeRadii(weights: number[], width: number, height: number, fill: number): number[] {
+/** Radii such that circles cover roughly `fill` of the given area; `cap` scales the largest radius allowed. */
+export function computeRadii(weights: number[], width: number, height: number, fill: number, cap = 1): number[] {
   const n = weights.length;
   if (!n || width <= 0 || height <= 0) return weights.map(() => 0);
   const total = weights.reduce((a, b) => a + b, 0) || 1;
   const target = width * height * fill;
   const minSide = Math.min(width, height);
-  const maxR = minSide * (n < 8 ? 0.3 : n < 25 ? 0.24 : 0.19);
+  const maxR = minSide * (n < 8 ? 0.3 : n < 25 ? 0.24 : 0.19) * cap;
   const minR = minSide < 500 ? 10 : Math.max(6, minSide * 0.013);
   let s = Math.sqrt(target / (Math.PI * total));
   // compensate the area lost/gained by clamping

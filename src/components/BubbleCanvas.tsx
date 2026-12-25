@@ -17,6 +17,7 @@ interface Props {
   metric: SizeMetric;
   content: ContentMetric;
   color: ColorMode;
+  roomy: boolean;
   frozen: boolean;
   highlight: ReadonlySet<string> | null;
   selectedId: string | null;
@@ -81,13 +82,14 @@ export function BubbleCanvas(p: Props) {
       metric: p.metric,
       content: p.content,
       color: p.color,
+      roomy: p.roomy,
       frozen: p.frozen,
       highlight: p.highlight,
       selectedId: p.selectedId,
       watchlist: p.watchlist,
       trending: p.trending,
     });
-  }, [engineRef, p.mode, p.active, p.tf, p.metric, p.content, p.color, p.frozen, p.highlight, p.selectedId, p.watchlist, p.trending]);
+  }, [engineRef, p.mode, p.active, p.tf, p.metric, p.content, p.color, p.roomy, p.frozen, p.highlight, p.selectedId, p.watchlist, p.trending]);
 
   useEffect(() => {
     engineRef.current?.setInsets(p.insetTop, p.insetBottom);

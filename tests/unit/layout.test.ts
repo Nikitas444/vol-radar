@@ -21,6 +21,14 @@ describe('computeRadii', () => {
     expect(Math.min(...rs)).toBeGreaterThanOrEqual(10);
   });
 
+  it('a cap makes a short list smaller', () => {
+    const w = [4, 3, 2, 1];
+    const full = computeRadii(w, 1400, 640, 0.64);
+    const roomy = computeRadii(w, 1400, 640, 0.42, 0.7);
+    expect(Math.max(...roomy)).toBeCloseTo(Math.max(...full) * 0.7);
+    roomy.forEach((r, i) => expect(r).toBeLessThan(full[i]));
+  });
+
   it('handles empty, zero and degenerate input', () => {
     expect(computeRadii([], 100, 100, 0.6)).toEqual([]);
     expect(computeRadii([1, 2], 0, 100, 0.6)).toEqual([0, 0]);

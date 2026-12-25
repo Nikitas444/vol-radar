@@ -28,7 +28,7 @@ export function spriteKey(f: BubbleFace, text: string, dpr: number): string {
 /** draws `face` into `old`'s canvas when there is one */
 export function renderSprite(face: BubbleFace, key: string, dpr: number, old: Sprite | null): Sprite {
   // room for the badges and a hat above the rim
-  const half = Math.max(face.r * (face.festive === 'hat' ? 1.5 : 1.22), face.r + 8);
+  const half = Math.max(face.r * (face.festive?.startsWith('hat') ? 1.5 : 1.22), face.r + 8);
   const side = Math.ceil(half * 2 * dpr);
   const canvas = old?.canvas ?? document.createElement('canvas');
   canvas.width = side; // also clears it

@@ -1,5 +1,5 @@
 /** New Year decorations on the bubbles: a Santa hat with snowflakes, or a gift box. Drawn in code, no pictures to load. */
-export type Festive = 'hat' | 'gift';
+export type Festive = 'hat' | 'hat-top' | 'gift';
 
 /** 25 December – 14 January (both included), by the visitor's own calendar */
 export function isFestiveSeason(d = new Date()): boolean {
@@ -10,12 +10,14 @@ export function isFestiveSeason(d = new Date()): boolean {
 /** on-screen radius below which a bubble stays plain */
 export const FESTIVE_MIN_R = 20;
 
-/** Half the bubbles get a hat, half a gift; always the same one for a coin. Badges sit at the top, so badged coins get the gift. */
+/**
+ * Half the bubbles get a hat, half a gift; always the same one for a coin. The star and the flame sit at the
+ * top corners, so a badged coin wears a smaller hat right on top, between them (the whole watchlist is starred).
+ */
 export function festiveFor(id: string, badged: boolean): Festive {
-  if (badged) return 'gift';
   let h = 7;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return h % 2 ? 'hat' : 'gift';
+  return h % 2 ? (badged ? 'hat-top' : 'hat') : 'gift';
 }
 
 const TAU = Math.PI * 2;
@@ -27,8 +29,9 @@ export function drawFestive(ctx: CanvasRenderingContext2D, kind: Festive, x: num
   }
   drawFlake(ctx, x - r * 0.64, y - r * 0.36, r * 0.13);
   drawFlake(ctx, x + r * 0.66, y - r * 0.3, r * 0.11);
-  drawFlake(ctx, x - r * 0.52, y + r * 0.62, r * 0.1);
-  drawHat(ctx, x, y, r);
+  drawFlake(ctx, x - r * 0.4, y + r * 0.76, r * 0.1);
+  if (kind === 'hat-top') drawHat(ctx, x, y, r, 0, 0.33);
+  else drawHat(ctx, x, y, r, 0.38, 0.42);
 }
 
 function drawFlake(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
@@ -50,13 +53,13 @@ function drawFlake(ctx: CanvasRenderingContext2D, x: number, y: number, s: numbe
   ctx.restore();
 }
 
-/** sits on the rim, tilted to the right; the logo below stays visible */
-function drawHat(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+/** sits on the rim, `tilt` radians to the right of the top; the logo below stays visible */
+function drawHat(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, tilt: number, size: number): void {
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(0.38);
+  ctx.rotate(tilt);
   ctx.translate(0, -r * 0.93);
-  const w = r * 0.42;
+  const w = r * size;
   // cone with a drooping tip
   const g = ctx.createLinearGradient(-w, 0, w, 0);
   g.addColorStop(0, '#ff3b3b');
@@ -67,8 +70,7 @@ function drawHat(ctx: CanvasRenderingContext2D, x: number, y: number, r: number)
   ctx.moveTo(-w * 0.9, 0);
   ctx.bezierCurveTo(-w * 0.75, -w * 0.75, -w * 0.2, -w * 1.15, w * 0.45, -w * 0.95);
   ctx.bezierCurveTo(w * 0.95, -w * 0.8, w * 1.25, -w * 0.45, w * 1.3, -w * 0.1);
-  ctx.bezierCurveTo(w * 1.05, -w * 0.4, w * 0.9, -w * 0.45, w * 0.75, -w * 0.45);
-  ctx.quadraticCurveTo(w * 0.85, -w * 0.25, w * 0.9, 0);
+  ctx.lineTo(w * 0.9, 0);
   ctx.closePath();
   ctx.fill();
   // fur band and pompom

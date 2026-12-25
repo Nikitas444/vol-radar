@@ -25,6 +25,8 @@ export interface EngineOptions {
   metric: SizeMetric;
   content: ContentMetric;
   color: ColorMode;
+  /** smaller bubbles with air around them: the watchlist is short and would fill the screen with giants */
+  roomy: boolean;
   frozen: boolean;
   /** false pauses rendering entirely (e.g. while the table view is shown) */
   active: boolean;
@@ -143,6 +145,7 @@ export class BubbleEngine {
     metric: 'marketCap',
     content: 'change',
     color: 'change',
+    roomy: false,
     frozen: false,
     active: true,
     highlight: null,
@@ -251,6 +254,7 @@ export class BubbleEngine {
     if ((next.tf !== undefined && next.tf !== prev.tf) || (next.metric !== undefined && next.metric !== prev.metric)) {
       this.layoutDirty = true;
     }
+    if (next.roomy !== undefined && next.roomy !== prev.roomy) this.layoutDirty = true;
     if (next.active && !prev.active) this.resize();
   }
 
@@ -339,11 +343,11 @@ export class BubbleEngine {
     this.layoutDirty = false;
     if (this.width < 1) return;
     const alive = [...this.nodes.values()].filter((n) => n.alive);
-    const { mode, metric, tf } = this.opts;
+    const { mode, metric, tf, roomy } = this.opts;
     const isQ = mode === 'quadrant';
     const area = isQ ? this.quadrantRect() : this.safeRect();
     const weights = alive.map((n) => sizeWeight(n.coin, metric, tf));
-    const radii = computeRadii(weights, area.w, area.h, isQ ? 0.13 : 0.64);
+    const radii = computeRadii(weights, area.w, area.h, isQ ? 0.13 : roomy ? 0.42 : 0.64, roomy && !isQ ? 0.7 : 1);
     alive.forEach((n, i) => (n.baseR = radii[i]));
     if (isQ) {
       this.plot = area;

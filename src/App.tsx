@@ -246,6 +246,7 @@ export default function App() {
         metric={metric}
         content={content}
         color={color}
+        roomy={preset === 'watchlist'}
         frozen={frozen}
         highlight={highlight}
         selectedId={selectedId}
