@@ -108,7 +108,7 @@ export const hi: Dict = {
   'preset.ai': 'AI और DePIN',
   'preset.meme': 'मीमकॉइन',
   'preset.l1': 'Layer 1',
-  'preset.quantum': 'क्वांटम-सुरक्षा',
+  'preset.quantum': 'क्वांटम-सुरक्षा ⚛️',
   'quantum.live': 'तैयार',
   'quantum.testing': 'परीक्षण में',
   'quantum.live.hint': 'पोस्ट-क्वांटम हस्ताक्षर मेननेट पर काम कर रहा है।',

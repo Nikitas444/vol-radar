@@ -108,7 +108,7 @@ export const id: Dict = {
   'preset.ai': 'AI & DePIN',
   'preset.meme': 'Memecoin',
   'preset.l1': 'Layer 1',
-  'preset.quantum': 'Tahan kuantum',
+  'preset.quantum': 'Tahan kuantum ⚛️',
   'quantum.live': 'Siap',
   'quantum.testing': 'Diuji',
   'quantum.live.hint': 'tanda tangan pascakuantum sudah berfungsi di mainnet.',

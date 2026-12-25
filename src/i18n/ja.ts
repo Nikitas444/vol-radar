@@ -108,7 +108,7 @@ export const ja: Dict = {
   'preset.ai': 'AI・DePIN',
   'preset.meme': 'ミームコイン',
   'preset.l1': 'Layer 1',
-  'preset.quantum': '耐量子',
+  'preset.quantum': '耐量子 ⚛️',
   'quantum.live': '稼働中',
   'quantum.testing': 'テスト中',
   'quantum.live.hint': '耐量子署名がメインネットで利用できます。',

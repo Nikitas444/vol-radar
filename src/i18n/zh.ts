@@ -108,7 +108,7 @@ export const zh: Dict = {
   'preset.ai': 'AI 与 DePIN',
   'preset.meme': 'Meme 币',
   'preset.l1': 'Layer 1',
-  'preset.quantum': '抗量子',
+  'preset.quantum': '抗量子 ⚛️',
   'quantum.live': '已上线',
   'quantum.testing': '测试中',
   'quantum.live.hint': '抗量子签名已可在主网使用。',

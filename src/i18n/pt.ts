@@ -108,7 +108,7 @@ export const pt: Dict = {
   'preset.ai': 'IA e DePIN',
   'preset.meme': 'Memecoins',
   'preset.l1': 'Layer 1',
-  'preset.quantum': 'Pós-quânticas',
+  'preset.quantum': 'Pós-quânticas ⚛️',
   'quantum.live': 'Pronto',
   'quantum.testing': 'Em testes',
   'quantum.live.hint': 'a assinatura pós-quântica já funciona na rede principal.',

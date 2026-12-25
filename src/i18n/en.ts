@@ -107,7 +107,7 @@ export const en = {
   'preset.ai': 'AI & DePIN',
   'preset.meme': 'Memecoins',
   'preset.l1': 'Layer 1',
-  'preset.quantum': 'Quantum-ready',
+  'preset.quantum': 'Quantum-ready ⚛️',
   'quantum.live': 'Live',
   'quantum.testing': 'Testing',
   'quantum.live.hint': 'a post-quantum signature already works on mainnet.',

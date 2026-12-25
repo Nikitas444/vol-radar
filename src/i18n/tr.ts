@@ -108,7 +108,7 @@ export const tr: Dict = {
   'preset.ai': 'AI ve DePIN',
   'preset.meme': 'Memecoinler',
   'preset.l1': 'Layer 1',
-  'preset.quantum': 'Kuantum koruma',
+  'preset.quantum': 'Kuantum koruma ⚛️',
   'quantum.live': 'Hazır',
   'quantum.testing': 'Test ediliyor',
   'quantum.live.hint': 'kuantum sonrası imza ana ağda çalışıyor.',

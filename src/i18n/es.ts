@@ -108,7 +108,7 @@ export const es: Dict = {
   'preset.ai': 'IA y DePIN',
   'preset.meme': 'Memecoins',
   'preset.l1': 'Layer 1',
-  'preset.quantum': 'Poscuánticas',
+  'preset.quantum': 'Poscuánticas ⚛️',
   'quantum.live': 'Listo',
   'quantum.testing': 'En pruebas',
   'quantum.live.hint': 'la firma poscuántica ya funciona en la red principal.',

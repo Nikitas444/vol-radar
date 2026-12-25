@@ -108,7 +108,7 @@ export const ru: Dict = {
   'preset.ai': 'ИИ и DePIN',
   'preset.meme': 'Мемы',
   'preset.l1': 'Layer 1',
-  'preset.quantum': 'Квантозащита',
+  'preset.quantum': 'Квантозащита ⚛️',
   'quantum.live': 'Готово',
   'quantum.testing': 'Тестируется',
   'quantum.live.hint': 'квантовоустойчивая подпись уже работает в основной сети.',

@@ -108,7 +108,7 @@ export const de: Dict = {
   'preset.ai': 'KI & DePIN',
   'preset.meme': 'Memecoins',
   'preset.l1': 'Layer 1',
-  'preset.quantum': 'Quantensicher',
+  'preset.quantum': 'Quantensicher ⚛️',
   'quantum.live': 'Live',
   'quantum.testing': 'Im Test',
   'quantum.live.hint': 'die Post-Quanten-Signatur läuft bereits im Mainnet.',

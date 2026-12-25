@@ -108,7 +108,7 @@ export const ko: Dict = {
   'preset.ai': 'AI·DePIN',
   'preset.meme': '밈코인',
   'preset.l1': 'Layer 1',
-  'preset.quantum': '양자 내성',
+  'preset.quantum': '양자 내성 ⚛️',
   'quantum.live': '가동 중',
   'quantum.testing': '테스트 중',
   'quantum.live.hint': '양자 내성 서명이 이미 메인넷에서 작동합니다.',

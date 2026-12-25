@@ -109,7 +109,7 @@ export const ar: Dict = {
   'preset.ai': 'AI وDePIN',
   'preset.meme': 'عملات الميم',
   'preset.l1': 'Layer 1',
-  'preset.quantum': 'مقاومة الكم',
+  'preset.quantum': 'مقاومة الكم ⚛️',
   'quantum.live': 'جاهز',
   'quantum.testing': 'قيد الاختبار',
   'quantum.live.hint': 'التوقيع المقاوم للكم يعمل بالفعل على الشبكة الرئيسية.',
