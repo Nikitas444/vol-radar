@@ -132,7 +132,7 @@ export const ko: Dict = {
   'set.live': '실시간 가격',
   'set.live.hint': 'Binance에서 직접, 그곳에서 거래되는 코인만',
   'set.events': '이벤트',
-  'set.events.hint': '5분 안에 3% 오르면 불꽃놀이, 떨어지면 물결',
+  'set.events.hint': '5분 안에 2% 오르면 불꽃놀이, 떨어지면 물결',
   'set.sound': '소리',
   'set.demo': '예시 보기',
   'fx.window': '5분 동안',

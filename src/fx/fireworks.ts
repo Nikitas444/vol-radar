@@ -24,9 +24,9 @@ export interface ShowPlan {
 const GOLD = ['255,214,102', '255,184,46', '255,240,190'];
 const PARTY = ['255,214,102', '110,235,150', '120,190,255', '255,130,170', '190,150,255', '255,240,190'];
 
-/** the bigger the move, the more rockets (6 at +3%, up to 12) */
+/** the bigger the move, the more rockets (6 at +2%, up to 12) */
 export function planShow(pct: number, rnd: () => number = Math.random): ShowPlan {
-  const n = Math.round(6 + Math.min(6, Math.max(0, pct - 3)));
+  const n = Math.round(6 + Math.min(6, Math.max(0, pct - 2)));
   const shots: Shot[] = [];
   const kinds: Shot['kind'][] = ['peony', 'ring', 'willow'];
   for (let i = 0; i < n; i++) {

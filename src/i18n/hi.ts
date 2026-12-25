@@ -132,7 +132,7 @@ export const hi: Dict = {
   'set.live': 'लाइव कीमतें',
   'set.live.hint': 'सीधे Binance से, वहाँ ट्रेड होने वाले कॉइन के लिए',
   'set.events': 'इवेंट',
-  'set.events.hint': '5 मिनट में 3% बढ़ने पर आतिशबाज़ी, गिरने पर लहर',
+  'set.events.hint': '5 मिनट में 2% बढ़ने पर आतिशबाज़ी, गिरने पर लहर',
   'set.sound': 'ध्वनि',
   'set.demo': 'नमूना देखें',
   'fx.window': '5 मिनट में',

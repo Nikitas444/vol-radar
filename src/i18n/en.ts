@@ -131,7 +131,7 @@ export const en = {
   'set.live': 'Live prices',
   'set.live.hint': 'Straight from Binance, for coins traded there',
   'set.events': 'Move alerts',
-  'set.events.hint': 'Fireworks when a coin gains 3% in 5 minutes, a wave when it drops',
+  'set.events.hint': 'Fireworks when a coin gains 2% in 5 minutes, a wave when it drops',
   'set.sound': 'Sound',
   'set.demo': 'Show a sample',
   'fx.window': 'in 5 minutes',

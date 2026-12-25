@@ -132,7 +132,7 @@ export const fr: Dict = {
   'set.live': 'Prix en direct',
   'set.live.hint': 'Directement de Binance, pour les cryptos qui y sont cotées',
   'set.events': 'Événements',
-  'set.events.hint': 'Feu d’artifice si une crypto gagne 3 % en 5 minutes, une onde si elle chute',
+  'set.events.hint': 'Feu d’artifice si une crypto gagne 2 % en 5 minutes, une onde si elle chute',
   'set.sound': 'Son',
   'set.demo': 'Voir un exemple',
   'fx.window': 'en 5 minutes',

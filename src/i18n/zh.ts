@@ -132,7 +132,7 @@ export const zh: Dict = {
   'set.live': '实时价格',
   'set.live.hint': '直接来自 Binance，适用于在那里交易的币种',
   'set.events': '事件',
-  'set.events.hint': '5 分钟内上涨 3% 时放烟花，下跌时泛起波纹',
+  'set.events.hint': '5 分钟内上涨 2% 时放烟花，下跌时泛起波纹',
   'set.sound': '声音',
   'set.demo': '查看示例',
   'fx.window': '5 分钟内',

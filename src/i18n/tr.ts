@@ -132,7 +132,7 @@ export const tr: Dict = {
   'set.live': 'Canlı fiyatlar',
   'set.live.hint': 'Doğrudan Binance’ten, orada işlem gören coinler için',
   'set.events': 'Olaylar',
-  'set.events.hint': '5 dakikada %3 yükselişte havai fişek, düşüşte dalga',
+  'set.events.hint': '5 dakikada %2 yükselişte havai fişek, düşüşte dalga',
   'set.sound': 'Ses',
   'set.demo': 'Örnek göster',
   'fx.window': '5 dakikada',

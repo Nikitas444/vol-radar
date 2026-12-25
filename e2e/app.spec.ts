@@ -446,7 +446,7 @@ test('settings: palette recolours the page and is remembered; the sample bursts 
   await page.waitForTimeout(1200); // the bubbles have grown
   await page.getByRole('button', { name: 'Show a sample' }).click();
   await expect(page.getByTestId('fx-caption')).toContainText('in 5 minutes');
-  await expect(page.getByTestId('fx-caption')).toContainText(/\+[34]\.\d%/);
+  await expect(page.getByTestId('fx-caption')).toContainText(/\+[234]\.\d%/);
   await expect(page.getByTestId('fx-caption')).toBeHidden({ timeout: 8000 });
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'blue');

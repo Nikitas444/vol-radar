@@ -228,7 +228,7 @@ export default function App() {
     const { visible: field, prefs: pf } = stage.current;
     const top = [...field].sort((a, b) => b.marketCap - a.marketCap).slice(0, 8);
     const coin = top[Math.floor(Math.random() * top.length)];
-    if (coin && fxRef.current?.play(coin, 3 + Math.random() * 2, pf.sound)) busyUntil.current = Date.now() + SHOW_MS;
+    if (coin && fxRef.current?.play(coin, 2 + Math.random() * 2, pf.sound)) busyUntil.current = Date.now() + SHOW_MS;
   }, []);
   const startAir = useCallback(() => {
     setFrozen(false);

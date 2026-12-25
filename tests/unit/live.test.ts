@@ -65,7 +65,12 @@ describe('sharp moves', () => {
     return points.map(([t, p]) => d.push('x', p, t * S)).filter((v) => v !== null);
   };
 
-  it('+3% within five minutes, confirmed by the next price', () => {
+  it('the threshold is 2%', () => {
+    expect(feed([[0, 100], [60, 101.9], [61, 101.9]])).toEqual([]);
+    expect(feed([[0, 100], [60, 102.1], [61, 102.1]])[0]).toBeCloseTo(2.1);
+  });
+
+  it('a jump within five minutes, confirmed by the next price', () => {
     const [pct, ...rest] = feed([[0, 100], [60, 101], [120, 103.2], [121, 103.3], [130, 104]]);
     expect(pct).toBeCloseTo(3.3);
     expect(rest).toEqual([]);

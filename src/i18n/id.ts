@@ -132,7 +132,7 @@ export const id: Dict = {
   'set.live': 'Harga langsung',
   'set.live.hint': 'Langsung dari Binance, untuk koin yang diperdagangkan di sana',
   'set.events': 'Peristiwa',
-  'set.events.hint': 'Kembang api saat koin naik 3% dalam 5 menit, gelombang saat turun',
+  'set.events.hint': 'Kembang api saat koin naik 2% dalam 5 menit, gelombang saat turun',
   'set.sound': 'Suara',
   'set.demo': 'Lihat contoh',
   'fx.window': 'dalam 5 menit',

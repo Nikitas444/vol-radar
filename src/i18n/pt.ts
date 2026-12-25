@@ -132,7 +132,7 @@ export const pt: Dict = {
   'set.live': 'Preços ao vivo',
   'set.live.hint': 'Direto da Binance, para moedas negociadas lá',
   'set.events': 'Eventos',
-  'set.events.hint': 'Fogos quando uma moeda sobe 3% em 5 minutos, uma onda quando cai',
+  'set.events.hint': 'Fogos quando uma moeda sobe 2% em 5 minutos, uma onda quando cai',
   'set.sound': 'Som',
   'set.demo': 'Ver exemplo',
   'fx.window': 'em 5 minutos',

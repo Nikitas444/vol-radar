@@ -132,7 +132,7 @@ export const ja: Dict = {
   'set.live': 'ライブ価格',
   'set.live.hint': 'Binance から直接取得（上場銘柄のみ）',
   'set.events': 'イベント',
-  'set.events.hint': '5分で3%上昇すると花火、下落すると波紋',
+  'set.events.hint': '5分で2%上昇すると花火、下落すると波紋',
   'set.sound': 'サウンド',
   'set.demo': 'サンプルを見る',
   'fx.window': '5分間で',

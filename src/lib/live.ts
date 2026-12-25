@@ -1,7 +1,7 @@
 import type { Coin, Timeframe } from '../types/market';
 
 /** a sharp move worth showing: this much within the window */
-export const MOVE_PCT = 3;
+export const MOVE_PCT = 2;
 export const MOVE_WINDOW_MS = 5 * 60_000;
 const SAMPLE_MS = 5000;
 const COOLDOWN_MS = 10 * 60_000;
@@ -19,7 +19,7 @@ export function applyLive(coin: Coin, price: number | undefined): Coin {
   return { ...coin, price, marketCap: coin.marketCap * k, change };
 }
 
-/** Finds moves of ≥ 3% within five minutes. One odd trade is not a move: the next price has to confirm it. */
+/** Finds moves of ≥ 2% within five minutes. One odd trade is not a move: the next price has to confirm it. */
 export class MoveDetector {
   private readonly hist = new Map<string, { t: number; p: number }[]>();
   private readonly pending = new Map<string, number>();
