@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { applyLive, LiveStore, MoveDetector } from '../../src/lib/live';
+import { FIREWORKS_PAUSE_MS, nextMove, applyLive, LiveStore, MoveDetector } from '../../src/lib/live';
 import { nextAirView } from '../../src/hooks/useAir';
 import { sanitizePrefs, DEFAULT_PREFS } from '../../src/lib/prefs';
 import { changeColor, setPalette, PALETTES } from '../../src/canvas/colors';
@@ -87,6 +87,27 @@ describe('sharp moves', () => {
 
   it('one coin does not fire again and again', () => {
     expect(feed([[0, 100], [10, 104], [11, 104], [60, 108], [61, 109], [120, 114], [121, 114]])).toHaveLength(1);
+  });
+});
+
+describe('queue of shows', () => {
+  const m = (id: string, pct: number, at = 0) => ({ id, pct, at });
+
+  it('the biggest goes first, the others keep waiting', () => {
+    const { move, rest } = nextMove([m('a', 2), m('b', 5), m('c', -3)], 1 * S, 0);
+    expect(move?.id).toBe('b');
+    expect(rest.map((x) => x.id)).toEqual(['a', 'c']);
+  });
+
+  it('during the pause a rise waits, a fall does not', () => {
+    const { move, rest } = nextMove([m('a', 9), m('c', -3)], 1 * S, 60 * S);
+    expect(move?.id).toBe('c');
+    expect(nextMove(rest, 59 * S, 60 * S)).toEqual({ move: null, rest: [m('a', 9)] });
+    expect(nextMove(rest, 60 * S, 60 * S).move?.id).toBe('a');
+  });
+
+  it('old news is dropped', () => {
+    expect(nextMove([m('a', 9), m('c', -3)], FIREWORKS_PAUSE_MS + 15 * S, 0)).toEqual({ move: null, rest: [] });
   });
 });
 

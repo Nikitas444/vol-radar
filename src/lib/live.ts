@@ -63,6 +63,26 @@ export class MoveDetector {
   }
 }
 
+/** silence between two fireworks, ms; falls (a quiet wave) do not wait for it */
+export const FIREWORKS_PAUSE_MS = 60_000;
+
+export interface QueuedMove {
+  id: string;
+  pct: number;
+  at: number;
+}
+
+/** What to show next and what keeps waiting. The biggest goes first; a rise outlives the pause, a fall is news for 45 s. */
+export function nextMove(queue: QueuedMove[], now: number, fireworksFrom: number): { move: QueuedMove | null; rest: QueuedMove[] } {
+  const rest = queue.filter((m) => now - m.at < (m.pct > 0 ? FIREWORKS_PAUSE_MS + 15_000 : 45_000));
+  let move: QueuedMove | null = null;
+  for (const m of rest) {
+    if (m.pct > 0 && now < fireworksFrom) continue;
+    if (!move || Math.abs(m.pct) > Math.abs(move.pct)) move = m;
+  }
+  return { move, rest: rest.filter((m) => m !== move) };
+}
+
 export interface LiveCallbacks {
   /** a noticeable step of the price: the bubble glimmers */
   onTick?: (coinId: string, dir: 1 | -1) => void;

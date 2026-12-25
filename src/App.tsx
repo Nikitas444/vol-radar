@@ -26,6 +26,7 @@ import { fetchCoinsByIds } from './lib/api';
 import { ShareDialog } from './components/ShareDialog';
 import { FreshnessBadge } from './components/FreshnessBadge';
 import { useAir } from './hooks/useAir';
+import { FIREWORKS_PAUSE_MS, nextMove, type QueuedMove } from './lib/live';
 import { NO_PRICES, useLive, type LivePrices } from './hooks/useLive';
 import { DEFAULT_PREFS, sanitizePrefs, type Prefs } from './lib/prefs';
 import { setPalette, getPalette } from './canvas/colors';
@@ -182,10 +183,11 @@ export default function App() {
     [preset, visible, t],
   );
 
-  // sharp moves wait for their turn: one show at a time, and never over an open coin card or dialog
+  // sharp moves wait for their turn: one show at a time, a pause between fireworks, and never over an open coin card or dialog
   const fxRef = useRef<FxHandle>(null);
-  const moves = useRef<{ id: string; pct: number; until: number }[]>([]);
+  const moves = useRef<QueuedMove[]>([]);
   const busyUntil = useRef(0);
+  const fireworksFrom = useRef(0);
   const dialogOpen = selectedId !== null || shareOpen;
   holdRef.current = dialogOpen;
   const stage = useRef({ visible, prefs, dialogOpen });
@@ -193,13 +195,13 @@ export default function App() {
   const nextShow = useCallback(() => {
     const now = Date.now();
     const { visible: field, prefs: pf, dialogOpen: covered } = stage.current;
-    moves.current = moves.current.filter((m) => m.until > now);
-    if (now < busyUntil.current || covered || !moves.current.length) return;
-    // the biggest first
-    moves.current.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
-    const m = moves.current.shift()!;
-    const coin = field.find((c) => c.id === m.id);
-    if (coin && fxRef.current?.play(coin, m.pct, pf.sound)) busyUntil.current = now + SHOW_MS;
+    if (now < busyUntil.current || covered) return;
+    const { move, rest } = nextMove(moves.current, now, fireworksFrom.current);
+    moves.current = rest;
+    const coin = move && field.find((c) => c.id === move.id);
+    if (!coin || !fxRef.current?.play(coin, move.pct, pf.sound)) return;
+    busyUntil.current = now + SHOW_MS;
+    if (move.pct > 0) fireworksFrom.current = busyUntil.current + FIREWORKS_PAUSE_MS;
   }, []);
   useEffect(() => {
     const timer = window.setInterval(nextShow, 1000);
@@ -208,7 +210,7 @@ export default function App() {
   const connected = useLive(snapshot, prefs.live, setPrices, {
     onTick: (id, dir) => engineRef.current?.glimmer(id, dir),
     onMove: (id, pct) => {
-      if (stage.current.prefs.events) moves.current.push({ id, pct, until: Date.now() + 45_000 });
+      if (stage.current.prefs.events) moves.current.push({ id, pct, at: Date.now() });
     },
   });
   // browsers allow sound only after the page has been touched
@@ -222,13 +224,15 @@ export default function App() {
       window.removeEventListener('keydown', unlock);
     };
   }, [prefs.sound]);
-  /** sample show on a big bubble of the current field */
+  /** sample show on a big bubble of the current field; asked for, so it does not wait for the pause */
   const demo = useCallback(() => {
     if (Date.now() < busyUntil.current) return;
     const { visible: field, prefs: pf } = stage.current;
     const top = [...field].sort((a, b) => b.marketCap - a.marketCap).slice(0, 8);
     const coin = top[Math.floor(Math.random() * top.length)];
-    if (coin && fxRef.current?.play(coin, 2 + Math.random() * 2, pf.sound)) busyUntil.current = Date.now() + SHOW_MS;
+    if (!coin || !fxRef.current?.play(coin, 2 + Math.random() * 2, pf.sound)) return;
+    busyUntil.current = Date.now() + SHOW_MS;
+    fireworksFrom.current = busyUntil.current + FIREWORKS_PAUSE_MS;
   }, []);
   const startAir = useCallback(() => {
     setFrozen(false);
