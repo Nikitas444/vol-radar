@@ -289,7 +289,11 @@ export default function App() {
     pausedByZoom.current = false;
     setFrozen((f) => !f);
   }, []);
-  const closeDrawer = useCallback(() => setSelectedId(null), []);
+  const closeDrawer = useCallback(() => {
+    setSelectedId(null);
+    // the coin was found and opened: light the rest of the field up again (the table keeps its filter for the next row)
+    if (view !== 'table') setQuery('');
+  }, [view]);
   const closeShare = useCallback(() => setShareOpen(false), []);
 
   const buildSnapshotInput = useCallback(
@@ -416,7 +420,8 @@ export default function App() {
               if (c.geckoId) fetchCoinsByIds([c.geckoId]).then(addExtra).catch(() => {});
             }
             setSelectedId(c.id);
-            setQuery(c.symbol);
+            // the search is over: a query left in the field would keep every other bubble dimmed
+            setQuery('');
           }}
           searchRef={searchRef}
           sentiment={data?.sentiment ?? null}

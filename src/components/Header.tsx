@@ -36,6 +36,10 @@ export function Header(p: Props) {
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus();
   }, [searchOpen, searchRef]);
+  // the query was cleared from outside (a coin was opened): fold the empty field away on phones
+  useEffect(() => {
+    if (!p.query && document.activeElement !== searchRef.current) setSearchOpen(false);
+  }, [p.query, searchRef]);
   // Ctrl/⌘+K must also reveal the collapsed field (App focuses it, which is a no-op while hidden)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

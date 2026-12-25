@@ -91,6 +91,43 @@ test('search finds coins outside the loaded page, opens the panel and stars it',
   expect(await page.evaluate(() => localStorage.getItem('vol-radar:watchlist'))).toContain('ALT150');
 });
 
+test('opening a found coin ends the search, so the other bubbles do not stay dimmed', async ({ page, isMobile }) => {
+  await page.addInitScript(() => localStorage.setItem('vol-radar:watchlist', JSON.stringify(['BTC', 'ETH', 'SOL'])));
+  await page.goto('/?lang=en');
+  await pickPreset(page, /Watchlist/);
+  // by label, not by role: on phones the empty field is folded away
+  const field = page.locator('header input[aria-label^="Search coin"]');
+  const panel = page.getByRole('dialog');
+  const type = async (q: string) => {
+    if (isMobile) await page.getByRole('button', { name: 'Search' }).click();
+    await field.fill(q);
+  };
+
+  // picked from the list
+  await type('alt150');
+  await page.getByRole('button', { name: /ALT150/ }).click();
+  await panel.getByRole('button', { name: /Add to Watchlist/i }).click();
+  await expect(field).toHaveValue('');
+  if (isMobile) await expect(field).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+
+  // typed, then the bubble itself is tapped: the search ends with the card
+  await type('btc');
+  await field.blur();
+  await expect(field).toHaveValue('btc');
+  const box = (await page.locator('canvas').first().boundingBox())!;
+  await expect(async () => {
+    for (let y = 0.25; y < 0.85 && !(await panel.isVisible()); y += 0.1)
+      for (let x = 0.15; x < 0.9 && !(await panel.isVisible()); x += 0.14) await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+    await expect(panel).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(field).toHaveValue('');
+  if (isMobile) await expect(field).toBeHidden();
+});
+
 test('coin panel draws a price chart and switches range', async ({ page }) => {
   const log = await mockApi(page);
   await page.goto('/?lang=en&view=table');

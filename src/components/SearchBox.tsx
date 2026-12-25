@@ -113,7 +113,15 @@ export function SearchBox({ coins, query, tf, onQuery, onPick, inputRef, classNa
           autoComplete="off"
         />
         {query ? (
-          <button type="button" aria-label={t('search.clear')} onClick={() => onQuery('')} className="text-slate-500 hover:text-white">
+          <button
+            type="button"
+            aria-label={t('search.clear')}
+            onClick={() => {
+              onQuery('');
+              inputRef.current?.focus();
+            }}
+            className="text-slate-500 hover:text-white"
+          >
             <Icon.X width={14} height={14} />
           </button>
         ) : (
