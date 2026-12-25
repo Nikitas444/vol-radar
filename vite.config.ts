@@ -119,7 +119,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // the donation pages (QR codes) and the quantum pages, 13 languages each, are opened rarely and
         // online: they do not belong in what every visitor downloads for offline use (nor does og.jpg)
-        globIgnores: ['**/support/index.html', '**/quantum-resistant-coins/index.html'],
+        globIgnores: ['**/support/index.html', '**/quantum-resistant-coins/index.html', '**/google*.html'],
         navigateFallback: '/index.html',
         // sitemap.xml / robots.txt opened in a tab must not get the app shell
         // the guide and support pages are static pages of their own, not routes of the app
