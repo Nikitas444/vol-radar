@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { festiveFor, isFestiveSeason } from '../../src/canvas/festive';
+import { festiveKind, hatWearers, isFestiveSeason } from '../../src/canvas/festive';
 
 describe('New Year decorations', () => {
   it('are on from 25 December to 14 January and off the rest of the year', () => {
@@ -8,12 +8,26 @@ describe('New Year decorations', () => {
     expect([on(2026, 12, 24), on(2027, 1, 15), on(2027, 7, 1), on(2027, 11, 20)]).toEqual([false, false, false, false]);
   });
 
-  it('a coin always wears the same one, both kinds are in use, with badges (the watchlist) too', () => {
-    const ids = Array.from({ length: 60 }, (_, i) => `coin-${i}`);
-    const kinds = ids.map((id) => festiveFor(id, false));
-    expect(kinds).toEqual(ids.map((id) => festiveFor(id, false)));
-    expect(new Set(kinds)).toEqual(new Set(['hat', 'gift']));
-    // starred / trending: the same decoration, only the hat moves out of the badges' way
-    expect(ids.map((id) => festiveFor(id, true))).toEqual(kinds.map((k) => (k === 'hat' ? 'hat-top' : k)));
+  it('every set of coins gets both hats and gifts, however short', () => {
+    // these four all drew a gift: a watchlist without a single hat
+    expect(hatWearers(['dash', 'aptos', 'filecoin', 'fetch-ai']).size).toBe(2);
+    for (let n = 2; n <= 60; n++) {
+      for (let k = 0; k < 20; k++) {
+        const hats = hatWearers(Array.from({ length: n }, (_, i) => `coin-${k}-${i}`)).size;
+        expect(hats).toBeGreaterThanOrEqual(Math.ceil(n * 0.4));
+        expect(n - hats).toBeGreaterThanOrEqual(1);
+      }
+    }
+    expect(hatWearers(['dash']).size).toBe(1);
+    expect(hatWearers([]).size).toBe(0);
+  });
+
+  it('the same coins keep their decoration in any order', () => {
+    const ids = Array.from({ length: 30 }, (_, i) => `coin-${i}`);
+    expect(hatWearers([...ids].reverse())).toEqual(hatWearers(ids));
+  });
+
+  it('a badged coin wears the hat between its badges', () => {
+    expect([festiveKind(true, false), festiveKind(true, true), festiveKind(false, true)]).toEqual(['hat', 'hat-top', 'gift']);
   });
 });

@@ -4,7 +4,7 @@ import { t } from '../i18n';
 import { isHot } from '../lib/metrics';
 import { NEON, rgba } from './colors';
 import { CANVAS_FONT, contentText, drawBubble, drawRing, fillTextAuto, hotPulse, type BubbleFace, type RingKind } from './drawBubble';
-import { FESTIVE_MIN_R, festiveFor, isFestiveSeason } from './festive';
+import { FESTIVE_MIN_R, festiveKind, hatWearers, isFestiveSeason } from './festive';
 import { drawGlowSprite, freeSprite, REDRAWS_PER_FRAME, renderSprite, spriteKey, type Sprite } from './sprites';
 import { images } from './imageCache';
 import { approach, clampCamera, IDENTITY, isZoomed, panBy, pinch, toWorld, wheelFactor, zoomAt, type Camera } from './camera';
@@ -163,6 +163,7 @@ export class BubbleEngine {
   private qScale: QuadrantScale | null = null;
   private quadAlpha = 0;
   private festive = isFestiveSeason();
+  private hats: ReadonlySet<string> = new Set();
 
   private drag: DragState | null = null;
   private hoverId: string | null = null;
@@ -239,6 +240,7 @@ export class BubbleEngine {
     }
     for (const n of this.nodes.values()) if (!ids.has(n.coin.id)) n.alive = false;
     this.festive = isFestiveSeason();
+    this.hats = hatWearers([...ids]);
     this.layoutDirty = true;
   }
 
@@ -571,7 +573,7 @@ export class BubbleEngine {
         trending: isTrending,
         img: coin.image ? images.get(coin.image) : null,
         minTextR,
-        festive: this.festive && !isQ && n.baseR >= FESTIVE_MIN_R ? festiveFor(coin.id, starred || isTrending) : null,
+        festive: this.festive && !isQ && n.baseR >= FESTIVE_MIN_R ? festiveKind(this.hats.has(coin.id), starred || isTrending) : null,
       };
       const alpha = (dim ? 0.22 : 1) * Math.min(1, n.life * 1.15);
       const hot = isHot(coin);

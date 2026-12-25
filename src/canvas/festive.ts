@@ -10,15 +10,31 @@ export function isFestiveSeason(d = new Date()): boolean {
 /** on-screen radius below which a bubble stays plain */
 export const FESTIVE_MIN_R = 20;
 
-/**
- * Half the bubbles get a hat, half a gift; always the same one for a coin. The star and the flame sit at the
- * top corners, so a badged coin wears a smaller hat right on top, between them (the whole watchlist is starred).
- */
-export function festiveFor(id: string, badged: boolean): Festive {
+const hash = (id: string): number => {
   let h = 7;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return h % 2 ? (badged ? 'hat-top' : 'hat') : 'gift';
+  return h;
+};
+
+/**
+ * Which of the coins on screen wear a hat (with snowflakes); the others get a gift. A coin's own draw decides,
+ * but a short list (the watchlist) can draw the same for everyone, so at least ~40% get each. The same set of
+ * coins always gives the same answer, whatever their order.
+ */
+export function hatWearers(ids: string[]): Set<string> {
+  const n = ids.length;
+  const order = [...ids].sort((a, b) => (hash(a) >>> 1) - (hash(b) >>> 1) || (a < b ? -1 : 1));
+  const hats = order.filter((id) => hash(id) % 2 === 1);
+  const gifts = order.filter((id) => hash(id) % 2 === 0);
+  const minHats = Math.ceil(n * 0.4);
+  const minGifts = n < 2 ? 0 : Math.max(1, Math.floor(n * 0.4));
+  while (hats.length < minHats) hats.push(gifts.shift()!);
+  while (gifts.length < minGifts) gifts.push(hats.shift()!);
+  return new Set(hats);
 }
+
+/** The star and the flame sit at the top corners: a badged coin wears a smaller hat right on top, between them. */
+export const festiveKind = (hat: boolean, badged: boolean): Festive => (hat ? (badged ? 'hat-top' : 'hat') : 'gift');
 
 const TAU = Math.PI * 2;
 
